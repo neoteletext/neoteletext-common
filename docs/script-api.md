@@ -2,6 +2,8 @@
 
 **Version 2, 3 December 2026: sound for JavaScript pages.** Version 2 adds what DEC-7649 designed, so that a JavaScript page with no page file can play sampled sound of its own and stream long sound: sound files a script loads by name (`nt.sound.load`, `SoundFile`), streamed sound files it plays, pauses and seeks (`nt.sound.stream`, `SoundStream`), and the loop and after-current flags of `nt.sound.play`. The sections it changes are 2.2 (the security reasoning), 3.1 (the manifest members `sounds` and `stream`), 3.5, 3.7, 4.2, 9.4 (departure D28), 10.2, 10.3, 10.5, 10.6, 11.2, 11.4, 12.2, 12.5, 12.7, the new 12.8 (what sound files and stream files hold, and seeking by arithmetic), 14, 15, 17 and 18. Everything of version 1 stands unchanged, and a script whose manifest names `api: 1` sees exactly version 1 (DEC-7208 item 3). DEC-7649 is a proposal that waits for the owner's ruling on the five choices section 18 lists; until the owner rules, its choices are specified here in the form proposed. The design report it rests on, with the file paths of every finding, is `neoteletext-browser/tmp/script-sound-2026-12/design.md`; the work is TODO-7650.
 
+**Version 2 also adds, 4 December 2026: the raw escape** (REQ-7711; the owner: a developer never has to write ReGIS strings or NAPLPS opcodes by hand, but should be able to "if they want to"). `RegisPainter.raw(text)` and `NaplpsPainter.raw(bytes)` write a fragment of the format itself, checked by the renderer's own reader before it is accepted and framed by the host so that it cannot end, open or corrupt the drawing it is written into or reach another. The sections it changes are 1 (principle 4), 6.3, 6.4, 7.3, 7.4, 7.6, 10.2, 11.4 and 17. Its choices are DEC-7713, which waits for the owner's confirmation; the work is TODO-7712.
+
 **Version 1,** 22 November 2026. The design document for the build the owner started that day ("THE DESIGN IS AGREED TO AND ADOPTED", rdm DEC-7262). It is the precise form of what these decisions adopted, written for the code sessions that build it: DEC-7246 (request/response; pages are loaded files; QuickJS compiled to WebAssembly), DEC-7247 (each renderer's programming model and the shared core), DEC-7245 (teletext's sixel bitmap), DEC-7266 (scripts in a separate confined process; no zygote), DEC-7264 (isolation by channel identity), DEC-7250 (standard cookies), DEC-7252 (exactly the web's fetch), DEC-7253 (no libcurl), DEC-7254 (the channel file names scripts), DEC-7255 (a page file names its script), DEC-7260 version 2 with DEC-7256 and DEC-7261 (how the web APIs and web client are built), DEC-7191 and DEC-7205 (one API per renderer on one model; one component vocabulary implemented per renderer) and DEC-7208 item 3 (integer versions).
 
 DEVELOPMENT.md section 1 item 6 allows a design document while a design is shaped; this one is carried into rdm as requirements and documentation items at integration and then deleted. Until then, where this document and a decision disagree, the decision holds and this document is corrected. Choices this document makes that no decision made are listed in section 17 and recorded in rdm as one decision that waits for the owner's confirmation.
@@ -30,7 +32,7 @@ DEVELOPMENT.md section 1 item 6 allows a design document while a design is shape
 1. **Security first** (DEVELOPMENT.md section 1 item 5). A script is exactly as untrusted as the channel that served it. Five boundaries stand around it, from the inside out: the flat host call (section 10); the WebAssembly container (wasmi, DEC-7256); the script-host process's confinement (DEC-7266); the typed, bounded messages to the decoder and the fetcher (section 11); and the trusted core's gate on what input a page is given and what leaves.
 2. **Each renderer has its own API.** `nt.teletext`, `nt.regis` and `nt.naplps` each expose what is unique to that renderer in that renderer's own terms: teletext's cells, serial attributes, mosaics, enhancement overlay, sprites and sixel bitmap; ReGIS's numbered drawings, writing modes, shading, macrographs, looks, frame lists, paint rates and painted report; NAPLPS's backdrop, textures, DRCS, relative drawing, WAIT, BLINK and cast. No layer equalises them. A name is shared between two renderers only where the verb is truly identical (section 3.9 lists them). What is common lives above the renderers: the event loop, time, events, sound, the budget, the web APIs and the component vocabulary `nt.ui`.
 3. **As standard as it can be; every departure explained** (DEC-7250, DEC-7252). Where a web standard covers a thing, the script sees that standard's API: `fetch`, `EventSource`, `WebSocket`, `URL`, `EventTarget` and `Event`, `AbortController`, `setTimeout`, `TextEncoder`, `crypto.getRandomValues`, streams. Each difference is a numbered departure with its reason (section 9.4). A thing no web standard covers (a teletext row, a ReGIS drawing) is NeoTeletext's own and is specified here.
-4. **Scripts do not write format bytes** (DEC-7247 item 6). A script calls typed painters; the host's encoders write the teletext, ReGIS and NAPLPS bytes. Version 1 has no raw-bytes escape: RPT section 10.2 finding 6 shows it needs a framing check neither renderer offers as a call, and nothing in the first set of pages needs it.
+4. **Typed painters are the ordinary path; raw fragments are a checked escape** (DEC-7247 item 6; REQ-7711). A script calls typed painters, and the host's encoders write the teletext, ReGIS and NAPLPS bytes, owning the framing and every piece of hidden state. A developer who wants exact control of the format writes a raw fragment instead: `codes` on teletext's page plane (5.1), `raw` on a ReGIS or NAPLPS painter (6.3, 7.3). A raw fragment is read by the renderer's own reader (`regis::Reader`; `naplps::Validator::feed_reading`), refused whole with a `TypeError` naming the command, or a `RangeError` naming the bound, when it breaks a rule, framed by the host so that the receiver reads it exactly as the check did, and counted against every bound a typed call counts against. It is therefore no less safe than the same format served as a page file, which the same renderers read. Version 1 had no raw escape: RPT section 10.2 finding 6 showed it needs a framing check neither renderer then offered.
 5. **Fail open** (the owner's event model of 22 November 2026). An event has a default action that happens with no script at all. A script's handler may let it through, cancel it or replace it. A script that throws, is stopped, or is absent leaves every default in force, so a page degrades to the plain page and the viewer can always leave.
 6. **One library, two programs.** The script host is one Rust library, `neoteletext-script`. The browser's script-host program and the standalone runner (section 16) both link it and nothing else implements the API, so behaviour cannot differ between them.
 
@@ -555,6 +557,19 @@ Inside `draw`, the painter's calls are encoded by the host as the drawing's cont
 | `text(string, options?)` | `T(…)'…'` | at the current position; at most `MAX_STRING_BYTES` (1,024) bytes after encoding |
 | text options | `T(S n)`, `T(S[w,h])`, `T(U[w,h])`, `T(H n)`, `T(D a)`, `T(I a)`, `T[dx,dy]` | `size` 0 to 16; `cell` and `unit` as `[w, h]`; `height` 1 to 256; `tilt` a multiple of 45; `italic` 0, ±22 or ±45; `spacing` `[dx, dy]`; `language` |
 | `call(macrograph)` | `@x` | |
+| `raw(text)` | the text itself, after `;` | A fragment of ReGIS commands, checked as below |
+
+**Raw ReGIS** (REQ-7711, DEC-7713). `raw(text)` writes `text` into the contents as it stands, after a `;` the host writes so that the receiver's interpreter reads the fragment from command level with no command in force, exactly as the host's check reads it. The host reads the fragment with the renderer's own `regis::Reader` (its lexer, its `@` handling and its command table) and refuses the whole fragment, changing nothing, on the first rule it breaks:
+
+1. **Where:** in a drawing's contents only, outside a typed `fill`; not in a macrograph's body, which runs wherever it is called. Otherwise a `TypeError`.
+2. **Bytes:** printable ASCII, 2/0 to 7/14; a control character or an eight-bit byte is a `TypeError` naming its place. Nothing in a fragment can end the device control string the picture travels in.
+3. **Commands:** at command level only `W`, `P`, `V`, `C`, `T` and `F`, and inside a fill's body only `W`, `P`, `V` and `C`. `S`, `L`, `R` and `D`, and any other letter, are a `TypeError` naming the command: they are the commands never written inside contents.
+4. **Macrographs:** a call `@x` only of a letter in the context's own table (a macrograph the script defined); a definition `@:`, a clear `@.` or a stray `@` is a `TypeError`.
+5. **Text:** quoted strings hold printable ASCII (rule 2) and are drawn in alphabet 0, which typed text always leaves selected; selecting an alphabet (`T(A…)`) is a `TypeError`. Text in any other script is written with `text`, which chooses the provided set for its language.
+6. **Framing:** the fragment ends at rest: no quoted string, extent, number, parenthesis, macrograph definition or `@` left open. Otherwise a `TypeError`.
+7. **Bounds:** a fragment holds at most `MAX_POINTS` extents and pixel-vector digits together (so a fill it holds traces at most `MAX_FILL_VERTICES`), each quoted string at most `MAX_STRING_BYTES` bytes, and the drawing's contents stay within `REGIS_MAX_CONTENTS_BYTES`; each a `RangeError` naming it. The step's commit is checked by the renderer's `Validator` as every step is (`MAX_REBUILD_WORK`), and the checking runs inside the step, against the script's time budgets.
+
+After a fragment the encoder asks the renderer's own interpreter where the position is, as it does after text, arcs and calls, so the typed calls that follow are written from the right place. The write controls a fragment sets stay in force for the calls after it, as they would in ReGIS.
 
 **Text and languages.** The host chooses the alphabet from the language: alphabet 0 for ASCII, the provided sets 100 to 154 for the rest (the same 55 sets as teletext), joining Arabic-script letters (R2). A character none of them holds is a `TypeError` naming it. `nt.regis.measure(string, options) => { width, height }` gives the pixels the text takes, computed by the host from the cell sizes the options select (size 0 is 9 by 10, 1 is 9 by 20, n is 9n by 15n; RREF), since the renderer has no measuring call.
 
@@ -582,6 +597,26 @@ const button = g.drawing({ x: 320, y: 300, source: face(ink), hover: face(hot), 
 const start = () => nt.navigate("106");
 button.addEventListener("pointerup", start);
 nt.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); start(); } });
+```
+
+**A raw fragment:** a dial drawn with ReGIS's own shading and pixel vectors, beside typed calls.
+
+```js
+/*! nt
+{ "api": 2, "renderer": "regis" }
+*/
+const g = nt.regis;
+const ink = g.colours.define("ink", "#ff0");
+g.drawing({ x: 300, y: 140 }).draw((p) => {
+  p.ink(ink).moveTo(100, 100).circle(90);                     // typed
+  p.raw("W(S1)P[100,100]C(A120)[+90]W(S0)");                 // a shaded wedge, as ReGIS writes it
+  p.raw("P[100,100]V(W(M4))0000T(S1)'N'");                    // a pixel-vector needle and a letter
+  p.moveTo(0, 210).text("Pressure");                           // typed text after raw, placed exactly
+});
+// Refused, each a TypeError naming the command, and the drawing unchanged:
+//   p.raw("S(E)")        the screen command
+//   p.raw("@:AV[]@;")    a macrograph definition
+//   p.raw("T'open")      an unterminated string
 ```
 
 **A small game:** catch falling crates with a boat; drawings moved by properties, one commit a step.
@@ -670,6 +705,21 @@ The painter owns every piece of hidden presentation state (the drawing point, co
 | `glyph(drcs)` | the DRCS set | Draws a DRCS character (7.4) at the cursor in the current colour, size and rotation. |
 | `stamp(symbol, x, y)` | POINT SET and the macro set | Runs a symbol's macro at a point. |
 | `wait(tenths)` | WAIT 3D | Backdrop only: the receiver pauses the painting, for staged reveals. At most `WAIT_BUDGET_TICKS` (3,600 ticks) a generation; beyond that waits pass at once. |
+| `raw(bytes: Uint8Array)` | the bytes themselves, framed | A fragment of NAPLPS, checked as below |
+
+**Raw NAPLPS** (REQ-7711, DEC-7713). `raw(bytes)` writes a fragment of NAPLPS presentation-layer codes into the backdrop, a symbol, a DRCS character or a texture. The host frames it: before it, the power-up designations (G0 the primary set, G1 PDI, G2 the supplementary set, G3 the mosaic set) and SI; after it, SUB, which ends a PDI and cancels any escape, cursor-position, REPEAT or single-shift sequence the fragment left incomplete, then the same designations and SI, and reverse video, underline, word wrap and scroll turned off. The host reads the fragment followed by SUB with the renderer's own reader, a fresh `naplps::Validator` and its `feed_reading`, which reads from the same power-up state, so the receiver reads the fragment exactly as the check did. A fragment starts in the presentation state the calls before it left, which in the backdrop at a generation's start is six-byte operands and a logical pel of one dot (DOMAIN, RAS-6) and colour mode 1; a fragment that depends on the operand size or the colour mode sets them itself. After it the painter forgets every piece of presentation state it tracks (the drawing point, colour mode and entries, DOMAIN, TEXTURE, TEXT and the shifts), and its next typed call writes the state in full: a mixture of raw and typed calls cannot desynchronise the decoder. The whole fragment is refused, changing nothing, on the first rule it breaks:
+
+1. **Bytes:** the seven-bit form, every byte below 8/0; a C1 control is written ESC 4/0 to 5/15. Otherwise a `TypeError` naming the place.
+2. **Definitions:** DEF MACRO, DEFP MACRO, DEFT MACRO, DEF DRCS, DEF TEXTURE and END (C1 8/0 to 8/5) are a `TypeError`: definitions are made with section 7.4's calls, which the host counts and names.
+3. **Controls:** NUL to BEL (0/0 to 0/7), DLE to ETB (1/0 to 1/7), clear screen (0/12) and CAN (1/8) are a `TypeError`: they belong to other layers, sound, clear what `repaint` clears, or end a macro being run. BLINK START and BLINK STOP (C1 8/14, 9/14) and the BLINK PDI (3/15) are a `TypeError`: blinks are made with `nt.naplps.colours.blink`, which counts them against `MAX_BLINKS`.
+4. **RESET** (2/0) is a `TypeError` everywhere.
+5. **The backdrop alone** may hold SET COLOR (3/12) and WAIT (3/13); in a symbol, a DRCS character or a texture they are a `TypeError` (the cast's rules, 7.4 and AN ANIM-11). A backdrop fragment's WAITs count against `WAIT_BUDGET_TICKS` with the typed ones.
+6. **Character sets:** a designation must name a set the renderer holds: the primary, supplementary, PDI, mosaic, macro or DRCS set, or one of NeoTeletext's 55 sets by its private designation (REQ-6668). A designation the renderer reads as a null set, or an escape sequence that designates and shifts nothing, is a `TypeError`. Raw text is therefore always in a set the receiver draws, as typed text is.
+7. **Macros:** a call (a code of the macro set) only of a symbol the context defined; any other is a `TypeError`.
+8. **What the renderer refuses:** a byte the renderer passes over is a `TypeError`; a refusal it counts is a `RangeError` naming its bound (`MAX_PDI_BYTES`, `MAX_VERTICES`, `MAX_PROCESSED_BYTES`, `WORK_CAP`).
+9. **Bounds:** the fragment and its framing count against `NAPLPS_MAX_BYTES_PER_CALLBACK` and `NAPLPS_MAX_BYTES_PER_SECOND` in the backdrop, and against `MAX_MACRO_BYTES` and `MAX_ALL_MACRO_BYTES` in a symbol, as typed bytes do; its reading runs inside the step, against the script's time budgets.
+
+In a symbol the drawing point after a fragment is not known (a symbol is drawn wherever it is stamped, and the renderer does not report where a fragment leaves the point), so a typed call that draws after a fragment in a symbol is a `TypeError`: a symbol's fragment comes after its typed calls, or the symbol is written raw whole.
 
 **Text and languages.** The host designates the set for the language: the primary and supplementary sets for ASCII and accented Latin, and NeoTeletext's 55 sets by their private designations for the rest (REQ-6668), with Arabic-script letters joined. A character none holds is a `TypeError`. `nt.naplps.measure(string, options) => { width, height }` is computed by the host from the field size; with `"proportional"` spacing it is the upper bound of fixed spacing, because the renderer offers no measure.
 
@@ -682,7 +732,7 @@ The painter owns every piece of hidden presentation state (the drawing point, co
 | `drcs(fn) => Drcs` | DEF DRCS | A downloadable character: the painter draws a one-bit shape in the unit character field (ink sets a dot, entry 0 clears). 96 codes; at most 128 dots on the longer side. NAPLPS DRCS is allowed (the teletext ban, REQ-2196, is teletext's alone). |
 | `texture({ width, height }, fn) => Texture` | DEF TEXTURE | One of four programmable fill patterns (A to D), tiled from the screen's origin. A fifth is `RangeError TEXTURE_MASKS`. |
 
-Inside a symbol used by an actor, colour-map redefinition, BLINK, WAIT, RESET and every definition do nothing, and the macro cannot read the picture (AN ANIM-11); the painter refuses those calls there with a `TypeError` rather than writing bytes that would be ignored.
+Inside a symbol used by an actor, colour-map redefinition, BLINK, WAIT, RESET and every definition do nothing, and the macro cannot read the picture (AN ANIM-11); the painter refuses those calls there with a `TypeError` rather than writing bytes that would be ignored, and refuses a raw fragment that holds them (7.3, rules 2 to 5).
 
 ### 7.5 The cast
 
@@ -720,6 +770,31 @@ nt.addEventListener("keydown", (e) => {
   if (e.key === "l") n.colours.set(lamp, "#fe8");
   else n.colours.blink(lamp, { to: sky, on: 5, off: 5 });
 });
+```
+
+**A raw fragment:** a staged reveal written in NAPLPS itself, then typed text over it.
+
+```js
+/*! nt
+{ "api": 2, "renderer": "naplps" }
+*/
+const n = nt.naplps;
+const SO = 0x0e, SUB = 0x1a;
+n.backdrop.paint((p) => {
+  p.ink("blue").fillRect(0, 0, 480, 460);                    // typed
+  p.raw(new Uint8Array([
+    SO, 0x21, 0x48, 0x40, 0x40, 0x40,                        // DOMAIN: three-byte operands, a pel of nothing
+    0x3e, 0x50,                                              // SELECT COLOR: entry 4, mode 1
+    0x33, 0x49, 0x40, 0x40, 0x51, 0x40, 0x40,                // SET & RECT FILLED at (1/4, 1/4), 1/2 by 1/4
+    0x3d, 0x5c, 0x45,                                        // WAIT half a second
+    SUB,
+  ]));
+  p.ink("white").text(2, 4, "WRITTEN BY HAND", { size: "double-height" });  // typed, state written in full
+});
+// Refused, each a TypeError naming the command, and the backdrop unchanged:
+//   p.raw(new Uint8Array([0x0e, 0x20, 0x7f, 0x7f]))   RESET
+//   p.raw(new Uint8Array([0x1b, 0x40, 0x21]))         DEF MACRO
+//   p.raw(new Uint8Array([0x0c]))                     clear screen
 ```
 
 **A small game:** a gull to steer past kites; actors, frame cycling and rectangle tests.
@@ -998,7 +1073,7 @@ The numbers of 10.2 to 10.4 are defined once, in Rust (`native/script/src/ops.rs
 | 311 | NP_REMOVE | h | | | |
 | 312 | NP_MEASURE | width, height, spacing, language | text | width + 65,536 × height | |
 
-A **painter program** is an `Int32Array` of at most `MAX_PAINTER_WORDS`: each call is its number then its ints; a string is its length then its code points; a nested function (`fill`) is its number, its length in words, and its body. The two painters have separate number tables (`RegisPaint`, `NaplpsPaint`), one entry for each row of the tables in 6.3 and 7.3, in that order from 1. The host checks every word, encodes with its own writer, and refuses the whole program on the first fault.
+A **painter program** is an `Int32Array` of at most `MAX_PAINTER_WORDS`: each call is its number then its ints; a string is its length then its code points; a nested function (`fill`) is its number, its length in words, and its body. A raw fragment (6.3, 7.3) is its number then its text as a string (ReGIS) or its bytes as a count and that many words of 0 to 255 (NAPLPS). The two painters have separate number tables (`RegisPaint`, `NaplpsPaint`), one entry for each row of the tables in 6.3 and 7.3, in that order from 1. The host checks every word, encodes with its own writer, and refuses the whole program on the first fault.
 
 ### 10.3 Events given to a context
 
@@ -1276,6 +1351,7 @@ The security review's list (its analysis, section 6), each attached to the work 
 | 25 | `stream_feed` | An arbitrary stream file, cut into arbitrary pieces and interleaved with plays, pauses, seeks, stops and requests superseded by a seek, through the stream feeder: only handle `SCRIPT_STREAM_HANDLE` is written, the lead and the buffer stay within their bounds (version 2) | B3 of TODO-7650 |
 | 26 | `sound_messages_to_fetcher`, `sound_messages_from_fetcher` | The messages of section 12.5 for sound files and streams, both ways (version 2) | B1 of TODO-7650 |
 | 27 | `stream_ranged_response` | Arbitrary answers to a ranged request (status, `Content-Range`, `Content-Length`, body) in the fetcher: only a `206` starting at the place asked, or a `200` read and discarded within `MAX_STREAM_DISCARD_BYTES`, is passed on (version 2) | B4 of TODO-7650 |
+| 28 | `script_raw_escape` | Arbitrary raw fragments, a selector choosing ReGIS or NAPLPS and, for NAPLPS, the backdrop, a symbol or a definition, through the painter: an accepted fragment leaves the drawing well-framed, as the renderer's own reader reads the whole result back, and a refused one changes nothing (REQ-7711) | TODO-7712 |
 
 ---
 
@@ -1539,7 +1615,7 @@ It reads untrusted scripts like the browser does and so confines itself the same
 
 Recorded in rdm as one decision that waits for the owner's confirmation. Each was low-stakes or forced by a decision already made; the alternatives are named where there was a real one.
 
-1. **Version 1 has no raw-bytes escape** for ReGIS or NAPLPS (DEC-7247 item 6 left it open). Alternative: raw contents of one drawing or one macro, which needs a framing check neither renderer offers.
+1. **Version 1 has no raw-bytes escape** for ReGIS or NAPLPS (DEC-7247 item 6 left it open). Alternative: raw contents of one drawing or one macro, which needs a framing check neither renderer offers. Version 2 adds one (REQ-7711), with its own choices in DEC-7713: each renderer gains a public reader for the check, a ReGIS fragment is printable ASCII after a host-written `;`, outside fills and macrographs, with no alphabet selection; a NAPLPS fragment is seven-bit, framed by the power-up designations and SUB, with no definitions, RESET, BLINK or clear screen, and SET COLOR and WAIT in the backdrop only.
 2. **The manifest is a leading comment in the script file,** `/*! nt {json} */`, read before run. Alternatives: in the channel file (but a script named by a page file has no channel file entry); a first call in code (code can change its mind).
 3. **Two realms in one container,** a channel context and a page context, sharing only `nt.shared`. DEC-7258 proposed one realm with scopes; two realms keep a sub-page exactly a page and cost about 0.3 MB.
 4. **Events are DOM events** (`addEventListener`, `preventDefault`), with W3C names, replacing the spike's `nt.onKey` and "return true". Timers are the standard `setTimeout` family; the spike's `nt.after` and `nt.every` are dropped.
