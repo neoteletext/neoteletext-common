@@ -116,7 +116,7 @@ A level set for the effect's own channel or a higher one is kept and has no effe
 **Example.**
 
 ```js
-nt.sound.stream(0, "talk.tts");                                   // speech on channel 0
+nt.sound.stream(0, "talk.ttau");                                   // speech on channel 0
 nt.effect.start(1, "bandvocoder", { inputs: { 0: 127 }, take: [0], preset: "robot" });
 nt.effect.start(2, "hallreverb", { inputs: { 1: 80 }, settings: { decay: 2600, predelay: 25 } });
 document.addEventListener("keydown", (e) => nt.synth.noteOn(1, 48 + "asdfghjk".indexOf(e.key), 100));
