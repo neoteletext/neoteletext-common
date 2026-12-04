@@ -19,9 +19,10 @@ Each instrument is NeoTeletext's own, written from public documents: service man
 | **synth51** | As synth52 | The Sequential Circuits Prophet-5, revision 1 |
 | **synth8** | An eight-voice analogue synthesizer with two oscillators a voice | The Roland Jupiter-8 |
 | **synth80** | An eight-voice analogue synthesizer with two channels a voice and touch response | The Yamaha CS-80 |
+| **synth303** | A monophonic analogue bass synthesizer with one oscillator, a diode ladder filter, an accent and a slide | The Roland TB-303 |
 
 synth51 and synth52 are one model today: revisions 1 and 2 of the instrument they model share their oscillator and filter chips, and nothing yet tells them apart.
 
 ## Trademarks
 
-NeoTeletext is not affiliated with, endorsed by or sponsored by any maker of musical instruments. Commodore, MOS Technology, Yamaha, DX7, CS-80, Roland, Juno, Jupiter, Moog, Minimoog, Sequential, Sequential Circuits and Prophet are trademarks of their respective owners. They are named here only to say which instrument each of NeoTeletext's synthesizers models. NeoTeletext's synthesizers contain no code, firmware, samples or other material of those makers.
+NeoTeletext is not affiliated with, endorsed by or sponsored by any maker of musical instruments. Commodore, MOS Technology, Yamaha, DX7, CS-80, Roland, Juno, Jupiter, TB-303, Moog, Minimoog, Sequential, Sequential Circuits and Prophet are trademarks of their respective owners. They are named here only to say which instrument each of NeoTeletext's synthesizers models. NeoTeletext's synthesizers contain no code, firmware, samples or other material of those makers.
