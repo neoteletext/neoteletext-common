@@ -96,7 +96,7 @@ The terms of `midi-architecture.md` section 2 hold here (synthesizer, family, va
 - **Lead.** How far ahead of the sample being heard the receiver has rendered a synthesizer's stream.
 - **Open page.** The page whose sounds play in a tab: the page zoomed on the wall, or else the page chosen by number or in the list (REQ-795). A tab has at most one.
 - **Armed play.** A CONTROL play naming a page, held by the receiver for that page and started whenever the page is opened (REQ-45).
-- **Event sound.** A sound of an event codec, 12 to 18, 20 or 21.
+- **Event sound.** A sound of an event codec, 12 to 18, 20 or 21. An effect's codec, 22 to 24, has an event list too, its setup, but its sound is always a local sound (`effects.md`).
 - **Old browser, old receiver.** A browser, or an engine receiver, built before codes 12 to 19.
 
 Numbers written `0x…` are hexadecimal. "Byte" is eight bits.

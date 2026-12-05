@@ -502,7 +502,7 @@ Option B is specified by MIDI-39 to MIDI-49.
 | 5 | 1 | 14 (the synth106 family) and 16 (the synth53 family) | The variant: for codec 14, 0 synth106 and 1 synth60; for codec 16, 0 synth53, 1 synth52, 2 synth51. Without it: 0. |
 | 6 | 1 | 19 (the bank codec) | The family the bank is for: the code of that family's codec, 13 to 18, 20 or 21. Required on that codec. |
 | 7 | 2 | 17 (synth8) | synth8's key mode (one byte: 0 whole, 1 dual, 2 split) and split key (one byte), as today; the adopted interface has no message for either (`synth8.md`, S8-18). |
-| 8 | 4 | 12 to 18, 20 and 21, stored sounds | The total bytes of the blocks (MIDI-41). |
+| 8 | 4 | 12 to 18 and 20 to 24, stored sounds (an effect's one setup block among them) | The total bytes of the blocks (MIDI-41). |
 
 The server MUST write tags 3 and 5 from the sound's kind, never from a field a program sets for the chip or the variant.
 - Reason: Each synthesizer's setting that never changes while it plays travels in the OBJECT, which a receiver that joins late already has; the kind sets the variant (DEC-6461 item 3). synth52 and synth51 are one model today but keep distinct values so that a later model can tell them apart without a new tag.
@@ -915,6 +915,9 @@ A viewer may start hearing a live sound at any block (DEC-611: a play joins at t
 | 19 | Bank, of any family (tag 6 names it) | Pieces of a bank image (MIDI-55) |
 | 20 | synth303 (`synth303.md`; added on 22 November 2026, DEC-7154) | Event lists |
 | 21 | synth808 (`synth808.md`; added on 5 December 2026, the engine's TODO-7785) | Event lists |
+| 22 | tapeecho, an effect (`tapeecho.md`, `effects.md`; added on 5 December 2026, DEC-7769 item 4), always a local sound | One event list, its setup |
+| 23 | hallreverb, an effect (`hallreverb.md`, `effects.md`; added on 5 December 2026), always a local sound | One event list, its setup |
+| 24 | bandvocoder, an effect (`bandvocoder.md`, `effects.md`; added on 5 December 2026), always a local sound | One event list, its setup |
 
 A receiver built without a family MUST read its code, and a bank for it, as unsupported and ignore the object, as today.
 - Reason: The content of every synthesizer block changes (decision A3) and so does every patch form (decision A4). Under the same codes a receiver of today would read an event list as four-byte slots and play wrong notes; under new codes it ignores what it cannot play, the profile's existing rule for an unknown codec. One bank codec replaces two (5 and 11) because a bank image says its own form.

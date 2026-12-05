@@ -53,7 +53,7 @@ The table is not a program. It has no loops, no jumps, no multiplication or divi
 | **Value** | Something a condition, a `REPORT` or a `set` reads: a variable, a key's state, a timer, a target's state, a sound's level, a synthesizer's state, a sequence's state, a value of the firing (section 6). |
 | **Open page** | The one page of the active tab that keys would go to (the browser's REQ-1378). Only the open page's table is evaluated (RULE-58). |
 | **Snapshot** | Withdrawn (DEC-6635 item 1): there is one state, which every condition and every command reads as it stands (RULE-7). |
-| **Local sound** | A synthesizer sound with no blocks from the server, rendered by the receiver's sound helper and played by `LOCAL_MIDI` commands (RULE-60). |
+| **Local sound** | A synthesizer sound or an effect with no blocks from the server, rendered by the receiver's sound output stage and played by `LOCAL_MIDI` commands (RULE-60). |
 | **Sound command** | A `CONTROL` or a `LOCAL_MIDI` command. Like every command, it is applied the moment its group runs, and leaves for the sound helper at once (RULE-96). |
 | **Audio channel** | One of the four voices of the audio profile, 0 to 3 (the engine's REQ-AUD-010). It is not a MIDI channel. |
 | **Part** | A MIDI channel, 1 to 16, of one synthesizer sound (midi-architecture.md MIDI-3). |
@@ -459,7 +459,7 @@ Every value is a signed 32-bit integer. A value is named in a record by 8 bytes:
 - **Verification.** Browser tests with a scripted sound helper: each property after a play, a gain and a stop.
 
 **RULE-28 [engine: neoteletext-rules, neoteletext-audio-instruments; neoteletext-browser]. Space 6: a synthesizer's state.**
-- **Statement.** `a` is the audio channel, 0 to 3. `b` names the family the rule expects: its high byte the family's codec code of the audio profile (12 the synth6581 family, 13 synth7, 14 the synth106 family, 15 synthD, 16 the synth53 family, 17 synth8, 18 synth80, 20 synth303, 21 synth808; 19 is the bank codec's and names no family; the engine's `Codec::code`) and its low byte the variant (0, or 1 for synth8580, synth60 and synth52, 2 for synth51, as the OBJECT record's variant and chip tags choose). `c` has the part's MIDI channel less one (0 to 15) in its high byte and the class in its low byte; `d` is the index within the class:
+- **Statement.** `a` is the audio channel, 0 to 3. `b` names the family the rule expects: its high byte the family's codec code of the audio profile (12 the synth6581 family, 13 synth7, 14 the synth106 family, 15 synthD, 16 the synth53 family, 17 synth8, 18 synth80, 20 synth303, 21 synth808, and the effects 22 tapeecho, 23 hallreverb and 24 bandvocoder (`docs/audio/effects.md`); 19 is the bank codec's and names no family; the engine's `Codec::code`) and its low byte the variant (0, or 1 for synth8580, synth60 and synth52, 2 for synth51, as the OBJECT record's variant and chip tags choose). `c` has the part's MIDI channel less one (0 to 15) in its high byte and the class in its low byte; `d` is the index within the class:
 
 | Class | Name | Index `d` | Value |
 |---|---|---|---|
@@ -476,6 +476,7 @@ Every value is a signed 32-bit integer. A value is named in a record by 8 bytes:
 
 - When the sound playing on the audio channel is not of the named family and variant, or none plays, every class reads 0.
 - For the synth6581 family, which is programmed by register writes and has no notes (synth6581-synth8580.md), classes 0 to 3, 8 and 9 read 0; class 4's index is the register's ASID identifier, 0 to 27 (appendix A.1), and its value the register's last written byte; classes 5 and 6 take the voice, 1 to 3, as the part (high byte of `c` 0 to 2).
+- For an effect (codes 22 to 24, variant 0 alone), class 4 reads its settings, the same on every part (appendix A.11 to A.13: the common controllers 7 and 20 to 25, then the family's own); classes 5 to 7 read 0, an effect having no envelope (RULE-31), and its loudness is its channel's `level` (RULE-32); classes 0 to 3, 8 and 9 read the messages given, which for the channel vocoder's own carrier are its notes (`docs/audio/bandvocoder.md`).
 - **Reason and source.** DEC-6522 items 4 and 6 (the owner: "evaluations of synth property values with a set of common operators"). The fields are the named, typed fields the program protocol already gives each family's patch (DEC-6462), so nothing is named twice.
 - **Verification.** For each family, a test in `neoteletext-audio-instruments` reads every parameter of appendix A after setting it by its control message; browser tests of `note`, `notes` and `program` after `LOCAL_MIDI` commands.
 
@@ -510,7 +511,7 @@ Every value is a signed 32-bit integer. A value is named in a record by 8 bytes:
 - **Verification.** Browser tests: `note[60]` reads 1 in the next handling after a note on, with no helper message exchanged.
 
 **RULE-31 [engine: neoteletext-audio-instruments]. Envelope position.**
-- **Statement.** The trait `Instrument` MUST have a method `meter(&self, part: u8) -> Meter`, with a default that answers idle and zero, giving for the part's most recently started voice that is not idle (else idle): the stage 0 to 4 of RULE-28, the amplitude envelope's present value scaled linearly to 0 to 255 of the envelope's full scale, and the count of voices not idle. The amplitude envelope is: synth106, synth60, synth53, synth52, synth51, synth8 and synthD, the voice's loudness (VCA) envelope; synth303, the one voice's volume envelope; synth808, whose eleven voice circuits are struck and have no envelope a key holds, the circuit struck last while it sounds, always in decay, its level the height its output's follower holds, and the count of circuits sounding, 0 to 11; synth80, channel I's amplifier envelope of the voice; synth7, the envelope generator of operator 1 of the newest note, operator 1 being a carrier in all 32 algorithms; the synth6581 family, the envelope generator of the voice named as the part, its 8-bit counter as it stands. Stages a family does not have are never reported (synth7's four rates map to attack for the first, decay for the second and third while a key is down, sustain when level 3 is reached, release after key off).
+- **Statement.** The trait `Instrument` MUST have a method `meter(&self, part: u8) -> Meter`, with a default that answers idle and zero, giving for the part's most recently started voice that is not idle (else idle): the stage 0 to 4 of RULE-28, the amplitude envelope's present value scaled linearly to 0 to 255 of the envelope's full scale, and the count of voices not idle. The amplitude envelope is: synth106, synth60, synth53, synth52, synth51, synth8 and synthD, the voice's loudness (VCA) envelope; synth303, the one voice's volume envelope; synth808, whose eleven voice circuits are struck and have no envelope a key holds, the circuit struck last while it sounds, always in decay, its level the height its output's follower holds, and the count of circuits sounding, 0 to 11; synth80, channel I's amplifier envelope of the voice; an effect (codes 22 to 24), none: it always answers idle and zero, and its loudness is its channel's `level` (RULE-32); synth7, the envelope generator of operator 1 of the newest note, operator 1 being a carrier in all 32 algorithms; the synth6581 family, the envelope generator of the voice named as the part, its 8-bit counter as it stands. Stages a family does not have are never reported (synth7's four rates map to attack for the first, decay for the second and third while a key is down, sustain when level 3 is reached, release after key off).
 - **Reason and source.** DEC-6522 items 4 and 6 ("a voice's envelope position").
 - **Verification.** For each family a test: after a note on, the stage passes 1, 2, 3 in order and 4 after note off, and the level is 0 when idle.
 
@@ -889,7 +890,7 @@ The server encodes each message for receivers as a record in the audio profile's
 - **Verification.** Codec tests; every reserved bit set is refused; the sum of row counts at `MAX_RULE_ROWS` accepted and one over refused.
 
 **RULE-44 [engine: neoteletext-rules]. Values and conditions.**
-- **Statement.** A value is 8 bytes: space (1 to 8), `a`, and `b`, `c`, `d` (unsigned 16-bit), with the meanings of RULE-23 to RULE-28, RULE-116 and RULE-117; every unused field MUST be 0, and each field is checked against its space's ranges when decoded (a variable 0 to 15, a timer 0 to 7 or 255, a timer property 0 to 2, with a phase's period, `c` and `d` together, 1 to `MAX_TIMER_TICKS`, an audio channel 0 to 3, a part 0 to 15, a class 0 to 9, a key 0 to 127, a parameter number 0 to 255, a family code 12 to 18, 20 or 21, a variant 0 to 2, a `fired` property 0 to 4, a sequence below `Q`, a sequence property 0 to 3).
+- **Statement.** A value is 8 bytes: space (1 to 8), `a`, and `b`, `c`, `d` (unsigned 16-bit), with the meanings of RULE-23 to RULE-28, RULE-116 and RULE-117; every unused field MUST be 0, and each field is checked against its space's ranges when decoded (a variable 0 to 15, a timer 0 to 7 or 255, a timer property 0 to 2, with a phase's period, `c` and `d` together, 1 to `MAX_TIMER_TICKS`, an audio channel 0 to 3, a part 0 to 15, a class 0 to 9, a key 0 to 127, a parameter number 0 to 255, a family code 12 to 18 or 20 to 24, a variant 0 to 2, a `fired` property 0 to 4, a sequence below `Q`, a sequence property 0 to 3).
 - A condition is a count byte of nodes, 0 (no condition) to `MAX_CONDITION_NODES`, then the nodes in prefix order (a node, then each of its children in order). Each node is its code byte (RULE-18) and:
 
 | Node | Body |
@@ -1166,7 +1167,7 @@ The server encodes each message for receivers as a record in the audio profile's
 ## 10. Latency: from a key to sound and to the picture
 
 **RULE-60 [engine: neoteletext-audio; neoteletext-browser]. A local sound: an instrument the page keeps open, played by `LOCAL_MIDI`.**
-- **Statement.** The audio profile has the **local sound**: a synthesizer sound of any family that plays notes (codec codes 13 to 18, 20 and 21; not the synth6581 family, which has no note messages) whose OBJECT record carries tag 9, `TAG_LOCAL`, with one value byte, 1. It is announced as a stored sound of one block of that family, and its one block is the **setup**: an event list in the block form of midi-architecture.md MIDI-23 with every event at tick 0, at most `MOST_BLOCK_BYTES` (1,005) bytes, applied in order when the instrument is made. It names its banks as other sounds of its family do. A receiver never renders a local sound from blocks and never streams it: when a play command (a `CONTROL` record, from the server or in a group) starts it on an audio channel, the receiver makes the family's instrument in its sound output stage, applies the setup, and from then on gives it the messages of `LOCAL_MIDI` commands (RULE-21) as they arrive. Stop and gain act on its audio channel as on any sound. A local sound MUST be played with a page scope and belongs to the page that is open when it starts (RULE-112); it is silent while that page is paused and ends, with all notes released, when that page is closed or its connection ends (RULE-111). At most `MOST_LOCAL_SOUNDS` (2) play at once in a view; a third play is refused and counted. A receiver without a sound output stage of this kind ignores a local sound's OBJECT, as it ignores a codec it does not have.
+- **Statement.** The audio profile has the **local sound**: a synthesizer sound of any family that plays notes (codec codes 13 to 18, 20 and 21; not the synth6581 family, which has no note messages), or an effect (codec codes 22 to 24, which is always a local sound and names no bank: `docs/audio/effects.md`), whose OBJECT record carries tag 9, `TAG_LOCAL`, with one value byte, 1. It is announced as a stored sound of one block of that family, and its one block is the **setup**: an event list in the block form of midi-architecture.md MIDI-23 with every event at tick 0, at most `MOST_BLOCK_BYTES` (1,005) bytes, applied in order when the instrument is made. It names its banks as other sounds of its family do. A receiver never renders a local sound from blocks and never streams it: when a play command (a `CONTROL` record, from the server or in a group) starts it on an audio channel, the receiver makes the family's instrument in its sound output stage, applies the setup, and from then on gives it the messages of `LOCAL_MIDI` commands (RULE-21) as they arrive. Stop and gain act on its audio channel as on any sound. A local sound MUST be played with a page scope and belongs to the page that is open when it starts (RULE-112); it is silent while that page is paused and ends, with all notes released, when that page is closed or its connection ends (RULE-111). At most `MOST_LOCAL_SOUNDS` (2) instruments play at once in a view; a third play is refused and counted. An effect is not counted toward that bound and is not refused by it: its bound is its memory (effects.md). A receiver without a sound output stage of this kind ignores a local sound's OBJECT, as it ignores a codec it does not have.
 - **Reason and source.** The owner's goal: "INSTANTLY PLAYING ON A KEYPRESS". A local sound has no timeline of the server's to keep, so it needs no buffer.
 - **Verification.** Engine tests: the OBJECT with tag 9 parses, and the audio receiver gives a sink the local sound's start instead of a stream; browser tests that a local sound ends when its page closes and when its connection ends.
 
@@ -1192,7 +1193,7 @@ The server encodes each message for receivers as a record in the audio profile's
 | Operation | From | Fields |
 |---|---|---|
 | `LocalBank` | the decoder | audio channel; the sound (handle, generation); bank index 0 to 9; the bank image, at most 16,384 bytes (`MOST_BANK_BYTES`) |
-| `Local` | the decoder | audio channel; the sound; family code 13 to 18, 20 or 21; variant; the family's option byte; split; gain; fade; duck; the setup block, at most 1,005 bytes. Starts the instrument with the banks given for that channel and sound since the last `Local` |
+| `Local` | the decoder | audio channel; the sound; family code 13 to 18, 20 or 21, or an effect's 22 to 24; variant; the family's option byte; split; gain; fade; duck; the setup block, at most 1,005 bytes. Starts the instrument with the banks given for that channel and sound since the last `Local` |
 | `LocalMidi` | the decoder | audio channel; status; data 1; data 2 — to the local sound on that channel |
 | `Watch` | the trusted core alone | the watch list of RULE-33: a count 0 to 32 and that many slots of audio channel, kind and part |
 | `Cue` | the decoder | a cue mark of RULE-109: audio channel; the sound (handle, generation); the position, an unsigned 64-bit count of samples from the stream's start; the cue number 0 to 127 |
@@ -2340,3 +2341,86 @@ On synth8 part 1 is the upper patch and part 2 the lower (synth8.md S8-18).
 | 19 | `oh_decay` | 0 to 127 |
 | 20 | `ch_level` | 0 to 127 |
 | 21 | `accent` | 0 to 127 |
+
+### A.11 tapeecho, an effect: family code 22
+
+An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes. Every part reads the same.
+
+| Number | Field | Range |
+|---|---|---|
+| 0 | `return` | 0 to 127 |
+| 1 | `input_0` | 0 to 127 |
+| 2 | `input_1` | 0 to 127 |
+| 3 | `input_2` | 0 to 127 |
+| 4 | `input_3` | 0 to 127 |
+| 5 | `take` | 0 to 15 |
+| 6 | `mix` | 0 to 127 |
+| 7 | `time` | 0 to 16383 |
+| 8 | `feedback` | 0 to 127 |
+| 9 | `head_1` | 0 to 127 |
+| 10 | `head_2` | 0 to 127 |
+| 11 | `head_3` | 0 to 127 |
+| 12 | `head_4` | 0 to 127 |
+| 13 | `wow_depth` | 0 to 127 |
+| 14 | `wow_rate` | 0 to 127 |
+| 15 | `flutter_depth` | 0 to 127 |
+| 16 | `flutter_rate` | 0 to 127 |
+| 17 | `tone` | 0 to 127 |
+| 18 | `low_cut` | 0 to 127 |
+| 19 | `drive` | 0 to 127 |
+| 20 | `hiss` | 0 to 127 |
+| 21 | `inertia` | 0 to 127 |
+| 22 | `spring_level` | 0 to 127 |
+| 23 | `spring_decay` | 0 to 127 |
+| 24 | `spring_length` | 0 to 127 |
+| 25 | `tape_length` | 0 to 32 |
+
+### A.12 hallreverb, an effect: family code 23
+
+An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes. Every part reads the same.
+
+| Number | Field | Range |
+|---|---|---|
+| 0 | `return` | 0 to 127 |
+| 1 | `input_0` | 0 to 127 |
+| 2 | `input_1` | 0 to 127 |
+| 3 | `input_2` | 0 to 127 |
+| 4 | `input_3` | 0 to 127 |
+| 5 | `take` | 0 to 15 |
+| 6 | `mix` | 0 to 127 |
+| 7 | `decay` | 0 to 127 |
+| 8 | `pre_delay` | 0 to 127 |
+| 9 | `size` | 0 to 127 |
+| 10 | `damping` | 0 to 127 |
+| 11 | `bass` | 0 to 127 |
+| 12 | `depth` | 0 to 127 |
+| 13 | `early_level` | 0 to 127 |
+| 14 | `high_cut` | 0 to 127 |
+| 15 | `low_cut` | 0 to 127 |
+
+### A.13 bandvocoder, an effect: family code 24
+
+An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes. Every part reads the same.
+
+| Number | Field | Range |
+|---|---|---|
+| 0 | `return` | 0 to 127 |
+| 1 | `input_0` | 0 to 127 |
+| 2 | `input_1` | 0 to 127 |
+| 3 | `input_2` | 0 to 127 |
+| 4 | `input_3` | 0 to 127 |
+| 5 | `take` | 0 to 15 |
+| 6 | `mix` | 0 to 127 |
+| 7 | `modulator` | 0 to 127 |
+| 8 | `carrier` | 0 to 127 |
+| 9 | `bands` | 0 to 127 |
+| 10 | `release` | 0 to 127 |
+| 11 | `attack` | 0 to 127 |
+| 12 | `formant_shift` | 0 to 127 |
+| 13 | `sensitivity` | 0 to 127 |
+| 14 | `sibilance` | 0 to 127 |
+| 15 | `air` | 0 to 127 |
+| 16 | `gate` | 0 to 127 |
+| 17 | `waveform` | 0 to 127 |
+| 18 | `detune` | 0 to 127 |
+| 19 | `carrier_noise` | 0 to 127 |
