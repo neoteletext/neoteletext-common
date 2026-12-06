@@ -11,5 +11,5 @@
     "exactOptionalPropertyTypes": true,
     "skipLibCheck": false
   },
-  "include": ["../generated/nt-common.d.ts", "../generated/nt-regis.d.ts", "../generated/nt-naplps.d.ts", "../generated/nt-teletext.d.ts", "*.ts"]
+  "include": ["../generated/nt-common.d.ts", "../generated/nt-regis.d.ts", "../generated/nt-naplps.d.ts", "../generated/nt-teletext.d.ts", "../declarations/nt-audio.d.ts", "*.ts"]
 }
