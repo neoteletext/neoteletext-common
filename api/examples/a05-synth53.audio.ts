@@ -1,8 +1,9 @@
-// synth53, synth52 and synth51: a factory group chosen by bank select (controller 32, MIDI-64), then a program.
+// synth53, synth52 and synth51: a program by the panel's own address (S53-25), and Poly-Mod by its own words.
 const file = await nt.sound.load("synth53-banks.ttau");
 const handle = file.handle("synth52");
 const prophet = handle === undefined ? null : nt.sound.channels[0].play(handle);
 if (prophet?.kind === "synth52") {
-  prophet.program(7, { bank: { lsb: 6 } }); // group 6, program 7 (Prophet-5 MIDI implementation, page 2)
-  for (const key of [57, 60, 64]) prophet.note(key, { ticks: 90 });
+  prophet.program({ set: "factory", group: 2, bank: 1, program: 7 });
+  prophet.polyMod.set({ filter_envelope: 60, oscillator_b: 40, to_frequency_a: true });
+  prophet.note(["A3", "C4", "E4"], { length: 1500 });
 }
