@@ -59,15 +59,15 @@ Behaviour may be tried before it is recorded, but none is committed without its 
 ### 2.3 A feature's life
 
 A feature large enough to need design goes through these steps; the engine and the browser have done so (the browser's hyperlinks and interaction work, the engine's areas AUD and INT).
-1. **A proposal** (in rdm, as a decision waiting for the owner, or a document while it is shaped) and, for anything that reads outside input or adds an input or output, **its own security analysis**, whose findings are applied to the proposal.
-2. **An adoption decision** by the owner, which adds the requirements.
+1. **A proposal** (in rdm, as a decision, or a document while it is shaped) and, for anything that reads outside input or adds an input or output, **its own security analysis**, whose findings are applied to the proposal.
+2. **An adoption decision**, which adds the requirements. It is the owner's only when the proposal raises a high-importance question (section 5); otherwise it is taken and recorded as decided under DEC-7854.
 3. **The build.**
-4. **"What building changed"**: a section of the proposal listing every departure from it, and a decision recording the build that names the departures. Under the owner's standing rule (DEC-7824, 6 December 2026: "standing rule that build departures and clean-room records need no confirmation") such a decision, and a clean-room record of an emulator's or effect's writer, is created as decided, naming that rule, and is not put to the owner; the owner may still read and overrule it.
+4. **"What building changed"**: a section of the proposal listing every departure from it, and a decision recording the build that names the departures. Under the owner's standing rule DEC-7854 (6 December 2026: "only ask me high importance questions - you know the criteria for making decisions"; it supersedes DEC-7824) such a decision, and a clean-room record of an emulator's or effect's writer, is created as decided, naming that rule, and is not put to the owner unless a departure raises a high-importance question (section 5); the owner may still read and overrule it.
 5. **A confirming decision**, recorded in every repository whose decisions the departures touched.
 
 ### 2.4 Decisions while the owner is away
 
-When the owner asks for work to continue without questions, decisions are taken and recorded in rdm as usual, created with `needs_confirmation`, which lists them for the owner's review; only the owner's own words confirm one. An implementation log row records each question met.
+Whether or not the owner is present, decisions are taken and recorded in rdm under DEC-7854 (section 5): a high-importance question is created with `needs_confirmation`, which lists it for the owner, and only the owner's own words confirm it; every other decision is created as decided, naming DEC-7854, and reported to the owner in one line. An implementation log row records each question met.
 
 ## 3. Tracking work: rdm
 
@@ -159,7 +159,8 @@ Decisions are rdm records (section 3). Each repository's series stays valid as o
 
 - **Record before committing behaviour.** Behaviour the standard or the design leaves open is recorded in rdm, or the decision revised, before the change is committed (the engine's REQ-DOC-004). During iteration it is an rdm to-do, decided at integration.
 - **A decision says who decided and when**, what was chosen, in numbered items where there are several, its reason, the alternatives considered, what it withdraws or changes, and when to reconsider (section 3.5). rdm records who made each version and the conversation it came from.
-- **A decision taken without the owner needs the owner's confirmation:** it is created with `needs_confirmation`, and only the owner's words confirm it (`set_status` confirmation `confirmed`, quoting them). **Except** a decision that only records a build's departures, readings or choices, and a clean-room record: these are decided under the owner's standing rule DEC-7824 and need no confirmation. Design proposals, choices that change what the owner or a viewer sees or hears, library and architecture choices, and anything outward-facing, destructive or about security posture still wait for the owner.
+- **Only high-importance questions wait for the owner**, under the owner's standing rule DEC-7854 of 6 December 2026, which supersedes DEC-7824: "only ask me high importance questions - you know the criteria for making decisions". They are: adding any library or changing the architecture; weakening the security posture, or removing a security or safety bound without one at least as strong in its place; anything outward-facing (deploys, pushes, publishing, anything sent to an outside service); anything destructive or irreversible; money, signing, keys and licences; and a real matter of taste in what users see or hear that the owner's recorded requirements, decisions and preferences do not settle. Such a decision is created with `needs_confirmation`, and only the owner's words confirm it (`set_status` confirmation `confirmed`, quoting them).
+- **Every other decision is taken without the owner**, from the owner's recorded rules (the global instructions, this document and the rdm records): written in full as any decision, created as decided naming DEC-7854 and quoting the owner's words, and reported to the owner in one line so the owner can still overrule it. This includes what DEC-7824 allowed (a build's departures, readings and choices, and clean-room records) and design proposals that raise no high-importance question. The owner's standing limits are unchanged: no production deploy, merge to `main`, push, signed release or Cloudflare change without the owner's own word.
 - **A dependency of a microcontroller crate** of the engine needs a decision (section 7).
 - **Decisions keep their history.** They are never deleted or renumbered.
 
