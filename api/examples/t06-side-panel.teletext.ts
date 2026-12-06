@@ -23,5 +23,6 @@ tt.enhancement.program([
   { function: "originModifier", rowOffset: 0, columnOffset: 40 },
   { function: "passiveObjectInvocation", object: { source: "local", id: "tides" } },
 ]);
-tt.page.put(1, 1, "HARBOUR", { foreground: "yellow", size: "double-height" });
+// Column 2: the yellow and the double height each take an attribute cell before the text (section 5.1 rule 3).
+tt.page.put(1, 2, "HARBOUR", { foreground: "yellow", size: "double-height" });
 nt.log(`TRIPLETS ${tt.enhancement.cost().used} of ${tt.enhancement.cost().limit}`);

@@ -1,6 +1,7 @@
 // G3 line drawing and smoothed mosaics (Table 48) in both of Table 29's forms. The box uses column mode 00010,
 // "G3 Set at Level 1.5", which Level 1.5, 2.5 and 3.5 receivers all read; under it the Level 1 page carries
-// fallback characters ("+", "-", "|"), which a Level 1 receiver shows (Table 25). The sloped edge uses column mode
+// fallback characters ("+", "-", "‖"), which a Level 1 receiver shows (Table 25); the English G0 set has "‖" at
+// 7/12 where ASCII has "|" (Table 36), so "|" cannot be written. The sloped edge uses column mode
 // 01011, the G3 character at Levels 2.5 and 3.5, which "Level 1.5 decoders should ignore", because it needs the
 // Level 2.5 colour before it. G3 codes, as the engine reads Table 48: 5/0 vertical, 5/1 horizontal, 5/2 down
 // and right, 5/3 down and left, 5/4 up and right, 5/5 up and left; 2/0 to 2/15 smoothed mosaics.
@@ -18,8 +19,8 @@ const G3_SLOPE = 0x20; // the first smoothed mosaic of Table 48
 const box: TeletextTriplet[] = [];
 for (let row = TOP; row <= BOTTOM; row++) {
   const edge = row === TOP || row === BOTTOM;
-  tt.page.put(row, LEFT, edge ? "+" + "-".repeat(RIGHT - LEFT - 1) + "+" : "|", { foreground: "white" });
-  if (!edge) tt.page.put(row, RIGHT, "|");
+  tt.page.put(row, LEFT, edge ? "+" + "-".repeat(RIGHT - LEFT - 1) + "+" : "‖", { foreground: "white" });
+  if (!edge) tt.page.put(row, RIGHT, "‖");
   box.push({ function: "setActivePosition", row, column: LEFT });
   for (let column = LEFT; column <= RIGHT; column++) {
     if (!edge && column !== LEFT && column !== RIGHT) continue;
