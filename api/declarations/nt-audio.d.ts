@@ -3,7 +3,7 @@
 // generated nt-common.d.ts's `interface Nt` by declaration merging, and the gate type-checks it with
 // api/examples/tsconfig.json together with the examples a*.audio.ts.
 //
-// Written by hand to match the instruments' tables (docs/page-rules.md appendix A, ttxaudio's `PARAMETERS`) until it
+// Written by hand to match the instruments' tables (docs/page-rules.md appendix A, the instruments' `PARAMETERS`) until it
 // is generated from them (gap M3 of section 3.5.13; TODO-7908). Each kind has its own interface in its own words (DEC-7880):
 // there is no shared instrument type. What two devices both have has one name and one shape (the capabilities);
 // what one device has keeps that device's word.
@@ -95,7 +95,7 @@ interface Clock {
 
 // ---------------------------------------------------------------- settings
 
-/** What one step of a setting measures (ttxaudio's `midi::field::Unit`). */
+/** What one step of a setting measures (the devices' `midi::field::Unit`). */
 type SettingUnit =
   | "position"
   | "panel number"
