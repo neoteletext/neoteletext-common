@@ -200,11 +200,11 @@ A knob's value is its rotation: 0 fully anticlockwise, 127 fully clockwise. How 
 | 2 | `resonance` | 0 to 127 |
 | 3 | `env_mod` | 0 to 127 |
 | 4 | `decay` | 0 to 127 |
-| 5 | `accent` | 0 to 127 |
+| 5 | `accent_level` | 0 to 127 |
 | 6 | `waveform` | `sawtooth`, `square` |
 | 7 | `volume` | 0 to 127 |
 
-Each reads the control's byte as a control change last moved it, or as the patch last set has it. Every channel is the one instrument, so every part reads the same. The envelope a rule meters (RULE-31) is the loudness envelope of the one voice.
+Each reads the control's byte as a control change last moved it, or as the patch last set has it. Every channel is the one instrument, so every part reads the same. The envelope a rule meters (RULE-31) is the loudness envelope of the one voice. The ACCENT knob's field is named `accent_level` from 6 December 2026 (DEC-7904 item 1), so that the knob does not share a name with the accent a step or a hit carries; the instruments' table still says `accent` until it is renamed with the generated declarations (TODO-7908).
 - Reason: The fields are the patch's bytes, so that what a rule reads is what a patch writes.
 - Source: synth303's source, `interface/parameters.rs` (`PARAMETERS`, `read_parameter`) and `voice.rs` (`meter`). Appendix A.9 of `page-rules.md` is printed from the same table (`cargo xtask appendix-a`).
 - Verification: The engine's commit gate compares appendix A with the table; `tests/synth303_patch.rs`, `the_meter_follows_the_one_voice`. Tests of the fields through `watch::Watched` are owed (section 11).

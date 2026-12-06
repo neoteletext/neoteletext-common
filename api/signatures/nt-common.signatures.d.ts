@@ -142,3 +142,9 @@ declare class EventSource {
   close(): void;
 }
 declare function setTimeout(handler: () => void, milliseconds?: number): number;
+interface Response {
+  readonly ok: boolean;
+  readonly status: number;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}
+declare function fetch(url: string): Promise<Response>;
