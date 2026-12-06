@@ -1206,6 +1206,8 @@ ReGIS v2 has two places to draw (`regis-v2.md` section "Model"), and the API has
 - **The base**, `nt.regis.screen(commands)`: ReGIS as the VT340 runs it. The commands are appended in order to one stream whose state persists from call to call (the position, the write controls, the text controls, the screen addressing), drawn at once on the base bitmap ("Any command outside a numbered drawing executes immediately on the bitmap") and never replayed. It is for what ReGIS draws once: a background, a trace that scrolls, a picture made by plane select.
 - **Numbered drawings**, `drawing` and `define` (section 6.4): each kept by the receiver and replayed from a fresh drawing context whenever the screen needs it. They are for anything that changes, moves, animates or is clicked.
 
+*Amended on 6 December 2026 by DEC-7952:* the ReGIS renderer holds a quoted string after its closing quote, and a number, until the next byte shows it is complete, and the receiver ends a ReGIS stream itself only at the end of a fetched page file (`naplps-raster.md` RAS-12). It does not end a script's appends, so a string or number at the very end of what a step wrote is drawn when the next byte arrives. After a step that staged any drawing operation that byte is the host's `D(C)` (section 6.4, "Commit"); a step that staged no drawing operation gets no `D(C)`, and a string or number at the end of its base commands waits for the next byte the stream receives.
+
 `screen` takes `RegisScreenContents`: ReGIS text from the `regis` template, or an array of typed commands (section 6.5), S commands and ReGIS text, mixed. S, the Screen Control command (VT chapter 2, table 2-4), is offered on the base and only there, with four of its options:
 
 | Option | ReGIS | Typed | VT | What it does |
@@ -1698,6 +1700,8 @@ One stream, one order. Everything that writes presentation code (`paint`, `repai
 - **`repaint`:** the power-up state with the script's colour map and definitions (section 7.6).
 
 The contract is stated once, at the head of the schema, and so at the head of the generated declarations.
+
+*Amended on 6 December 2026 by DEC-7952:* a picture description instruction collects its operands until the next opcode or other presentation-layer code ends it (X3.110 clause 5.3.1.1), and the receiver ends a NAPLPS stream itself only at the end of a fetched page file (`naplps-raster.md` RAS-12), never a script's appends. So when what a call wrote ends inside an instruction, the host ends it with 1/10 (SUB, NAPLPS's SERVICE DELIMITER CHARACTER, which "shall be executed as a null operation at the presentation layer", clause 6.1.6.4), and the receiver draws the instruction at once; a raw fragment is framed by the same 1/10 (section 7.12).
 
 **The stream calls.**
 
