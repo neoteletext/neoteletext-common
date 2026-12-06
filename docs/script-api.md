@@ -1,4 +1,12 @@
-# The script API `nt`, version 2: specification and build plan
+# The script API `nt`, version 3: specification and build plan
+
+**Version 3, 6 December 2026: the standard-compliant picture APIs, the graphics functions and the audio API.** One version number carries three pieces of work, written at the same time on branches of neoteletext-common and merged together:
+
+- **The picture APIs** (branch `picture-api`, TODO-7733), by the owner's ruling recorded as REQ-7784 (three separate APIs, each "extremely well matched to the PROTOCOL/STANDARD", with sensible commonality only), the owner's rule REQ-7791 (each API complies with its standard unless the owner approves a departure), DEC-7732 version 5 (the design), DEC-7818 (ReGIS's own text as a second first-class form of drawing contents) and DEC-7800 (no DRCS in teletext or ReGIS; NAPLPS keeps DEF DRCS and INCREMENTAL POINT). `nt.teletext` is rebuilt on EN 300 706's three planes (the Level 1 page, the local enhancement data as triplets, objects), `nt.regis` on the VT330/VT340 manual's commands in numbered drawings and on the base, and `nt.naplps` on ANSI X3.110's instructions in the unit screen. The sections it changes are 1 (principles 2, 4 and 7), 3.1, 3.3, 3.4, 3.7 to 3.11, 4, 5, 6, 7, 10.2, 10.4, 10.6, 11.4 and 17. The declarations a script is checked against are generated from JSON schemas in neoteletext-common `api/` and checked by the gate (section 3.11). Its own choices are DEC-7834; the work is TODO-7733.
+- **The graphics functions of DEC-7699 item 10** (TODO-7705), which that decision already numbered version 3: G0, the incremental triplet count behind the teletext cost report (section 5.3); G1, cell programs (section 5.9); G2, mosaic surfaces (section 5.10); G3, the text tools (section 3.10). G4, the ReGIS vector series, is not offered: DEC-7732 superseded it, a series being one ReGIS command in the new API.
+- **The audio API** (branch `audio-api`), which rewrites `nt.sound` (sections 2.2 and 3.5 and the sound rows of the shared tables). That work states its own sections in this header.
+
+There is no backward compatibility (DEC-7748): version 3 replaces versions 1 and 2's picture APIs (the painters, the teletext overlay, the NAPLPS backdrop and cast, the shared painter verbs), a host of version 3 runs a manifest naming `api: 3` and no other, and every script is upgraded in the same work (TODO-7741). The version 1 and version 2 paragraphs below say what those versions added; where they and the sections disagree, the sections hold.
 
 **Version 2, 3 December 2026: sound for JavaScript pages.** Version 2 adds what DEC-7649 designed, so that a JavaScript page with no page file can play sampled sound of its own and stream long sound: sound files a script loads by name (`nt.sound.load`, `SoundFile`), streamed sound files it plays, pauses and seeks (`nt.sound.stream`, `SoundStream`), and the loop and after-current flags of `nt.sound.play`. The sections it changes are 2.2 (the security reasoning), 3.1 (the manifest members `sounds` and `stream`), 3.5, 3.7, 4.2, 9.4 (departure D28), 10.2, 10.3, 10.5, 10.6, 11.2, 11.4, 12.2, 12.5, 12.7, the new 12.8 (what sound files and stream files hold, and seeking by arithmetic), 14, 15, 17 and 18. Everything of version 1 stands unchanged, and a script whose manifest names `api: 1` sees exactly version 1 (DEC-7208 item 3). DEC-7649 is a proposal that waits for the owner's ruling on the five choices section 18 lists; until the owner rules, its choices are specified here in the form proposed. The design report it rests on, with the file paths of every finding, is `neoteletext-browser/tmp/script-sound-2026-12/design.md`; the work is TODO-7650.
 
@@ -19,7 +27,10 @@ DEVELOPMENT.md section 1 item 6 allows a design document while a design is shape
 | AN | `neoteletext-common/docs/animation.md` (requirements ANIM-n) |
 | PR | `neoteletext-common/docs/page-rules.md` (requirements RULE-n) |
 | TC | `neoteletext-renderer-teletext/crates/neoteletext-core/src/` |
-| EN | ETSI EN 300 706, by clause and table |
+| EN | ETSI EN 300 706 V1.2.1, by clause and table |
+| VT | The VT330/VT340 Programmer Reference Manual, Volume 2: Graphics Programming, by chapter, section and table |
+| X3.110 | ANSI X3.110-1983, identical to CSA T500-1983, by clause, table and figure |
+| API | neoteletext-common `api/`: the schemas, the declarations generated from them, the limits cards, the examples, the seeded faults and the concept inventories (section 3.11) |
 | FETCH, HTML, URL, STREAMS, DOM, WS, ENC, FILEAPI, XHR | The WHATWG standards Fetch, HTML, URL, Streams, DOM, WebSockets, Encoding; the W3C File API; WHATWG XMLHttpRequest (for FormData) |
 | COOKIES | RFC 6265 as revised by the IETF draft draft-ietf-httpbis-rfc6265bis ("6265bis") |
 
@@ -30,11 +41,12 @@ DEVELOPMENT.md section 1 item 6 allows a design document while a design is shape
 ## 1. Principles
 
 1. **Security first** (DEVELOPMENT.md section 1 item 5). A script is exactly as untrusted as the channel that served it. Five boundaries stand around it, from the inside out: the flat host call (section 10); the WebAssembly container (wasmi, DEC-7256); the script-host process's confinement (DEC-7266); the typed, bounded messages to the decoder and the fetcher (section 11); and the trusted core's gate on what input a page is given and what leaves.
-2. **Each renderer has its own API.** `nt.teletext`, `nt.regis` and `nt.naplps` each expose what is unique to that renderer in that renderer's own terms: teletext's cells, serial attributes, mosaics, enhancement overlay, sprites and sixel bitmap; ReGIS's numbered drawings, writing modes, shading, macrographs, looks, frame lists, paint rates and painted report; NAPLPS's backdrop, textures, DRCS, relative drawing, WAIT, BLINK and cast. No layer equalises them. A name is shared between two renderers only where the verb is truly identical (section 3.9 lists them). What is common lives above the renderers: the event loop, time, events, sound, the budget, the web APIs and the component vocabulary `nt.ui`.
+2. **Each renderer has its own API, matched to its standard** (REQ-7784; DEC-7191, DEC-7247; DEC-7732 version 5 item 1). `nt.teletext`, `nt.regis` and `nt.naplps` are three separate APIs, each shaped by its standard and by nothing else: teletext's Level 1 page plane, its local enhancement data as the triplets of EN 300 706 Tables 27 to 29, its objects (clause 13), side panels and Colour Map; ReGIS's commands (P, V, C, T, W, F, S and @, VT chapters 2 to 11) in numbered drawings and on the base, with the output map and macrographs; NAPLPS's presentation-level instructions of X3.110 (the picture description instructions, DOMAIN, TEXT, the colour map, macros, DRCS, textures, BLINK and WAIT) in the unit screen. No layer equalises them: there is no shared scene model, node vocabulary, style vocabulary, colour form, coordinate convention or set of drawing methods. What is common is only what lies outside the formats or what they genuinely share (section 3.9): the event loop and the clock, events, errors, budgets, the naming style, one vocabulary for NeoTeletext's own layer, the timing of host-run animation and the operations of the ANIMATE record; above the renderers, sound, the web APIs and the components `nt.ui`.
 3. **As standard as it can be; every departure explained** (DEC-7250, DEC-7252). Where a web standard covers a thing, the script sees that standard's API: `fetch`, `EventSource`, `WebSocket`, `URL`, `EventTarget` and `Event`, `AbortController`, `setTimeout`, `TextEncoder`, `crypto.getRandomValues`, streams. Each difference is a numbered departure with its reason (section 9.4). A thing no web standard covers (a teletext row, a ReGIS drawing) is NeoTeletext's own and is specified here.
-4. **Typed painters are the ordinary path; raw fragments are a checked escape** (DEC-7247 item 6; REQ-7711). A script calls typed painters, and the host's encoders write the teletext, ReGIS and NAPLPS bytes, owning the framing and every piece of hidden state. A developer who wants exact control of the format writes a raw fragment instead: `codes` on teletext's page plane (5.1), `raw` on a ReGIS or NAPLPS painter (6.3, 7.3). A raw fragment is read by the renderer's own reader (`regis::Reader`; `naplps::Validator::feed_reading`), refused whole with a `TypeError` naming the command, or a `RangeError` naming the bound, when it breaks a rule, framed by the host so that the receiver reads it exactly as the check did, and counted against every bound a typed call counts against. It is therefore no less safe than the same format served as a page file, which the same renderers read. Version 1 had no raw escape: RPT section 10.2 finding 6 showed it needs a framing check neither renderer then offered.
+4. **Typed calls in the standard's terms are the ordinary path; ReGIS text and raw fragments are checked alternatives** (DEC-7247 item 6; REQ-7711; DEC-7818). A script gives each renderer its standard's own commands, instructions or triplets as typed data, which the host checks at the call, encodes and frames, owning every piece of hidden state. ReGIS has a second first-class form, its own text written in the tagged template ``regis`...` `` (DEC-7818): it is read by the renderer's own reader, produces the same commands as the typed form, and may be mixed with it in one drawing, so that a static picture is written in the manual's notation (section 6.5). A developer who wants exact control of a format writes a raw fragment: `codes` on teletext's page plane (5.1), a `raw` command in ReGIS contents (6.12), a `raw` instruction of NAPLPS bytes (7.12). A raw fragment is read by the renderer's own reader (`regis::Reader`; `naplps::Validator::feed_reading`), refused whole with a `TypeError` naming the command, or a `RangeError` naming the bound, when it breaks a rule, framed by the host so that the receiver reads it exactly as the check did, and counted against every bound a typed call counts against. It is therefore no less safe than the same format served as a page file, which the same renderers read. Version 1 had no raw escape: RPT section 10.2 finding 6 showed it needs a framing check neither renderer then offered.
 5. **Fail open** (the owner's event model of 22 November 2026). An event has a default action that happens with no script at all. A script's handler may let it through, cancel it or replace it. A script that throws, is stopped, or is absent leaves every default in force, so a page degrades to the plain page and the viewer can always leave.
 6. **One library, two programs.** The script host is one Rust library, `neoteletext-script`. The browser's script-host program and the standalone runner (section 16) both link it and nothing else implements the API, so behaviour cannot differ between them.
+7. **Each API complies with its standard** (REQ-7791). An API uses its standard's own coordinates, units, axis directions, names and spelling, forms, defaults and behaviour: ReGIS pixels with y down in the manual's screen addressing; the NAPLPS unit screen with y up, operands as binary fractions truncated to DOMAIN's step; teletext rows then columns, colours as Table 30's entries. The documentation of every call names the commands, instructions or triplets it writes (REQ-7747) and the chapter, clause or table it implements. A departure needs a very strong reason, a decision naming the clause and the owner's approval; the departures that stand are listed beside the calls they touch (sections 5.12, 6.14 and 7.13). Nothing beyond what a format can carry is offered without the owner's approval (REQ-7747).
 
 ---
 
@@ -103,19 +115,19 @@ Version 2 adds two inputs, a sound file and a stream file (section 12.8), and on
 
 | Member | Type and bound | Meaning | Default |
 |---|---|---|---|
-| `api` | int, 1 to the host's highest | The API version the script was written for (DEC-7208 item 3). Required. | none |
+| `api` | int, 3 | The API version the script was written for (DEC-7208 item 3). Required. A host of version 3 runs version 3 and no other, because version 3 replaced versions 1 and 2 without compatibility (DEC-7748) and every script was upgraded with it (TODO-7741). | none |
 | `renderer` | `"teletext"`, `"regis"` or `"naplps"` | For a JavaScript page, the renderer it draws on. For a script attached to a page file it MUST equal the page file's renderer or be absent. A channel-level script omits it. | the page's |
 | `keys` | array of at most `MAX_KEY_ASKS` key names, each at most `MAX_KEY_NAME_BYTES` | The keys the script claims (section 4.6). No "any key" entry exists. | `[]` |
 | `text` | boolean | Claims committed text (typing, paste, input methods). | `false` |
 | `pointer` | `"none"`, `"press"` or `"move"` | `"press"`: press, release, enter, leave and cancel events. `"move"`: also move events. | `"none"` |
 | `wheel` | boolean | Wheel events over things that declare `wheel` (section 4.3). | `false` |
 | `tick` | int 0 to `MAX_TICK_DIVISOR` | 0: no tick events. n: one tick event every n ticks. | 0 |
-| `language` | a language tag at most 16 bytes, from the engine's list (section 5.6) | The language text is encoded for. | the page's |
+| `language` | a language tag at most 16 bytes, from the engine's list (section 5.8) | The language text is encoded for. | the page's |
 | `network` | boolean | The script uses `fetch`, `EventSource` or `WebSocket`. When false these fail at once and no fetcher link is given. | `false` |
 | `sounds` | array of at most `MAX_SOUND_FILES` sound-file names (section 12.2), none twice; version 2 | The only sound files `nt.sound.load` may load (section 3.5). The decoder asks the fetcher for each as the context opens, before any code runs (section 12.5), so that a load usually finds its bytes already fetched. A name that breaks section 12.2, or a name given twice, refuses the script. | `[]` |
 | `stream` | boolean; version 2 | The script may call `nt.sound.stream` (section 3.5). A stream file's name is not declared, because a channel may hold thousands (the Hackaday podcast has 6,223); any name of section 12.2's form in the channel's folder may be streamed. When false, `nt.sound.stream` throws `TypeError`. | `false` |
 
-A manifest whose `api` is 1 and that names `sounds` or `stream` is refused as naming an unknown member, because version 1 has neither (DEC-7208 item 3).
+A manifest naming any version other than 3 is refused (DEC-7748).
 
 - **A context** is one JavaScript realm (a QuickJS context) with its own global object, its own `nt`, its own prelude and its own handlers and timers. There are two levels (DEC-7254):
   - the **channel context** runs the channel-level script. It starts when a tab opens the channel and ends when the tab leaves the channel or closes;
@@ -134,7 +146,7 @@ A manifest whose `api` is 1 and that names `sounds` or `stream` is refused as na
 | A context is stopped | Every default action stays in force (principle 5). The last committed picture stays. The trusted strip shows that the page's program stopped, with reload (the indication is the trusted core's, REQ to be written) | same |
 
 - **What a page with no script of its own gets.** The channel context still runs and still receives the page's events (section 4.5).
-- **What the channel context may draw.** Renderer state belongs to the page. The channel context is given the renderer API of the page shown (`nt.page.renderer` names it) restricted to the overlay layer: teletext sprites in layer 3; ReGIS drawings in layer 3; NAPLPS actors and regions in layer 3 and the symbols they use. A call outside that throws a `TypeError`. Everything it drew is dropped with the page; it redraws on `pageshow`. It holds a reserved share of each table (`CHANNEL_SHARE_*`, section 10.6) so that neither level can starve the other.
+- **What the channel context may draw.** Renderer state belongs to the page. The channel context is given the renderer API of the page shown (`nt.page.renderer` names it) restricted to the overlay layer: teletext sprites and controls in layer 3 and the objects they show; ReGIS drawings in layer 3 and the macrographs they call; NAPLPS objects and regions in layer 3 and the macros they use. A call outside that throws a `TypeError`, and so does a cell program (section 5.9), which writes the page plane. The text tools (section 3.10) are allowed in either context. Everything it drew is dropped with the page; it redraws on `pageshow`. It holds a reserved share of each table (`CHANNEL_SHARE_*`, section 10.6) so that neither level can starve the other.
 
 ### 3.2 The event loop and the clock
 
@@ -156,7 +168,7 @@ A manifest whose `api` is 1 and that names `sounds` or `stream` is refused as na
 
 | Member | Type | Meaning and bounds |
 |---|---|---|
-| `nt.version` | int | The host's highest API version. The script was promised the version its manifest names; every later version keeps every earlier one working (DEC-7208 item 3). |
+| `nt.version` | int | 3, the version the host implements and the manifest names (DEC-7208 item 3; DEC-7748). |
 | `nt.level` | `"channel"` or `"page"` | Which context this is. |
 | `nt.now()` | int | The context's tick count. |
 | `nt.hidden` | boolean | Whether the tab is hidden (true only inside `visibilitychange` handlers before a pause). |
@@ -165,6 +177,8 @@ A manifest whose `api` is 1 and that names `sounds` or `stream` is refused as na
 | `nt.navigate(target)` | `(string) => void` | Asks the browser to go to another page: `"100"`, `"100/0002"`, or an address. It raises a `navigate` event first (section 4.2). To a page of the same channel it is allowed at any time, at most `MAX_NAVIGATIONS_PER_SECOND`. To another channel it is allowed only while a `keydown`, `pointerup` or component activation of this step is being handled (the web's user activation, HTML section 6.4), and shows the trusted core's usual indication of leaving a channel. Throws `TypeError` for an address that is not `http:` or `https:`. |
 | `nt.scope(fn)` | `(fn: () => void) => Scope` | Runs `fn`; every thing, listener, timer and component created during it belongs to the scope. `scope.end()` removes them all. Scopes nest to `MAX_SCOPE_DEPTH`. |
 | `nt.budget()` | `() => Budget` | Section 3.7. |
+| `nt.text` | `NtText` | The text tools: runs, measures and line breaks in the renderer's own units (section 3.10). |
+| `nt.teletext`, `nt.regis`, `nt.naplps` | the renderer APIs | The API of the page's renderer (sections 5, 6 and 7); using another renderer's throws `TypeError`. |
 | `nt.log(...values)` | | Same as `console.log`. |
 
 **Standard globals for time and chance** (HTML, W3C High Resolution Time, W3C Web Cryptography): `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval`, `queueMicrotask`, `performance.now()`, `Date`, `Math.random`, `crypto.getRandomValues`, `crypto.randomUUID`, `console` (`log`, `info`, `warn`, `error`, `debug`), `structuredClone` (JSON-representable values and typed arrays only, departure D17), `atob`, `btoa`. At most `MAX_TIMERS` timers a context; a delay is at most `MAX_TIMER_TICKS` ticks. Departures D12 to D16 (section 9.4) cover their resolution: all time is given to one tick.
@@ -175,7 +189,7 @@ A manifest whose `api` is 1 and that names `sounds` or `stream` is refused as na
 |---|---|
 | `nt.keys.down(name): boolean` | Whether a claimed key is held now. At most `MAX_KEYS_DOWN` keys are followed. |
 | `nt.keys.pressed(name): boolean` | Whether it went down during this step. |
-| `nt.pointer` | `{ x: int, y: int, buttons: int, inside: boolean, target: Thing or null }`: the pointer as of this step, in the renderer's units (section 4.4), when the manifest's `pointer` is not `"none"`; otherwise `inside` is false and the rest zero and null. |
+| `nt.pointer` | `{ x: number, y: number, buttons: int, inside: boolean }` (`NtPointerState`): the pointer as of this step, in the renderer's own coordinates as section 4.4 gives them, when the manifest's `pointer` is not `"none"`; otherwise `inside` is false and the rest zero. What is under it is the renderer's `hits(x, y)` (sections 5.7, 6.13 and 7.10). |
 
 Only claimed keys are visible; an unclaimed key is never down.
 
@@ -214,37 +228,103 @@ Values cross as JSON text through the host, so no object is shared between realm
 
 ### 3.7 The budget report
 
-`nt.budget()` returns a plain object, built fresh each call. Every entry is `{ used: int, limit: int }` and its name is the bound's name in lower camel case.
+`nt.budget()` returns a plain object (`Budget`), built fresh each call. Every entry is a `BudgetEntry`, `{ used, limit, unit, source }` (DEC-7732 version 5 item 2): `used` and `limit` in the stated `unit`, one of bytes, triplets, entries, codes, drawings, macrographs, objects, sprites, controls, work units, per cent, seconds, handles, files, streams, timers, listeners, requests, sockets, operations or failures; and `source`, `{ kind, reference }`, which tells a limit of the standard from one of NeoTeletext's:
+
+| `source.kind` | The limit is | Example `reference` |
+|---|---|---|
+| `"standard"` | what the format itself can carry | `"EN 300 706 clause 12.3"` for the 208 triplets of 16 packets X/26; `"ANSI X3.110 clause 5.5"` for 96 definable codes |
+| `"record"` | a field of a NeoTeletext record | `"ANIM-7"` for the SPRITES record's 32 places |
+| `"receiver"` | a bound of the renderer that reads the output | `"regis::limits::MAX_FILL_VERTICES"` |
+| `"host"` | the script host's own memory or rate bound (section 10.6) | `"MAX_HOST_STATE_BYTES"` |
+
+An entry's name is the bound's or the standard's name in lower camel case.
 
 | Group | Entries |
 |---|---|
-| Always | `scriptBytes`, `heapBytes`, `timers`, `listeners`, `requests`, `sockets`, `soundOperations`, `callbackPercent` (the share of `CALLBACK_TIME_LIMIT` the last callback used, a whole percentage so that it is no fine clock), `callbackPercentMax`, `stepPercentMax`, `secondPercent`, `batchBytes`, `hostBytes`, `failures`; version 2 adds `soundFiles`, `scriptSoundHandles`, `loadedSoundSeconds` and `streams` |
-| Teletext | `triplets`, `sprites`, `spriteFrames`, `colours`, `bitmapCellsLossy` (cells of the last `present` that lost a colour) |
-| ReGIS | `drawings`, `contentBytes`, `stagedBytes`, `animated`, `cycling`, `watched`, `macrographBytes`, `colours`, `rebuildWork` (from the host's `Validator`) |
-| NAPLPS | `symbols`, `symbolBytes`, `drcs`, `textures`, `actors`, `blinks`, `appendedBytesThisSecond`, `waitTicks`, `colours` |
-| Components | `components`, `uiNodes` |
+| Always, at the top level | `scriptBytes`, `heapBytes`, `timers`, `listeners`, `requests`, `sockets`, `callbackPercent` (the share of `CALLBACK_TIME_LIMIT` the last callback used, a whole percentage so that it is no fine clock), `callbackPercentMax`, `stepPercentMax`, `secondPercent`, `batchBytes`, `hostBytes`, `failures` |
+| `sound` | The sound API's entries by the names section 3.5 gives them (version 2's `soundOperations`, `soundFiles`, `scriptSoundHandles`, `loadedSoundSeconds` and `streams`, and what the audio API of version 3 adds) |
+| `renderer` | The page's renderer's own tables, named as its standard names them, each with its unit and source: for teletext `localEnhancementTriplets` (with the G0 count, section 5.3), `objectDefinitions`, `sprites`, `controls`, `colourMapEntries`, `bitmapCellsLossy`, `cellProgramWords`, `mosaicSurfaces`; for ReGIS `drawings`, `contentsBytes`, `totalContentsBytes`, `macrographs`, `macrographBytes`, `outputMapLocations`, `animated`, `cycling`, `watched`, `rebuildWork`; for NAPLPS `macroBytes`, `definableCodes`, `drcsCodes`, `textures`, `objectStateBytes`, `pictureBytes`, `appendedBytesThisSecond`, `waitTicks`. Each renderer's section lists its entries with their sources (5.3, 6.4, 7.10), and its limits card in `api/limits/` gives each limit's value and source |
+| `components` | `components`, `uiNodes` |
 
 A count or size limit throws at the call. A time or work budget of a renderer never throws: painting is late and a `fault` event (section 4.2) says so.
 
 ### 3.8 Errors and the log
 
-- `RangeError`: a bound was passed; the message begins with the bound's name. `TypeError`: a wrong type, a stale or foreign handle, a call the context's level may not make, a network failure (FETCH). `DOMException` with the standard's names where a web standard says so (`AbortError`, `TimeoutError`, `SyntaxError`, `InvalidStateError`, `DataCloneError`, `QuotaExceededError`).
+- `RangeError`: a bound was passed; the message begins with the bound's name. `TypeError`: a wrong type, a value the standard does not allow, an id that names nothing, a call the context's level may not make, a network failure (FETCH). Either is refused whole and changes nothing.
+- Every error the API throws carries `detail` (`NtErrorDetail`, DEC-7732 version 5 item 2): `call` (as the script writes it, `"nt.regis.drawing"`), `path` (where in the arguments, `"contents[3].curve.arc"`), `expected` (in the standard's words), `received` (shortened to 64 characters), `didYouMean` (the nearest valid name, when there is one), for a bound `bound`, `limit` and `used`, `hint` (one concrete fix), `standard` (the chapter, clause or table the rule comes from: `"VT330/VT340 manual section 2.1.2"`, `"ANSI X3.110 clause 5.3.3.6.2"`, `"EN 300 706 Table 30"`) and `doc` (the documentation item that states the rule). `DOMException` with the standard's names where a web standard says so (`AbortError`, `TimeoutError`, `SyntaxError`, `InvalidStateError`, `DataCloneError`, `QuotaExceededError`).
 - An uncaught exception and an unhandled promise rejection are logged with their stack and count as one failure of the context.
 - The log holds at most `MAX_LOG_LINES` lines of `MAX_LOG_CHARS` between two steps; more are counted and dropped. The browser shows it in its developer view for the channel; the runner prints it.
 
 ### 3.9 What the three renderer APIs share
 
-Only these, because only these mean the same thing on each:
+Only what lies outside the formats or what the formats genuinely share (DEC-7732 version 5 item 2). Nothing about drawing is shared: each renderer draws with its own standard's commands, instructions or triplets, in its own coordinates and colours (sections 5, 6 and 7). The shared declarations are `nt-common.d.ts` (section 3.11).
 
-| Shared | Meaning |
+**The naming style.** A standard's own terms, in its own spelling, as full words in camelCase: `outputMap`, `foregroundIntensity` and `planeSelect` (VT chapters 2 and 3); `setRectangle`, `incrementalPoint` and `colorMap` (X3.110 clauses 5.3.3.4.4, 5.3.3.6.3 and 5.3.2.5.2, American spelling as the standard has it); `fullRowColour`, `colourMap` and `holdMosaics` (EN 300 706 Tables 26 to 28 and clause 12.4, British spelling as the standard has it). A name that is NeoTeletext's own, defined by no standard, uses American spelling (`color` in `animateColor`). The standards' own names are never replaced by a common one.
+
+**NeoTeletext's own layer, one vocabulary.** Above each format sit things that are NeoTeletext's own, defined by its records and not by the standards: ReGIS's numbered drawings (regis-v2.md), NAPLPS's objects and regions (the objects record, DEC-7716), teletext's sprites and controls (the SPRITES record, ANIM-7). Where no standard asks for a difference, they share one vocabulary:
+
+| Word | Meaning |
 |---|---|
-| `colours.define(name, colour)`, `colours.set(entry, colour)` | A palette of named entries the host allocates; changing an entry recolours everything drawn in it. The entries available and the colour forms differ by renderer. |
-| Things are `EventTarget`s with `label`, `detectable`, `remove()`, `bounds()` and `overlaps(other)` | A sprite, a drawing, an actor or region. `bounds()` gives `{ x, y, width, height }` in the renderer's units or null when hidden; `overlaps` tests two rectangles. No pixel is ever read back. |
-| `frame`, `cycle(first, last, period, { once })`, `stopCycle()` | Receiver-run frame cycling by the `ANIMATE` operations `frame` (17), `cycle` (18) and `stop_cycle` (19) (AN ANIM-6, ANIM-14): frames 0 to 15, period 1 to 3,600 ticks, at most `MAX_CYCLING_OBJECTS` cycling. |
-| Layers 0 to 3 | Background, scene, sprites, overlay (AN ANIM-12), where the renderer has them. |
-| In a painter: `ink(colour)`, `moveTo(x, y)`, `rect(x, y, width, height)`, `polyline(points)`, `polygon(points)` | The same verbs with the same arguments, in each renderer's own units. Everything else in a painter is that renderer's own. |
+| id | A thing is named by the id the script gives it: a string of 1 to `MAX_ID_BYTES` bytes of UTF-8 not starting with a full stop (`NtId`). The host allocates the format's own number or letter behind it (a ReGIS drawing number, a macrograph letter, a NAPLPS macro code, a teletext object address) and a script never sees one (DEC-7732 version 5 item 6). An id names one thing of its kind in a context; giving it again redefines that thing. |
+| `class` | A thing's attribute: space-separated class names. `set`, `remove`, `on` and `hits` take an id or a class written as a full stop then the class name (`".rock"`, `NtTarget`), so that one call acts on many things. |
+| `shown` | Whether the thing is drawn (ReGIS v2's `visible` renamed). |
+| `set(target, attributes)` | Changes the attributes of a thing or of every thing of a class. |
+| `remove(target)` | Removes a thing or every thing of a class, freeing its place in the format's table. ReGIS adds `removeAll()`, its D(Z). |
+| `hits(x, y)` | The ids of the detectable things at a point in the renderer's own coordinates, topmost first, from the host's own record of what it drew; no pixel is ever read back. |
+| `overlaps(a, b)` | Whether two things' bounds intersect. |
+| `bounds(id)` | The thing's rectangle in the renderer's own coordinates, or null while it is not shown. |
+| `animate(id, keyframes, timing)` | A host-run animation (below). |
+| `layer`, `order` | Stacking: the layer, in the renderer's range (ReGIS 0 to 3, NAPLPS and teletext 1 to 3; AN ANIM-12), then the order within it, -128 to 127 (`NtOrder`), lowest drawn first. ReGIS v2's `depth` is `order`. Teletext stacking is further bound by clause 13.2's order of object types (section 5.7). |
 
-A program is written for one renderer's picture model. What transfers between renderers is everything in this section 3 and sections 4, 8 and 9.
+**Host-run animation.** `animate(id, keyframes, timing)` on each renderer returns an `NtAnimation`. The keyframes are the renderer's own (`RegisKeyframe`, `NaplpsKeyframe`, `TeletextKeyframe`: position in its own coordinates, `shown`, frame, and the colour of an output-map location, colour-map entry or Colour Map entry through `animateColor`). The timing is common (`NtAnimationTiming`): `duration` and `delay` in milliseconds, rounded to whole ticks of the 60-tick clock (AN ANIM-1), at least one tick; `easing`, a CSS easing word (CSS Easing Functions Level 1: `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out`, `steps(n)`, `cubic-bezier(…)`), which the host turns into a table of 256 Q15 values; `iterations` (default 1, `Infinity` until cancelled); `direction` (`"normal"` or `"alternate"`). The host evaluates the animation each tick as a pure function of the tick and sends only the format's own operations (ANIMATE move, show, hide and frame; a colour change), with no script running. A later animation or change of the same property of the same thing ends it (one writer a property, DEC-7732 version 5 item 6). `finished` resolves with `{ completed }`, false when it was cancelled or replaced, and never rejects; `playState` is `"running"`, `"finished"` or `"cancelled"`; `cancel()` ends it where it stands.
+
+**The ANIMATE record's operations** (type 23, AN ANIM-6), one record for all three renderers, are on each renderer's `animation` object (`NtAnimateOperations`), and as strict JSON in the host operations and the MCP server's documents (`NtAnimateOperation`):
+
+| Operation | Call | Meaning |
+|---|---|---|
+| 5 | `show(id)` | Shows the thing. |
+| 6 | `hide(id)` | Hides it. |
+| 16 | `order(id, layer, order)` | Its layer, in the renderer's range, and its order within it. |
+| 17 | `frame(id, frame)` | Shows one entry of its frame list, 0 to 255, within the renderer's frame list. |
+| 18 | `cycle(id, first, last, periodTicks, { once })` | The receiver steps through the frames itself, each shown 1 to 3,600 ticks (AN ANIM-14); with `once` it stops at the last frame and a `cycleend` event follows. At most `MAX_CYCLING_OBJECTS` cycle at once. |
+| 19 | `stopCycle(id)` | Stops the cycling. |
+| 7 | `look(id, look)` | Forces one of the renderer's looks (ReGIS and NAPLPS `"hover"`, `"pressed"`, `"alternative"`; teletext `"hover"`, `"pressed"`), or null for none. |
+| | `reset(id)` | Forgets every value the script set, so the thing's own attributes apply again. |
+
+`move` is not common: each renderer declares its own in its own coordinates and order (`RegisAnimation.move(id, x, y)` in pixels relative to the parent; `NaplpsAnimation.move(id, x, y)` in the unit screen; `TeletextAnimation.move(id, row, column)`), with its layer range and which of its things take which operations (sections 5.7, 6.10 and 7.11).
+
+A program is written for one renderer's picture model. What transfers between renderers is this section 3, sections 4, 8 and 9, and the habit of reading the standard.
+
+### 3.10 The text tools, `nt.text`
+
+Three functions of DEC-7699 item 10's G3 (TODO-7705): renderer-independent, allowed in either context, each one host call doing in Rust what a script would otherwise loop over in JavaScript. Offsets are UTF-16 code units, so that JavaScript can slice with them; the host converts from the UTF-8 it receives.
+
+| # | Call | Result | Bounds | Worst cost |
+|---|---|---|---|---|
+| 400 `TEXT_RUNS` | `nt.text.runs(text, { language })` | An `Int32Array` of triples: start and end offsets of each run, and the number of the character set the engine's encoder (`write_runs`, DEC-2199) writes it in | `MAX_TEXT_CHARS` | linear |
+| 401 `TEXT_MEASURE` | `nt.text.measure(strings, { renderer, language, regis, naplps })` | A `Float64Array` of widths, one a string, in the renderer's own unit: teletext cells; ReGIS pixels of the 960 by 540 screen; the NAPLPS unit screen (X3.110 clause 4.2.2), a binary fraction a 64-bit float holds exactly | at most `MAX_MEASURE_STRINGS` strings and `MAX_HOST_BYTES` in all | linear |
+| 402 `TEXT_WRAP` | `nt.text.wrap(text, width, { renderer, language, regis, naplps })` | An `Int32Array` of line starts and ends as pairs of offsets | text at most `MAX_HOST_BYTES`; width in `measure`'s unit, 1 to 40 cells, 1 to 960 pixels, or above 0 and at most 1 of the unit screen; at most `MAX_WRAP_LINES` lines | linear |
+
+- **The options** (`NtTextOptions`): `renderer` (the page's when left out), `language` (a tag from the engine's list, section 5.8; the manifest's when left out), and the renderer's own text options, `regis` (`RegisTextOptions`: the T command's size, unit cell, spacing and tilt, VT chapter 7) or `naplps` (the TEXT attributes of X3.110 clause 5.3.2.3: character field, spacing and path). A teletext width is in cells of the Level 1 page, each character one cell (clause 12.2), double width two.
+- **The wrapping rule:** a break is allowed after a space or a hyphen; a line feed forces one; a word longer than the width is cut at the width; widths come from the same encoder and measure the renderers use, with the engine's right-to-left handling. There is no Unicode line-breaking table, which would be a new library and needs the owner (the second set of DEC-7699 item 10).
+- **What every graphics function of version 3 obeys** (REQ-7695's conditions, DEC-7699 item 10; this section, 5.3, 5.9 and 5.10): inputs are checked before a byte is copied and refused, never clamped, with a `RangeError` naming the operation, the index of the part at fault and the bound; work is linear in an input that is itself bounded, the clock is read before and after and every `HOST_COPY_CHECK_BYTES` of input or `GRAPHICS_CHECK_UNITS` cells or pixels inside long loops, and the time is the script's (section 3.2 rule 6); nothing new is reachable (pure computation on the context's own host tables, output only in the step's BATCH); safe Rust under the workspace's lints; a call is checked whole and applies completely or not at all; each has a differential fuzz target that also checks atomicity on refusal (section 11.4).
+
+### 3.11 The schemas, the declarations and the quick references
+
+The API's types are defined once, as data, in neoteletext-common `api/` (TODO-7733), and everything a script is checked against is generated from them:
+
+| Path | What it holds |
+|---|---|
+| `api/schemas/nt-common.schema.json`, `nt-regis`, `nt-naplps`, `nt-teletext` | One JSON Schema (draft 2020-12) a renderer and one for this section's common types: every document a call takes or returns (ReGIS commands, NAPLPS instructions, teletext triplets, attributes, keyframes, budgets, errors), each type and member described with the chapter, clause, table or record it comes from. They are the documents the host operations (section 10.2) and the MCP server (TODO-7739) carry as strict JSON. |
+| `api/signatures/nt-*.signatures.d.ts` | The methods: each call written by hand with the commands it writes, its chapter, clause or table, and its unit. |
+| `api/limits/nt-*.limits.json` | Each renderer's limits card (`RegisLimits`, `NaplpsLimits`, `TeletextLimits`): every limit's value and its source (a standard's clause, a NeoTeletext record, a renderer constant or a decision), its values read from the renderers' Rust constants by `node api/tools/generate.mts --limits`. |
+| `api/generated/nt-*.d.ts` | The TypeScript declarations a script is written against, generated by `node api/tools/generate.mts` from the three above. Never edited by hand. |
+| `api/examples/` | The worked solutions of REVIEW-REQ-7784 and DEC-7818's ReGIS text twins, type-checked against the declarations. |
+| `api/seeded-faults/` | One fault a line, each something a standard forbids; the declarations must refuse each with exactly one error. |
+| `api/concepts/*.json` | Each renderer's concept inventory: the standard's concepts by chapter, clause or table, the calls that express each, and the types (TODO-7740's harness measures against it). |
+| `docs/quick-reference/*.md` | One quick reference a renderer, teaching the standard: each call beside what it writes and where the standard defines it. |
+
+The commit gate (`scripts/check.sh`) fails when a generated declaration differs from what the schemas, signatures and limits cards generate, when the generator finds a type or member without a citation or a schema keyword outside the subset it can express, when an example fails to type-check (TypeScript 7.0.2, `strict`, `exactOptionalPropertyTypes`, `noUnusedLocals`, `noUnusedParameters`), and when a seeded fault is not refused with exactly one error. Where this document and a generated declaration disagree, one of them is wrong and is corrected; neither wins by default.
 
 ---
 
@@ -252,7 +332,9 @@ A program is written for one renderer's picture model. What transfers between re
 
 ### 4.1 The model
 
-Every event is a DOM `Event` (or a subclass named below) delivered to an `EventTarget`. It has `type`, `target`, `cancelable`, `defaultPrevented`, `preventDefault()`, `stopPropagation()` and `stopImmediatePropagation()`, as DOM defines them.
+Every event on `nt`, on a component or on a web API's object is a DOM `Event` (or a subclass named below) delivered to an `EventTarget`. It has `type`, `target`, `cancelable`, `defaultPrevented`, `preventDefault()`, `stopPropagation()` and `stopImmediatePropagation()`, as DOM defines them.
+
+A renderer's things (ReGIS drawings, NAPLPS objects and regions, teletext sprites and controls) are not objects a script holds: they are named by id (section 3.9). A script listens to them with its renderer's `on(type, target, handler)`, where `target` is an id or a class (`".rock"`), and gets an `NtListener` whose `remove()` ends the listening (DEC-7732 version 5 item 2). The handler receives an `NtPointerEvent` or `NtWheelEvent` naming the thing by `id`, with `preventDefault()` and `stopPropagation()` as DOM defines them.
 
 **Each event has a default action**, the thing that happens when no script exists. A handler:
 - **lets it through** by doing nothing: the default happens after every handler has run;
@@ -268,11 +350,12 @@ The verdict travels in the step's BATCH, so the default is taken, or not, only a
 | `keydown` (`KeyboardEvent`) | `nt` (the focused component first, section 8) | `key` (the W3C UI Events key value), `repeat`, `shiftKey`, `ctrlKey`, `altKey`, `metaKey` | What the browser does with that key on a page that does not claim it: a digit enters a page number; a Fastext colour follows its link; Index, Reveal, Hold and Mix do their function; any other key nothing | yes |
 | `keyup` (`KeyboardEvent`) | `nt` | as `keydown`, and `lost: boolean` (the release was not seen: the page lost the keyboard, was paused or is closing) | none | no |
 | `text` (`NtTextEvent`) | `nt` (the focused component first) | `data: string`, at most `MAX_TEXT_EVENT_BYTES` | none | no |
-| `pointerdown`, `pointerup` (`PointerEvent`) | The thing hit, then outwards (4.4), then `nt` | `pointerId`, `pointerType` (`"mouse"`, `"touch"`, `"pen"`), `isPrimary`, `button`, `buttons`, `x`, `y`, `localX`, `localY`, `things` (every thing under the pointer, at most `MAX_POINTER_OBJECTS`, topmost first), and for teletext `row`, `column` | On a link or a control of the page file: follow or activate it, on `pointerup`. Otherwise none | yes |
+| `pointerdown`, `pointerup` (`NtPointerEvent`) | The thing hit, then outwards (4.4), then `nt` | `pointerId`, `pointerType` (`"mouse"`, `"touch"`, `"pen"`), `isPrimary`, `button`, `buttons`; `id` (the thing hit) and `path` (it, then outwards); `x`, `y`, `localX`, `localY` in the renderer's own coordinates (4.4) | On a link or a control of the page file: follow or activate it, on `pointerup`. Otherwise none | yes |
+| `click` (`NtPointerEvent`) | The thing that took the press, when the release is on it too, then outwards, then `nt` | as `pointerup` | none | no |
 | `pointerenter`, `pointerleave` | The thing | as above | The receiver's hover look, which is not an event's default and cannot be cancelled | no |
 | `pointermove` | The thing, then outwards, then `nt` | as above; coalesced to the latest for one target | none | no |
 | `pointercancel` | The thing that took the press | `pointerId` | none | no |
-| `wheel` (`WheelEvent`) | The thing, then outwards | `deltaX`, `deltaY` in lines, summed over the step | Outside a thing created with `wheel: true` the wheel is the viewer's and no event is sent (REQ-6632). Inside one: none | no |
+| `wheel` (`NtWheelEvent`) | The thing, then outwards | the pointer fields, and `deltaX`, `deltaY` in wheel steps, summed over the step: one notch of a stepped wheel is 1 and a smooth device gives fractions, positive to the right and down, as the web's WheelEvent has it; wheel steps, not the renderer's coordinates, because a wheel moves no point of the picture (DEC-7732 version 5 item 2) | Outside a thing whose `wheel` attribute is set the wheel is the viewer's and no event is sent (REQ-6632). Inside one: none | no |
 | `focus`, `blur` | `nt` | | none | no |
 | `visibilitychange` | `nt` | `nt.hidden` | none | no |
 | `tick` (`NtTickEvent`) | `nt` | `tick`, `missed` | none | no |
@@ -280,8 +363,8 @@ The verdict travels in the step's BATCH, so the default is taken, or not, only a
 | `pageshow`, `pagehide` | `nt` of the channel context only | `page: { number, subpage, url, renderer }` | none | no |
 | `close` | `nt` | | none; one handling of at most `CLOSE_TIME_LIMIT`, in which a `fetch` with `keepalive: true` may still be started | no |
 | `sharedchange` | `nt` | `key` | none | no |
-| `painted` | A ReGIS drawing; `nt.naplps.backdrop` | | none | no |
-| `cycleend` | A thing whose `once` cycle ended | | none | no |
+| `painted` | A ReGIS drawing (`nt.regis.on("painted", id, handler)`, section 6.11); the NAPLPS picture (`nt.naplps.onPainted`, section 7.10) | `id` | none | no |
+| `cycleend` | A thing whose `once` cycle ended (section 3.9), by the renderer's `on` | `id` | none | no |
 | `cue`, `ended` | `nt.sound` | section 3.5 | none | no |
 | `loadedmetadata`, `playing`, `waiting`, `pause`, `seeked`, `timeupdate`, `ended`, `error` (version 2) | a `SoundStream` | none; the stream's properties hold the state (section 3.5) | none | no |
 | `fault` | `nt` | `code` (the renderer's fault code, AN ANIM-16), `bound` (a name) | none | no |
@@ -289,24 +372,26 @@ The verdict travels in the step's BATCH, so the default is taken, or not, only a
 
 Component events are in section 8. Network events (`message`, `open`, `error`, `close` on `EventSource` and `WebSocket`; `abort` on `AbortSignal`) are their standards'.
 
-`KeyboardEvent` has no `code`, `location` or `keyCode` (departure D18: they describe the viewer's keyboard hardware and layout, which no page needs and which identify a viewer). `PointerEvent` has no `pressure`, `width`, `height`, tilt or twist, and no screen or client coordinates (D19: positions are given only in the page's own units).
+`KeyboardEvent` has no `code`, `location` or `keyCode` (departure D18: they describe the viewer's keyboard hardware and layout, which no page needs and which identify a viewer). `NtPointerEvent` has no `pressure`, `width`, `height`, tilt or twist, and no screen or client coordinates (D19: positions are given only in the renderer's own coordinates).
 
 ### 4.3 Declaring interest
 
-A thing takes part in pointer events only when it is detectable, and wheel events only when created with `wheel: true`. The manifest's `pointer`, `wheel`, `keys` and `text` are the ceiling: a listener for an event the manifest did not claim is never called, and the host logs that once.
+A thing takes part in pointer events only when its `detectable` attribute is set, and in wheel events only when its `wheel` attribute is set. A listener that could never be called is a mistake the host refuses at `on` with a `TypeError` (DEC-7732 version 5 item 2): a pointer listener on an id whose thing is not detectable, a `wheel` listener on one whose `wheel` is not set, and a listener on an id that names nothing. A listener on a class is refused when no thing of the class is detectable; afterwards, things of the class that are not detectable are not hit. Making a thing not detectable later keeps its listeners, which hear nothing until it is detectable again. The manifest's `pointer`, `wheel`, `keys` and `text` are the ceiling: a listener for an event the manifest did not claim is a `TypeError` too.
 
 ### 4.4 Picking and propagation, per renderer
 
-The browser finds what is under the pointer with each renderer's own picking, where it does today (the interface and the trusted core for a teletext cell and control; the trusted core from the pick record the decoder sends for ReGIS and NAPLPS), and the decoder names the thing in the event by the host's handle number. The script host never sees a pixel or a pick record.
+The browser finds what is under the pointer with each renderer's own picking, where it does today (the interface and the trusted core for a teletext cell and control; the trusted core from the pick record the decoder sends for ReGIS and NAPLPS), and the decoder names the thing in the event by the host's handle number; the host gives the script the id the script chose (section 3.9). The script host never sees a pixel or a pick record. Coordinates are each standard's own (REQ-7791; DEC-7732 version 5 item 2):
 
 | | Teletext | ReGIS | NAPLPS |
 |---|---|---|---|
-| What can be hit | A detectable sprite; a control or link of the page file; otherwise the cell | A detectable drawing | A shown, detectable actor or region |
-| How | The cell under the pointer; a sprite when the cell is inside its rectangle of cells (AN ANIM-13) | `Picture::pick(x, y)` on the renderer's pick record: exact to the pixel, following what is painted so far; a pixel a source, look or frame wrote belongs to the drawing that placed it (R2 "Picking") | `objects_at(x, y)`: every such object whose rectangle holds the dot, in drawing order |
-| `x`, `y` | The cell: column 0 to 39, row 0 to 24 | Pixels, 0 to 799 and 0 to 479 | Canvas dots, 0 to 479 and 0 to 459 |
-| `localX`, `localY` | The cell within the sprite | The pixel relative to the drawing's origin (`Pick.x`, `Pick.y`) | The dot relative to the actor's rectangle |
+| What can be hit | A detectable sprite or control; a control or link of the page file; otherwise the cell | A detectable drawing (the base is never hit: it has no id) | A shown, detectable object or region |
+| How | The cell under the pointer; a sprite when the cell is inside its rectangle of cells (AN ANIM-13); among sprites over one cell, clause 13.2's order of their frames' object types first, then layer, order and number (AN ANIM-8) | `Picture::pick(x, y)` on the renderer's pick record: exact to the pixel, following what is painted so far; a pixel a source, look or frame wrote belongs to the drawing that placed it (R2 "Picking") | The objects record's rectangles: every such object or region whose rectangle holds the dot, in drawing order (`objects_at`) |
+| `x`, `y` | The cell of the Level 1 page: `x` the column, 0 to 39, and `y` the row, 1 to 23 (EN 300 706 clause 12.2); rows 0 and 24 are the receiver's and report no thing. A teletext call names the row first | Pixels of the 960 by 540 screen in the default screen addressing [0,0] to [959,539], y down (VT section 2.1; DEC-7789), whatever S(A) the base has set: S(A) changes the base's coordinates only, never an event's or a drawing's (section 6.1) | The unit screen, y up (X3.110 clause 4.2.2): the dot (X, Y) of the 960 by 540 display under the pointer, Y counted down from the top, is reported as x = X / 960 and y = (539 − Y) / 960, the dot's lower-left corner, within the display area x 0 to 1, y 0 to 0.5625 (DEC-7715, DEC-7716) |
+| `localX`, `localY` | The cell relative to the sprite's or control's top-left cell | The pixel relative to the drawing's origin (`Pick.x`, `Pick.y`) | Relative to the object's or region's lower-left corner, in the unit screen |
 | Propagation | The topmost thing with a listener, then `nt` | From the drawing hit up its parent chain (at most `MAX_DRAWING_DEPTH` steps), then `nt`: the event bubbles, and `stopPropagation()` ends it | The topmost thing with a listener, then `nt` |
-| `things` | Sprites by layer, order, number, topmost first | The drawing hit and its ancestors | Every object under the dot, topmost first |
+| `path` | The sprite or control alone | The drawing hit and its ancestors, by id | The object or region alone |
+
+Every thing under a point, topmost first, is the renderer's `hits(x, y)`, at most `MAX_POINTER_OBJECTS`.
 
 A release goes to the thing that took the press, wherever the pointer then is. Touch is delivered as pointer events with `pointerType: "touch"`; at most `MAX_POINTERS` pointers are followed at once, and a further touch is not reported.
 
@@ -332,499 +417,1275 @@ The rule table's bounds, by the same names (`neoteletext-rules`): at most `MAX_Q
 
 ## 5. The teletext API, `nt.teletext`
 
-Teletext is programmed as what it retains (DEC-7247 item 2): a Level 1 page plane with serial attributes, an enhancement overlay, numbered sprites, controls, the Colour Map, and beside them the double-buffered sixel bitmap (DEC-7245). Units are cells: column 0 to 39, row 1 to 23. Rows 0 and 24 are the receiver's and are never offered (RPT section 10.2 finding 7). Teletext DRCS stays banned (REQ-2196); the shapes are the character sets and the 64 sixel mosaics.
+`nt.teletext` writes teletext as ETSI EN 300 706 V1.2.1 defines it, Levels 1 to 3.5, as NeoTeletext's engine presents it (REQ-7784, REQ-7791; DEC-7732 version 5 item 5). Clauses and tables in this section are EN 300 706's unless another document is named. The shapes a script passes and receives are defined once, in `api/schemas/nt-teletext.schema.json`; the declarations a script is checked against, `api/generated/nt-teletext.d.ts`, are generated from it, from the limits card `api/limits/nt-teletext.limits.json` and from the method signatures `api/signatures/nt-teletext.signatures.d.ts`. The quick reference is `docs/quick-reference/teletext.md`.
 
-`nt.teletext.level` is the receiver's presentation level as an int: 10, 15, 25 or 35. The overlay, sprites, controls' looks and defined colours are drawn at 25 and above (AN ANIM-8); at 10 and 15 those calls succeed and show nothing, as an enhanced page degrades on any Level 1 receiver.
+**Three planes, as the standard builds a page (clause 12).**
+1. **The Level 1 page** (clause 12.2): rows of character codes and spacing attributes, `nt.teletext.page` (5.1), with cell programs (5.9), mosaic surfaces (5.10) and the sixel bitmap (5.11) writing the same rows.
+2. **The local enhancement data,** packets X/26 (clause 12.3): a program of triplets, each a function of Tables 27 to 29 by its own name, `nt.teletext.enhancement` (5.2), with convenience encoders that return the triplets they wrote and a report of what the data costs (5.3).
+3. **Objects** (clause 13): Active, Adaptive and Passive, defined apart from their invocation, from local, public and global sources (5.4), which also carry the side panels (5.5).
 
-### 5.1 The page plane, `nt.teletext.page`
+Beside them are the Colour Map (5.6) and NeoTeletext's own layer: sprites and controls named by id and animated by the ANIMATE record (5.7). NeoTeletext's own parts keep their names in American spelling and are labelled as NeoTeletext's wherever they appear; every other name is the standard's own term in its own spelling (`foreground`, `background`, `holdMosaics`, `colourMap`, `fullRowColour`, the field names of packet X/28/0).
 
-| Call | Meaning, bounds and errors |
+**Units.** Cells: column 0 to 39, row 1 to 23. Rows 0 and 24 are the receiver's (the header with its security indicators and clock, and the navigation row), so no call addresses them, and Address Display Row 0 (row mode 00111) is not offered. Side panels are columns 40 to 71 (clause 12.5.3), reached through objects only (5.5). Colours are Colour Map entries 0 to 31, CLUT n entry m being 8n + m (Table 30), or the name of one of CLUT 0's eight colours (`"black"`, `"red"`, `"green"`, `"yellow"`, `"blue"`, `"magenta"`, `"cyan"`, `"white"`, entries 0 to 7 in that order). A spacing attribute can name only those eight (Table 26). A colour value is `"#rgb"`, the 12-bit word of clause 9.4.2.2; nothing finer exists, so `"#rrggbb"` is refused.
+
+**The level.** `nt.teletext.level` is the receiver's Presentation Level by the standard's own numbers, `1`, `1.5`, `2.5` or `3.5` (clauses 10.1 and 10.2). A page is written once for every level, as a broadcast page is: what a receiver below a function's level does not read it ignores, so a Level 1 receiver shows the Level 1 page alone, a Level 1.5 receiver also the X/26 characters of Level 1.5, and Levels 2.5 and 3.5 everything. Every call succeeds at every level; the level a function needs is stated beside it. Sprites, controls' looks and colour changes show at Levels 2.5 and 3.5 only.
+
+**Version 3.** The API of this section is version 3's (`"api": 3` in the manifest). It replaces version 2's teletext API whole, with no compatibility (DEC-7748): `ink` and `paper` are `foreground` and `background`; `overlay` is `enhancement`; `colours` is `colourMap`; `height` is `size`; `hold` is `holdMosaics`; levels are `1`, `1.5`, `2.5` and `3.5`, not 10, 15, 25 and 35; sprites and controls are named by id and moved by `animation` rather than by handle properties; sprites take object definitions as frames, with no `kind`. The library and the channels are converted by TODO-7741 and the browser's script host by TODO-7734.
+
+**The limits.** `nt.teletext.limits` gives every bound of this section with its value, and the generated declarations give each with its source: the standard's clause, a NeoTeletext record, the engine's constant or the host's (section 10.6). `nt.budget().renderer` reports `localEnhancementTriplets`, `objectDefinitions`, `sprites`, `controls` and `colourMapEntries`, each with its unit and source (section 3.7).
+
+### 5.1 The Level 1 page, `nt.teletext.page`, and spacing attributes
+
+The host keeps its own copy of rows 1 to 23, one seven-bit code a cell (clause 12.2), and only rows that changed leave in the step's frame, one packet each.
+
+| Call | Writes | Meaning, bounds and errors |
+|---|---|---|
+| `put(row, column, text, style?) => number` | Table 26's spacing attributes, then the text's codes | The rules below. Returns the cells written, attributes included. `text` is at most `MAX_TEXT_CHARS` characters, encoded by the engine's encoder (5.8). |
+| `codes(row, column, codes: Uint8Array)` | The codes as given | Seven-bit codes 0x00 to 0x7F, along the row; a code above 0x7F is `RangeError MAX_ROW_CODE`, a run past column 39 `RangeError COLUMNS`. |
+| `blit(codes: Uint8Array)` | Rows 1 to 23 | Exactly 23 × 40 codes, row by row. The array is copied. |
+| `at(row, column) => number` | Nothing | The code in the host's copy. Nothing the renderer drew is read back. |
+| `clear(firstRow = 1, lastRow = 23)` | Spaces (2/0) | |
+| `scroll(firstRow, lastRow, rows)` | The band's rows | Moves the rows up (negative) or down by whole rows inside the band; vacated rows are spaces. |
+| `settings(settings)` | Packet X/28/0 Format 1 | The table below. |
+| `program() => TeletextCellProgram` | Operation 120 | A cell program (5.9). |
+
+**`put`'s column rules** (decided by this section for version 3; TODO-7733 step 8):
+1. **Where the attributes go.** Every spacing attribute `style` needs is placed in the cells immediately before `column`, one cell each, in this fixed order, so that the text's first character is at (`row`, `column`):
+
+   | Order | Member | Codes (Table 26) | Set-At or Set-After | Cells |
+   |---|---|---|---|---|
+   | 1 | `background: "black"` | Black Background, 1/12 | Set-At | 1 |
+   | 1 | `background: c`, c not black | Alpha c (0/c), then New Background (1/13), and the foreground is written again at step 7 | Set-After, then Set-At | 2, and step 7's cell |
+   | 2 | `box: true` | Start Box, 0/11, twice | Set-After | 2 |
+   | 2 | `box: false` | End Box, 0/10, twice | Set-After | 2 |
+   | 3 | `size: "normal"` | Normal Size, 0/12 | Set-At | 1 |
+   | 3 | `size: "double-height"`, `"double-width"`, `"double-size"` | Double Height 0/13, Double Width 0/14, Double Size 0/15 | Set-After | 1 |
+   | 4 | `flash: true` or `false` | Flash 0/8, or Steady 0/9 | Set-After, or Set-At | 1 |
+   | 5 | `mosaic: "contiguous"` or `"separated"` | Contiguous Mosaics 1/9 or Separated Mosaics 1/10 | Set-At | 1 |
+   | 6 | `holdMosaics: true` or `false` | Hold Mosaics 1/14, or Release Mosaics 1/15 | Set-At, or Set-After | 1 |
+   | 7 | `foreground`, or a colour that `background` or `mosaic` needs | Alpha colour 0/0 to 0/7, or with `mosaic` Mosaic colour 1/0 to 1/7; when no `foreground` is given, the foreground in force where the attributes begin | Set-After | 1 |
+   | 8 | `conceal: true` | Conceal, 1/8, last, since a colour code ends it | Set-At | 1 |
+
+   One attribute is written for each member given, whatever the row already holds, so that an author knows what a style costs.
+2. **From which cell each takes effect.** A Set-At attribute acts in its own cell, so a background change paints the attribute cell itself; a Set-After attribute acts from the next cell (Table 26; the engine's REQ-L1-003). Every attribute lies before the text, so all are in force at its first character. An attribute cell shows a space in the colours in force there, or under Hold Mosaics the held mosaic (Table 26). Every attribute holds to the end of the row or until another changes it: `put` writes nothing after the text, so text written later to the right inherits what is in force unless its own style changes it.
+3. **Free cells.** Each attribute cell must hold a space or that very attribute (as it does when the same text is put again). Otherwise, or when there are fewer cells before `column` than attributes, `put` throws `RangeError TELETEXT_ATTRIBUTE_CELL` naming the row and column, and writes nothing.
+4. **Level 2.5 attributes.** Alpha Black (0/0), Mosaics Black (1/0), Double Width (0/14) and Double Size (0/15) have no response at Levels 1 and 1.5 (Table 26): there the characters keep the colour before the black, and the text shows at normal width.
+5. **The footprint of each size.**
+   - **Double height** takes each character's cell and the cell below it, so it starts on rows 1 to `DOUBLE_HEIGHT_LAST_ROW` (22; the engine's decision E.15), and `put` on row 23 with it is `RangeError DOUBLE_HEIGHT_LAST_ROW`. `put` writes nothing on the row below. At Levels 1 and 1.5 the receiver ignores the whole of the row below's content (Table 26; the engine's REQ-L1-008); at Levels 2.5 and 3.5 only the cells the lower halves cover (Annex C.3), so text on the row below, beyond the double-height run, shows there.
+   - **Double width** takes each character's cell and the next, the next cell's own character not being shown (Annex C.3). So `put` writes each character followed by a space, and the text takes twice its length in cells; at Levels 1 and 1.5, which give 0/14 no response, it reads spaced. A double-width character in column 39 is shown at normal width (Annex C.3 rule 1).
+   - **Double size** does both: two columns and two rows a character, from rows 1 to 22.
+6. **Box pairs.** `box: true` writes Start Box twice, because a box starts at the second of two consecutive Start Box codes (clause 12.2; the engine's decision E.17); `box: false` writes End Box twice, so that boxing and unboxing the same text take the same cells. A box shows only on a page whose header sets C5 or C6 (newsflash, subtitle, clause 9.3.1), which is the receiver's (5.12).
+7. **Another language.** `style.language` writes one run in another language: the encoder switches to the second G0 set with ESC (1/11, Set-After) inside the text, each ESC a cell, or writes X/26 characters (5.8); both are counted in the cells returned.
+
+**`settings(settings)`** writes the page's packet X/28/0 Format 1 (clause 9.4.2.2, Table 4), each field by its own name. It applies at Levels 2.5 and 3.5; Levels 1 and 1.5 ignore it. A field left out keeps its value.
+
+| Field | Table 4 | Meaning |
+|---|---|---|
+| `defaultScreenColour` | Triplet 13 bits 5 to 9 | The screen area above row 0 and below row 23; X/26's Full Screen Colour takes priority. |
+| `defaultRowColour` | Triplet 13 bits 10 to 14 | Rows 0 to 23; X/26's Full Row Colour takes priority. |
+| `blackBackgroundColourSubstitution` | Triplet 13 bit 15 | On a row whose Level 1 background is black from the start-of-row default or Black Background (1/12), the row's full row colour shows instead; not where Alpha or Mosaics Black then New Background made it black. |
+| `colourTableRemapping: { foregroundClut, backgroundClut }` | Triplet 13 bits 16 to 18 | Colour Table Re-mapping for use with Spacing Attributes (5.6): only Table 4's eight pairs. |
+| `sidePanels: { leftSidePanel, rightSidePanel, sidePanelStatusFlag, numberOfColumnsInSidePanels }` | Triplet 2 bits 4 to 10 | The side panels (5.5). |
+
+### 5.2 The local enhancement data, `nt.teletext.enhancement`: the triplet program
+
+The page's local enhancement data is a sequence of triplets in packets X/26, each an address, a mode and data (clause 12.3.1). `enhancement.program(triplets) => number` appends triplets to it in order and returns how many it used. The receiver processes them as clause 12.3.2 says: the Active Position starts at row 0, column 0; a row address triplet sets the row; a column address triplet sets the column and acts there. Each triplet is a plain object naming Table 27's function in camelCase as `function`, with the function's fields by name; the host writes its address, mode and data. The host writes the Termination Marker (row mode 11111) after the data and before the Local Object definitions, as clause 13.1 places them; a script writes neither.
+
+**Row address triplets (Table 28).** The address is 40 plus the row, 1 to 23, except where the table says otherwise.
+
+| `function` and fields | Row mode | Data | Level | Notes |
+|---|---|---|---|---|
+| `setActivePosition` `{ row, column? }` | 00100 | The column, 0 to 39 | Row 1.5, column 2.5 | A Level 1.5 decoder reads the row only. |
+| `fullRowColour` `{ row, colour, toBottom? }` | 00001 | The colour in D4 to D0; D6 D5 (S1 S0) 00 this row, 11 every row below too | 2.5 | Sets the column to 0 itself, so it takes none. Local enhancement data and Active Objects only. |
+| `fullScreenColour` `{ colour }` | 00000 | The colour | 2.5 | The address is reserved; the host writes 41, as Annex A.5 note 1 advises. Local enhancement data and Active Objects only. |
+| `originModifier` `{ rowOffset, columnOffset }` | 10000 | The column offset, 0 to 71 | 2.5 | The address is 40 plus the row offset, 0 to 23. Applies to "the object whose invocation triplet immediately follows it". |
+| `activeObjectInvocation` `{ object }` | 10001 | N6 to N0 | 2.5 | The address carries the source S1 S0 and N8 N7 (5.4). |
+| `adaptiveObjectInvocation` `{ object }` | 10010 | As above | 2.5 | |
+| `passiveObjectInvocation` `{ object }` | 10011 | As above | 2.5 | |
+
+**Column address triplets (Table 29).** The address is the column, 0 to 39; in an object it is relative to the object's origin (clause 13.7).
+
+| `function` and fields | Column mode | Data | Level |
+|---|---|---|---|
+| `foregroundColour` `{ column, colour }` | 00000 | A Colour Map entry, 0 to 31; to the end of the row unless a spacing or non-spacing colour overrides it | 2.5 |
+| `blockMosaicCharacterFromG1Set` `{ column, code }` | 00001 | A G1 code (Table 47) | 2.5 |
+| `g3CharacterAtLevel15` `{ column, code }` | 00010 | A G3 code (Table 48), read at Levels 1.5, 2.5 and 3.5 (Note 1) | 1.5 |
+| `backgroundColour` `{ column, colour }` | 00011 | A Colour Map entry | 2.5 |
+| `additionalFlashFunctions` `{ column, flash: { mode, rate? } }` | 00111 | D1 D0 the mode: steady, normal (flash to background), invert (invert phase of flash to background), adjacent-clut (flash to the corresponding colour in the adjacent CLUT); D4 to D2 the rate and phase: slow (1 Hz), fast-phase-1 to fast-phase-3 (2 Hz), incremental, decremental. The foreground only | 2.5 |
+| `modifiedG0AndG2CharacterSetDesignation` `{ column, designation }` | 01000 | A designation of Tables 33 and 34, to the end of the row, for X/26 and object characters only (two pairs a page at Level 2.5) | 2.5 |
+| `g0Character` `{ column, code }` | 01001 | A G0 code | 2.5 |
+| `g3Character` `{ column, code }` | 01011 | A G3 code; "Level 1.5 decoders should ignore" it (Note 3) | 2.5 |
+| `displayAttributes` `{ column, attributes }` | 01100 | Each bit by name: D0 `doubleHeight`, D1 `boxingWindow`, D2 `conceal`, D4 `invertColour`, D5 `underlineSeparatedMosaics`, D6 `doubleWidth`; double size is D0 and D6. A bit left out is 0, which cancels it. Boxing/Window boxes on a page whose header sets C5 or C6; elsewhere it "defines the start of an area where the full row colour becomes transparent", a window | 2.5 |
+| `g2Character` `{ column, code }` | 01111 | A G2 code | 1.5 |
+| `g0CharacterWithDiacriticalMark` `{ column, code, diacriticalMark }` | 1 then the mark's four bits (10000 to 11111) | A G0 code; mark 0 is none, and code 2/10 with no mark shows "@" | 1.5 |
+
+**What a program may not do.** A triplet not of these forms is refused by the type check and by the host (DRCS Mode, DRCS Character Invocation, Font Style and the PDC functions have no form, 5.12). An Origin Modifier not followed at once by an invocation, a local invocation of an id `defineObject` never defined, and a program that would take the page past `LOCAL_TRIPLETS` are each a `RangeError` naming the rule, and nothing is appended.
+
+**Characters overwrite.** A character written by X/26 "has the action of overwriting the character defined for this location on the Level 1 page" (Table 1), which a Level 1 receiver still shows. A page that should read at Level 1 therefore carries a fallback character there: "a suitable fall back character should be transmitted" (Table 25). `enhancement.put`'s `fallback` writes it (5.3); with `program` the script writes it with `page.put` (examples t04 and t07, 5.13).
+
+### 5.3 The convenience encoders and the triplet-cost report
+
+The encoders write ordinary triplets of 5.2 and return them, in order, so that their cost is visible and the same result can be written with `program`.
+
+| Call | Writes |
 |---|---|
-| `put(row, column, text, style?) => int` | Writes `text` so that its first character is at (`row`, `column`). The spacing attributes `style` needs are placed in the cells immediately before the text, as a Level 1 page is authored (EN clause 12.2, Table 26); set-after and set-at attributes are placed by the engine's own rules (TC `level1/row.rs`). A cell needed for an attribute MUST be free (hold 0x20); otherwise `RangeError TELETEXT_ATTRIBUTE_CELL` names the row and column and nothing is written. Returns the number of cells written, attributes included. `text` is at most `MAX_TEXT_CHARS` and is encoded by the engine's encoder (5.6). |
-| `style` | `{ ink?: Colour8, paper?: Colour8, height?: 1 or 2, flash?: boolean, conceal?: boolean, box?: boolean, mosaic?: false, "contiguous" or "separated", hold?: boolean }`. `Colour8` is 0 to 7 or one of `"black"`, `"red"`, `"green"`, `"yellow"`, `"blue"`, `"magenta"`, `"cyan"`, `"white"`: Level 1 has only these. `paper` costs two cells (the colour, then New Background). `height: 2` takes the row below, which MUST be inside rows 1 to 23. |
-| `codes(row, column, codes: Uint8Array)` | Writes raw seven-bit codes (0x00 to 0x7F) for authors who want exact control. A code above 0x7F is a `RangeError`. |
-| `blit(codes: Uint8Array)` | Replaces the whole plane, rows 1 to 23: exactly `23 × 40` codes, row by row. One call for a tile map (RPT section 9.2 item 13). The array is copied. |
-| `at(row, column) => int` | The code in the host's own copy of the plane. Nothing the renderer drew is read back. |
-| `clear(firstRow = 1, lastRow = 23)` | Fills the rows with spaces. |
-| `scroll(firstRow, lastRow, rows)` | Moves the rows up (negative) or down by whole rows inside the band; vacated rows are spaces. |
-| `settings({ screen?, rowColour?, substitution? })` | The page's X/28/0 format 1 settings (EN clause 9.4.2): default screen colour and default row colour (a Colour Map entry 0 to 31) and black background colour substitution. |
+| `put(row, column, text, style?) => TeletextTriplet[]` | Set Active Position; then the Foreground Colour, Background Colour, Additional Flash Functions and Display Attributes triplets the style needs (Table 29); then a character triplet for each character that differs from the Level 1 page's (G0 with its diacritical mark, or G2, as the encoder chooses, 5.8); then, after the run, the triplets that restore the attributes in force beyond it, so that it touches no neighbour. `fallback` writes Level 1 characters in the same cells of the page plane. `style.flash: true` is normal flash at the slow rate. |
+| `fill(row, column, rows, columns, { foreground?, background? }) => TeletextTriplet[]` | For each row, Set Active Position, the colour triplets at the first column, and the triplets that restore what follows after the last. |
+| `fullRowColour(row, colour, { toBottom? }) => TeletextTriplet[]` | One Full Row Colour triplet. |
+| `fullScreenColour(colour) => TeletextTriplet[]` | One Full Screen Colour triplet. |
+| `clear()` | Empties the local enhancement data; the Local Object definitions stay. |
+| `cost() => TeletextTripletCost` | The report below. |
 
-Only rows that changed leave in the step's frame, one packet each.
+**The triplet-cost report.** `cost()` returns `{ limit, used, packets, byFunction, byObject }`:
+- `limit` is `LOCAL_TRIPLETS`, 208: 16 packets X/26 (designation codes 0 to 15, clause 9.4.1) of 13 triplets each (clause 12.3.1). Some Level 1.5 decoders read only designation codes 0 to 14 (clause 10.1), so a page meant for every one of them keeps to 195 (`limits.level15Triplets`), which the report shows and the host does not enforce;
+- `used` counts every triplet: the program's, the encoders', the bitmap's colours (5.11), the controls' (5.7), the Termination Markers and the Local Object definitions;
+- `packets` is the packets X/26 the data fills;
+- `byFunction` counts triplets by Table 27 function name, the Termination Markers as `"terminationMarker"` and the Object Definition triplets included;
+- `byObject` counts each Local Object's triplets by id, its Object Definition triplet included.
 
-### 5.2 The overlay, `nt.teletext.overlay`
+A call that would take `used` past 208 throws `RangeError LOCAL_TRIPLETS` and changes nothing.
 
-Cells that carry their own complete look and lie over the page without touching a neighbour: the page's local enhancement data, X/26 (EN clause 12.3), written by the host in the order the standard requires.
+**The cheap idiom.** A band behind Level 1 text is one Full Row Colour triplet to the bottom with Black Background Colour Substitution, where a fill writes at least two triplets a row (Table 28, S1 S0 = 11; Table 4 triplet 13 bit 15; examples t02 and t03).
 
-| Call | Meaning and bounds |
+**Counting incrementally (DEC-7699 item 10's G0).** The host keeps a running count of the triplets each row, encoder run, control and Local Object uses, and updates only what an edit touches, rather than re-encoding the whole enhancement stream on every call. It is not a call: the report is the same as a full re-encoding's, and the fuzz target `script_triplet_count` (section 11.4) asserts that after any sequence of edits.
+
+### 5.4 Objects (clause 13)
+
+An object is a set of triplets defined once and invoked where it is needed. Clause 13 defines three types, whose attributes act differently (clauses 13.3 to 13.5):
+
+| Type | Definition row mode | May hold | Its attributes act |
+|---|---|---|---|
+| Active | 10101 | Column triplets, Set Active Position, Origin Modifier, Adaptive and Passive Object Invocations, Full Row Colour, Full Screen Colour | "the same effect as they would have if they were placed in the local enhancement data ... at the current Active Position": to the end of the row, over the Level 1 page's characters too |
+| Adaptive | 10110 | Column triplets, Set Active Position, Origin Modifier, Passive Object Invocations ("Adaptive Objects may invoke Passive Objects only") | From the page's attributes, between its first and last cell on a row |
+| Passive | 10111 | Column triplets and Set Active Position ("Passive Object cannot invoke objects of any type") | From white on black at normal size, only where it defines a character |
+
+The declarations enforce this nesting by type: an object's `triplets` are `TeletextActiveObjectTriplet`, `TeletextAdaptiveObjectTriplet` or `TeletextPassiveObjectTriplet`, so a Passive Object holding an invocation does not type-check, and the host refuses it with `RangeError` naming clause 13.5. Every Table 29 attribute is available inside an object. Active Position (0, 0) is the object's origin, which is the Active Position where it is invoked (clause 13.7).
+
+| Call | Writes |
 |---|---|
-| `put(row, column, text, { ink?, paper?, flash? })` | Characters with non-spacing attributes (EN Table 29). Colours are Colour Map entries 0 to 31. |
-| `fill(row, column, rows, columns, { paper?, ink? })` | Colours a rectangle of cells without changing their characters. |
-| `clear()` or `clear(row, column, rows, columns)` | Removes the script's overlay, wholly or in a rectangle. |
-| `nt.teletext.overlay.triplets` | `{ used, limit }`: every overlay cell, every diacritical mark or G2 character the encoder placed for page text (5.6), and every control (5.4) is paid for from the page's `LOCAL_TRIPLETS` (208). A call that would pass it throws `RangeError LOCAL_TRIPLETS` and changes nothing. |
+| `defineObject(id, { type, usage?, triplets }) => number` | A Local Object (clause 13.1): its Object Definition triplet and its triplets, after the local enhancement data's Termination Marker, within the same 208. `usage` is the levels it is for, the definition's address bits S1 S0 (Table 28): `"2.5"`, `"3.5"` or `"2.5-and-3.5"`, the last by default. Defining invokes nothing. Defined again with the same triplets it sends nothing; with others it replaces the definition. Returns the triplets it spends. A Local Object's own triplets are at most 206: 208 less the Termination Marker and its definition triplet. |
+| `removeObject(id)` | Removes the definition and frees its triplets; an invocation of it then is refused, so a program or sprite that invokes it must be changed first. |
+| `block(columns, rows) => TeletextBlock` | A rectangle of 1 to 40 by 1 to 23 cells to build a definition in: `cell(row, column, { char?, sixels?, foreground?, background?, separated? })` (a mosaic as six bits, bit 0 top left to bit 5 bottom right, clause 15.6.1), `sixels(lines, style?)` (lines of `"0"` and `"1"`, two characters a cell across and three lines a cell down), `text(row, column, text, style?)`, and `definition("passive" \| "adaptive")`, which writes Set Active Position, Foreground and Background Colour, and Block Mosaic Character from the G1 Set or G0 Character triplets. A cell never set is not written, so what is beneath shows. |
 
-### 5.3 Sprites, `nt.teletext.block` and `nt.teletext.sprite`
+**Invocation and references.** An object is invoked by an invocation triplet in the local enhancement data (5.2), by an Active or Adaptive object, or by a sprite (5.7). Its reference (Table 28, Object Invocation) is:
+- **local,** `{ source: "local", id }`: a Local Object of this page, by the id `defineObject` gave it; the host writes its packet designation code and triplet number;
+- **public,** `{ source: "public", objectNumber }`: an object of a Public Object Page (POP) the page links;
+- **global,** `{ source: "global", objectNumber }`: an object of a Global Public Object Page (GPOP).
 
-A sprite is one of the page's at most `MAX_SPRITES` (32) numbered placements of 1 to `MAX_OBJECT_FRAMES` (16) frames, drawn over the page by invoking the frame's object (AN ANIM-7, ANIM-8).
+The object number is the 9-bit N8 to N0, 0 to 511 (Table 28), as the channel's object pages define it; "A Local Object may not be invoked by a global or public object" (clause 13.6). An Active Object may be invoked only from the local enhancement data. At most `OBJECT_INVOCATIONS_PER_TYPE` (127) invocations of each type reach one display page, sprites' and side panels' included (Annex A.8 item 1).
 
-| Call | Meaning and bounds |
+**Priority** (clause 13.2), highest first: "Passive Objects, Adaptive Objects, Local enhancement data, Active Objects, Level 1 page".
+
+### 5.5 Side panels (clause 12.5)
+
+A side panel is a column area beside the 40-column page: the right panel is columns 40 to 55 and the left panel columns 56 to 71 (clause 12.5.3), together 16 columns. `page.settings({ sidePanels })` declares them in X/28/0 Format 1 (Table 4, triplet 2 bits 4 to 10), with every field required:
+
+| Field | Bit | Meaning |
+|---|---|---|
+| `leftSidePanel` | 4 | A left panel. |
+| `rightSidePanel` | 5 | A right panel. |
+| `sidePanelStatusFlag` | 6 | `"level-3.5-only"` (0, "required at Level 3.5 only") or `"levels-2.5-and-3.5"` (1, "required at Levels 2.5 & 3.5"). |
+| `numberOfColumnsInSidePanels` | 7 to 10 | The left panel's width, 0 to 15; the right panel is 16 minus it. With one panel, 0 means 16 columns. |
+
+The panels' content "is transmitted via objects only" (clause 12.5). A column address cannot exceed 39 (a six-bit address field, clause 12.3.1), so a script reaches a panel by invoking an object after an Origin Modifier whose column offset is 40 to 71: "The valid range is 0 to 71 ... allowing access to the side-panels" (Table 28; example t06). An object may not spread from a panel into the page (clause 12.5.4 rule 4). A receiver without side panels shows the 40-column page alone.
+
+### 5.6 The Colour Map, entry 8 and Colour Table Re-mapping (clause 12.4, Table 30)
+
+The Colour Map is four CLUTs of eight entries, 32 in all (Table 30). CLUT 0 is the eight Level 1 colours; CLUT 1 is their half-intensity forms with entry 0 transparent; CLUTs 2 and 3 are redefinable at Level 2.5 by packet X/28/0 Format 1, and CLUTs 0 and 1 at Level 3.5 by packet X/28/4 (clause 12.4).
+
+| Call | Writes |
 |---|---|
-| `block(columns, rows) => Block` | A rectangle of cells to draw a frame in, 1 to 40 by 1 to 23. |
-| `block.cell(row, column, { char? or sixels?, ink?, paper?, separated? })` | One cell: a character, or a mosaic given as six bits (bit 0 top left, bit 5 bottom right, EN clause 15.6.1). Colours are Colour Map entries 0 to 31. A cell never set is transparent. |
-| `block.sixels(lines: string[], { ink?, paper?, separated? })` | Mosaics from lines of `"0"` and `"1"`, two characters a cell across and three lines a cell down. |
-| `block.text(row, column, text, { ink?, paper? })` | Characters. |
-| `sprite({ frames: Block[], row, column, layer = 2, order = 0, shown = true, detectable = false, wheel = false, label? }) => Sprite` | The host compiles each frame to a Passive object (every cell carries its own attributes, EN clause 13.2) on a host-written object page and declares the sprite in the `SPRITES` record (type 24). Frames of one sprite are one size. A frame that needs more than `OBJECT_BODY_TRIPLETS` (507) triplets is a `RangeError`. `layer` 1 to 3. `label` at most `MAX_LABEL_BYTES`, plain text. |
-| `sprite.row`, `sprite.column` (read and write), `moveTo(row, column)`, `moveBy(rows, columns)` | `ANIMATE` move (15). Column −39 to 39, row −24 to 24; no cell outside rows 1 to 23 is drawn. |
-| `sprite.shown`, `sprite.layer`, `sprite.order`, `sprite.frame`, `cycle`, `stopCycle` | `ANIMATE` show (5), hide (6), order (16), frame (17), cycle (18), stop_cycle (19). |
-| `sprite.remove()`, `bounds()`, `overlaps(other)` | Section 3.9. Bounds are in cells. |
+| `colourMap.define(name, colour, { level35? }) => number` | Allocates the next free entry of CLUTs 2 and 3 (16 to 31, `TELETEXT_DEFINABLE_COLOURS`), and sets it by X/28/0 Format 1. With `level35`, it also allocates in CLUTs 0 and 1 by X/28/4, which only a Level 3.5 receiver shows. `colour` is `"#rgb"`. `name` is the script's own, kept for the budget report. A seventeenth at Level 2.5 is `RangeError TELETEXT_DEFINABLE_COLOURS`. |
+| `colourMap.set(entry, colour)` | Redefines an entry: every cell drawn in it changes and no cell is rewritten. Entries 16 to 31 by X/28/0 Format 1; 0 to 7 and 9 to 15 by X/28/4, shown at Level 3.5 only. |
 
-Sprite invocations count toward the page's `OBJECT_INVOCATIONS_PER_TYPE` (127). The host's object page has a page number the decoder reserves for the script; it is never fetched, listed or reachable by a viewer (work package T2 settles the number against the engine's reserved ones).
+**Entry 8.** CLUT 1 entry 0 is "Transparent ... (fixed)" at Levels 2.5 and 3.5 (Table 30; Table 10: "CLUT 1, entry 0 is always transparent"), and is excepted from redefinition at Level 3.5 (Table 25). `define` never allocates it, and `set(8, ...)` is `RangeError` naming Table 30. Selecting entry 8 as a colour stays legal, to let what is beneath show.
 
-### 5.4 Controls, `nt.teletext.control`
+**Colour Table Re-mapping.** `page.settings({ colourTableRemapping: { foregroundClut, backgroundClut } })` makes the Level 1 page's spacing colours take their entry from other CLUTs (Table 4, triplet 13 bits 16 to 18: "Colour Table Re-mapping for use with Spacing Attributes"). The field is three bits, so only Table 4's eight pairs exist, foreground then background: 0/0 (000), 0/1 (001), 0/2 (010), 1/1 (011), 1/2 (100), 2/1 (101), 2/2 (110), 2/3 (111). With 2/3, a spacing colour n draws entry 16 + n as a foreground and 24 + n as a background at Levels 2.5 and 3.5, while Levels 1 and 1.5 show CLUT 0 (example t07). Black Background Colour Substitution is 5.1's.
 
-`control(row, column, columns, { joined = false, label? }) => Control` declares cells the page answers itself (the engine's decision E.127; triplet mode 00101): the receiver shows the hover and pressed looks with no script running. At most `MAX_CONTROLS` (32); each costs one local triplet. A control is a thing: it receives `pointerdown`, `pointerup`, `pointerenter` and `pointerleave`, and `control.look = "hover"`, `"pressed"` or `null` forces a look (`ANIMATE` look, 7).
+Colour changes are not rate-limited: the owner removed the colour-change cap of version 2 (`MAX_COLOUR_SETS_PER_SECOND`, DEC-7724) with every other constraint taken from WCAG (DEC-7729).
 
-### 5.5 The Colour Map, `nt.teletext.colours`
+### 5.7 Sprites and controls by id (NeoTeletext's own)
 
-| Call | Meaning and bounds |
-|---|---|
-| `define(name, colour) => int` | Allocates the next free entry of CLUTs 2 and 3 (entries 16 to 31, `TELETEXT_DEFINABLE_COLOURS`) and sets it. `colour` is `"#rgb"` (teletext's 12 bits exactly) or `"#rrggbb"` (the top four bits of each primary). `name` is the script's own, kept for the budget report. A seventeenth is `RangeError TELETEXT_DEFINABLE_COLOURS`. |
-| `set(entry, colour)` | Redefines an entry 16 to 31: every cell drawn in it changes and no cell is rewritten. Written as X/28/0 format 1. Held to `MAX_COLOUR_SETS_PER_SECOND` for each entry (section 10.5). |
+Sprites and controls are NeoTeletext's own layer, named by an id the script gives (section 3.9), with the common vocabulary `set`, `remove`, `hits`, `overlaps`, `bounds`, `animate`, `layer` and `order`.
 
-Entries 0 to 7 are the eight Level 1 colours and 8 to 15 their CLUT 1 copies (entry 8 is transparent); version 1 does not redefine them, so the status rows and components can rely on them. The receiver's own colours, indices 32 to 39, cannot be named.
+**Sprites** (ANIM-7, ANIM-8). A sprite is NeoTeletext's SPRITES record invoking an object at a position. `sprite(id, { frames, row, column, rows, columns, layer?, order?, shown?, detectable?, wheel?, label?, class? })`:
+- `frames` are 1 to `MAX_OBJECT_FRAMES` (16) objects: Local Object ids, or public and global references (5.4). The frame in force is invoked as an Object Invocation at the sprite's origin would invoke it (ANIM-8). A sprite's type is its object definition's; there is no `kind`;
+- `row`, -24 to 24, and `column`, -39 to 39, are the origin; no cell outside rows 1 to 23 or columns 0 to 39 is drawn;
+- `rows`, 1 to 23, and `columns`, 1 to 40, are the cells the sprite may write from its origin, and its rectangle for picking, `hits` and `overlaps` (ANIM-13);
+- `layer` is 1 to 3 (2 by default) and `order` -128 to 127 (0 by default);
+- `label` is plain text of at most `MAX_LABEL_BYTES`.
 
-### 5.6 Text, the encoder and languages
+An id used again replaces the sprite. `set(target, changes) => number` and `remove(target) => number` take an id or a class (`".rock"`) and send the SPRITES record again; `remove` frees the sprites' places of `MAX_SPRITES` (32, shared with controls) and forgets their ANIMATE states, and their objects stay defined. Sprites are drawn at Levels 2.5 and 3.5 only.
 
-- Text is encoded by the engine's own encoder, `neoteletext_formats::write_runs` (the server's path, DEC-2199), into the page's character sets: a G0 code; ESC to the second G0 set; an X/26 G0 character with a diacritical mark; a G2 character by X/26; NeoTeletext's own row-set triplet. The marks and G2 characters cost local triplets (5.2).
-- The page's language is the manifest's `language`, a BCP 47 tag from `neoteletext_formats::languages()` (73 on 22 November 2026: 27 on a standard set, the rest on NeoTeletext's own). `put` and `overlay.put` take `{ language }` for one run in another language.
+**Stacking.** Clause 13.2's order holds whatever the layers: a sprite whose frame is Passive lies over one whose frame is Adaptive, and both over the local enhancement data and the page. `layer`, then `order`, then the sprite's number decide among sprites whose frames are of one type, the later invoked on top (ANIM-8).
+
+**Controls** (the engine's decision E.127). `control(id, row, column, columns, { joined?, label?, class? })` declares cells the page answers itself, as triplet column mode 00101: the receiver shows the hover and pressed looks with no script running. `joined` continues the control that ends on the row above at the same column and width, as one more row of one target. Each control row costs one local triplet; at most `MAX_CONTROLS` (32), within `MAX_SPRITES`. Controls are removed with `remove`.
+
+**Animation.** `nt.teletext.animation` is the ANIMATE record (ANIM-6) on sprites and controls:
+
+| Call | ANIMATE operation | Takes |
+|---|---|---|
+| `move(id, row, column)` | 15 | Sprites. Row then column, as every teletext call takes them. |
+| `show(id)`, `hide(id)` | 5, 6 | Sprites and controls. |
+| `order(id, layer, order)` | 16 | Sprites; layer 1 to 3, order -128 to 127. |
+| `frame(id, frame)` | 17 | Sprites; frame 0 to 15. |
+| `cycle(id, first, last, periodTicks, { once? })`, `stopCycle(id)` | 18, 19 | Sprites. |
+| `look(id, "hover" \| "pressed" \| null)` | 7 | Controls. |
+| `reset(id)` | | Sprites and controls: forgets every value the script set. |
+
+`animate(id, keyframes, timing) => NtAnimation` is host-run animation (section 3.9): the keyframes give `row`, `column`, `shown` and `frame`, and the host sends only ANIMATE moves, shows, hides and frames each tick, with no script running.
+
+**Events and queries.** `on(type, target, handler)` listens to a detectable sprite, a control, or a class of them (section 4.3); a listener on a sprite that is not detectable is a `TypeError`. `bounds(id)` gives a sprite's or control's cells at this tick (`x` the column, `y` the row, `width`, `height`), or null while hidden; `overlaps(a, b)` and `hits(id, target)`, topmost first, compare cells (section 4.4).
+
+### 5.8 Text, the encoder and languages
+
+- Text is encoded by the engine's own encoder, `neoteletext_formats::write_runs` (the server's path, DEC-2199), into the page's character sets (clause 15): a G0 code with the national option sub-set (Tables 35 and 36); ESC (1/11) to the second G0 set (clause 15.3); an X/26 G0 character with a diacritical mark or a G2 character (Table 29); NeoTeletext's own row-set triplet. Marks and G2 characters cost local triplets (5.3).
+- The page's language is the manifest's `language`, a BCP 47 tag from the engine's list. `page.put`, `enhancement.put` and RUNS (5.9) take `language` for one run in another.
 - **A character the page's sets cannot show is refused, never substituted:** `TypeError` naming the character (the engine's `RunFault::Unshown`).
-- `nt.teletext.measure(text, { language? }) => int` gives the cells the text takes.
-- `nt.teletext.languages() => { tag, name, direction }[]` lists what the engine has.
+- `measure(text, { language? }) => number` gives the cells the text takes, ESC codes included; `languages()` lists the engine's languages as `{ tag, name, direction }`. The renderer-independent text tools, `nt.text.runs`, `measure` and `wrap`, are section 3.10's.
+- G3 line-drawing and smoothed-mosaic characters (Table 48) are not text: they are written by their codes, with `g3CharacterAtLevel15` or `g3Character` (5.2; example t04).
 
-### 5.7 The sixel bitmap, `nt.teletext.bitmap`
+### 5.9 Cell programs, `page.program()` (DEC-7699 item 10's G1)
 
-A double-buffered bitmap of `BITMAP_WIDTH` by `BITMAP_HEIGHT` sixels (80 by 69: two a cell across, three down, over columns 0 to 39 and rows 1 to 23), one colour a sixel (DEC-7245). The script draws into the back buffer; nothing shows until `present()`.
+A cell program is many cell operations on the page plane in one call, checked whole and then applied, so that a game's field or a scrolling list costs one host call a step. It is NeoTeletext's own; what it writes is clause 12.2's rows. `page.program()` returns a builder; each call adds one sub-operation and returns the builder; `commit() => number` sends it as operation 120 `TT_PROGRAM` and returns the number of cells changed.
+
+| Sub-operation | Builder call | Meaning |
+|---|---|---|
+| FILL | `fill(row, column, rows, columns, code)` | Every cell of the rectangle takes `code`, 0x00 to 0x7F. |
+| COPY | `copy(row, column, rows, columns, toRow, toColumn)` | Moves a rectangle as `memmove` does, so overlapping moves are safe. A scroll in any direction is a COPY and a FILL. |
+| CODES | `codes(row, column, rows, columns, codes)` | A rectangle of codes, row by row: `rows × columns` bytes. |
+| RUNS | `runs(row, [{ column, text, style? }, ...])` | Several `put`s on one row, with 5.1's column rules. |
+| BOX | `box(row, column, rows, columns, foreground, separated?)` | A frame of G1 mosaics around a rectangle, with its Mosaic colour (1/1 to 1/7) in the cell before each row, as `put` places attributes. |
+
+- **Differencing.** Every sub-operation is compared with the host's copy of the plane and changes only the cells that differ; only rows that changed leave in the step's frame. The script never compares frames itself.
+- **Encoding.** As section 10.2's programs: a sub-operation is its number then its ints; a string is its length then its code points; bytes are their length then the bytes four to a word, least significant first.
+- **Bounds and errors.** At most `MAX_PROGRAM_WORDS` (16,384) words and `MAX_PROGRAM_OPERATIONS` (256) sub-operations, both starting values; rectangles within rows 1 to 23 and columns 0 to 39; never on rows the bitmap owns or cells a mosaic surface owns (`TypeError`, as for `put` there); each run's text at most `MAX_TEXT_CHARS`; diacritical marks counted against `LOCAL_TRIPLETS`. A program that breaks any rule is refused whole, with `RangeError` or `TypeError` naming the sub-operation's index and the bound, and changes nothing.
+- **Cost.** Checking is linear in the words. Applying is at most 920 cells a sub-operation, plus the encoder's linear cost for RUNS, plus one incremental triplet update (G0) for each row touched. The host reads the clock every `GRAPHICS_CHECK_UNITS` (4,096) cells, and its time is the script's (section 3.2).
+- **The channel context** may not run a cell program: the plane is the page's (`TypeError`, section 3.1).
+
+### 5.10 Mosaic surfaces, `nt.teletext.mosaic` (DEC-7699 item 10's G2)
+
+A mosaic surface is a one-bit pixel buffer over a rectangle of cells, presented as G1 block mosaics (Table 47). It is NeoTeletext's own; what it writes is clause 12.2's rows and clause 15.6.1's mosaics.
+
+`mosaic(row, column, rows, columns, { foreground, background?, separated? }) => TeletextMosaicSurface` (operation 140 `TT_SURFACE`) makes a surface of `columns × 2` by `rows × 3` pixels. Its Mosaic colour code (Table 26, 1/1 to 1/7), and with `background` New Background or Black Background, lie in the cell or cells before each row, which must be free, as for `put`; Separated Mosaics (1/10) with `separated`. It is single-coloured: per-sixel colour is the bitmap's (5.11).
+
+| Call | Operation | Meaning |
+|---|---|---|
+| `clear()`, `set(x, y, on)`, `line(x0, y0, x1, y1)`, `rect(x, y, width, height, { fill? })`, `bits(x, y, width, height, data)` | 141 `TT_SURFACE_DRAW` | Draw into the surface. `bits` is a packed one-bit image, rows from the top, each row starting on a new byte, most significant bit first. A coordinate outside the surface is a `RangeError`: nothing is clipped. |
+| `present() => number` | 142 `TT_SURFACE_PRESENT` | Converts each cell's six pixels to its G1 code in clause 15.6.1's bit order (bit 0 top left to bit 5 bottom right, as `block.sixels`), then writes the codes through the cell programs' differencing. Returns the cells changed. |
+| `remove()` | 143 `TT_SURFACE_REMOVE` | Ends the surface; its cells keep what they show. |
+
+The surface owns its rectangle: `put`, `codes`, `blit` and cell programs there are a `TypeError`. At most `MAX_SURFACES` (8, a starting value) surfaces a page context, each at most `BITMAP_WIDTH × BITMAP_HEIGHT` pixels, their buffers counted in `MAX_HOST_STATE_BYTES`. A line is at most 149 pixels of work, a rectangle or `bits` at most 5,520, and `present` at most 920 cells. The prelude gathers a surface's drawing calls into one surface program, sent as operation 141 before `present` and at the end of each step, bounded as cell programs are. The channel context may not make one.
+
+### 5.11 The sixel bitmap, `nt.teletext.bitmap` (DEC-7245)
+
+A double-buffered bitmap of `BITMAP_WIDTH` by `BITMAP_HEIGHT` sixels (80 by 69: two a cell across and three down, over columns 0 to 39 and rows 1 to 23), one colour a sixel, converted into characters and attributes (DEC-7245). The script draws into the back buffer; nothing shows until `present()`.
 
 | Call | Meaning and bounds |
 |---|---|
-| `rows(first, last)` | The rows the bitmap owns (1 to 23 by default). While it owns a row, `page.put`, `page.codes` and `page.blit` on that row throw `TypeError`; text there is `bitmap.text`. |
-| `clear(colour = 0)`, `set(x, y, colour)`, `get(x, y) => int`, `line(x0, y0, x1, y1, colour)`, `rect(x, y, width, height, colour, { fill = true })` | Draw in the back buffer. `get` reads the back buffer, which is the script's own. Coordinates outside are clipped. |
+| `rows(first, last)` | The rows the bitmap owns, 1 to 23 by default. While it owns a row, `page.put`, `codes`, `blit` and cell programs on that row throw `TypeError`; text there is `bitmap.text`. |
+| `clear(colour = 0)`, `set(x, y, colour)`, `get(x, y) => number`, `line(x0, y0, x1, y1, colour)`, `rect(x, y, width, height, colour, { fill = true })` | Draw in the back buffer, which `get` reads: it is the script's own. Coordinates outside are clipped, each at most `MAX_BITMAP_COORDINATE` (1,024) from the origin. |
 | `blit(x, y, width, height, data: Uint8Array, { transparent = 255 })` | One byte a sixel; a byte equal to `transparent` leaves the sixel as it is. The array is copied. |
-| `text(row, column, text, { ink?, paper? })` | Reserves cells for characters; those cells hold no sixels until cleared. |
-| `present() => { cells: int, lossy: int }` | Converts the back buffer to characters, compares with what is shown, sends only the rows that changed, and returns the cells changed and the cells that lost detail. |
+| `text(row, column, text, { foreground?, background? })` | Reserves cells for characters; those cells hold no sixels until cleared. |
+| `present() => { cells, lossy }` | The conversion below; sends only what changed. |
 
-**Colours.** A sixel's colour is 0 to 7, or a defined entry 16 to 31 (5.5).
+**Colours.** A sixel's colour is 0 to 7, or a defined entry 16 to 31 (5.6).
 
-**The colour rule.** A mosaic cell shows one foreground and one background colour. For each cell the converter counts its six sixels by colour: the commonest is the **background**, the next commonest the **foreground**; a tie goes to the lower entry number; sixels of any third colour are drawn in whichever of the two is nearer in squared 12-bit RGB distance, and the cell is counted in `lossy`.
-- **At levels 25 and 35** the two colours are set by X/26 non-spacing foreground and background triplets, only where they differ from the row's Level 1 state, within what `LOCAL_TRIPLETS` leaves; when the triplets run out the remaining cells take the Level 1 rule and are counted lossy if that changes them.
-- **At levels 10 and 15** only the eight colours exist (a defined entry is drawn in the nearest of them) and a change of colour costs a cell. Each row is written with Hold Mosaics so that an attribute cell repeats the last mosaic; the mosaic colour is placed in the cell before the first cell that needs it when that cell is empty in the bitmap, otherwise in the cell itself, which then loses its sixels (lossy); a background change costs two cells in the same way.
+**How `present()` reduces a cell, and what `lossy` counts** (decided by this section for version 3; TODO-7733 step 8). The conversion is the engine's one converter (`neoteletext_picture::bitmap::present`, the engine's DEC-7355), so that there is one converter and this text describes it:
+1. **The cell rule.** A mosaic cell shows one foreground and one background colour. Of a cell's six sixels the commonest colour is the background and the next commonest the foreground; a tie goes to the lower entry number; a sixel of any third colour is drawn in whichever of the two is nearer in squared 12-bit RGB distance.
+2. **At Levels 2.5 and 3.5,** each row is written either with X/26 Foreground and Background Colour triplets, which take no cell, or by the Level 1 rule below, rows from the top:
+   - with triplets, the row's Level 1 codes are a mosaic colour code in column 0 and a mosaic in every other cell, a colour triplet is written only where a cell's colour differs from the colour in force (Table 29: a colour holds to the end of the row), column 0's mosaic is shown by a Block Mosaic Character triplet, and a cell of two colours is drawn whichever way round costs fewer triplets;
+   - the row is written by the Level 1 rule when that draws exactly the same cells, so that no triplet is spent on what spacing attributes already show, and when its triplets do not fit in what the page has left of `LOCAL_TRIPLETS`; otherwise with triplets. A row with triplets costs them and one more for its row address.
+3. **At Levels 1 and 1.5,** and for a row that takes the Level 1 rule, the colours are CLUT 0's eight (a defined entry is drawn in the nearest of them), every change is a spacing attribute in a cell of its own (Table 26), and the row written is the one with the least colour error: the sum, over the row's 240 sixels, of the squared 12-bit distance between the colour asked and the colour drawn, a reserved character not drawn counting more than any six sixels can. Between rows of equal error the one with fewer attributes is written. So a colour change goes in a cell that is empty where there is one, and where there is none the row gives up whatever costs least: a cell to the attribute, which under Hold Mosaics repeats the mosaic before it, or cells drawn in the colours in force. Black is never a foreground at Level 1, since 0/0 and 1/0 have no response there (Table 26).
+4. **`cells`** counts the cells that look different from the frame shown before.
+5. **`lossy`** counts the cells of the owned rows that do not show exactly what was asked: a sixel drawn in another colour than its own (by the cell rule, or by a row that took the Level 1 rule), or a reserved character not shown. At Levels 1 and 1.5 what is asked is each sixel's colour as the nearest of CLUT 0's eight, so a defined colour is not itself counted as lost there; only a further loss is.
 
-The conversion is the engine's picture converter's (the crate `neoteletext-picture`, DEC-2325), given an entry point for an indexed raster and this rule, so that there is one converter (work package T3). The buffers are fixed, and a present costs at most one page of changed cells.
+The work of a present is fixed by the page, not by the input, and the buffers are fixed in size. The bitmap's triplets are paid for from the same `LOCAL_TRIPLETS` as everything else (5.3).
 
-**How the models layer.** The bitmap and `page` write the same Level 1 plane, each on the rows it owns. The overlay lies over both; sprites over the overlay in layer and order; controls are cells of the plane.
+**How the models layer.** The bitmap, cell programs, mosaic surfaces and `page` write the same Level 1 plane, each on the rows or cells it owns. The local enhancement data lies over the plane; objects and sprites lie in clause 13.2's order (5.4, 5.7); controls are cells of the plane.
 
-### 5.8 Worked examples
+### 5.12 What is left out, and the departures that stand
 
-**A page** (`101.js`): a title, an index and a clock that needs no server.
+**Left out, each with its reason** (DEC-7732 version 5 item 9):
 
-```js
+| Clause or table | What | Reason |
+|---|---|---|
+| Clause 14; Table 28 row mode 11000 (DRCS Mode); Table 29 column mode 01101 (DRCS Character Invocation) | DRCS of every kind | Banned: REQ-2196 (the owner: "we do not want any form of bitmap graphics") and DEC-7800 (the owner: "we do not support ANY DRCS in teletext or regis"). Neither function has a form, and a page that carries them shows the Level 1 characters beneath (DEC-619). |
+| Table 29 column mode 01110 (Font Style, Level 3.5) | Proportional spacing, bold, italics | The engine draws no font style but underline (its decision E.96): offering it would draw nothing. |
+| Table 28 row modes 01000 to 01101; Table 29 column mode 00110 | The PDC triplets | Programme delivery control, which presents nothing. |
+| Table 28 row mode 00111; clause 9.3 | Address Display Row 0, rows 0 and 24 | The receiver's: the header with its security indicators and clock, and the navigation row. |
+| Clause 9.3.1 | The header's control bits C4 to C14 | The receiver's. Erase is `page.clear`; the national option is the language (5.8); newsflash and subtitle frame a television picture NeoTeletext does not have. |
+| Clauses 9.6 and 9.7 | X/27/0 links and row 24's prompts | The page file's and the receiver's; a script navigates with `nt.navigate`. |
+
+**The departures that stand** (TODO-7733 step 7; DEC-7732 version 5 item 9): in teletext none changes a form the standard defines. NeoTeletext's own records and calls (sprites and the SPRITES record, ANIM-7; controls, the engine's E.127; the sixel bitmap, DEC-7245; cell programs and mosaic surfaces, DEC-7699 item 10) are labelled as NeoTeletext's wherever they appear, and each writes only the standard's rows, triplets and packets.
+
+### 5.13 Worked examples
+
+The examples are files of `api/examples/`, type-checked by the gate against the generated declarations with `strict`, `exactOptionalPropertyTypes`, `noUnusedLocals` and `noUnusedParameters`. The triplets each comment expects, written (address, mode, data), are proved by TODO-7734's round-trip tests.
+
+**A page** (`t01-page.teletext.ts`, page 101): a title, an index, a band and a clock.
+
+```ts
 /*! nt
-{ "api": 1, "renderer": "teletext", "tick": 60, "keys": ["1", "2"], "pointer": "press" }
+{ "api": 3, "renderer": "teletext", "tick": 60, "keys": ["1", "2"], "pointer": "press" }
 */
 const tt = nt.teletext;
-tt.page.put(1, 2, "HARBOUR NEWS", { ink: "yellow", height: 2 });       // codes at columns 0-1
-tt.page.put(4, 1, "1 Shipping forecast", { ink: "cyan" });
-tt.page.put(5, 1, "2 Tide tables", { ink: "cyan" });
-const amber = tt.colours.define("amber", "#fa0");
-tt.overlay.fill(22, 0, 1, 40, { paper: amber, ink: 0 });               // a band; no neighbour touched
-const forecast = tt.control(4, 1, 19, { label: "Shipping forecast" }); // hover and pressed looks are the receiver's
-forecast.addEventListener("pointerup", () => nt.navigate("102"));
+tt.page.put(1, 2, "HARBOUR NEWS", { foreground: "yellow", size: "double-height" }); // 0/13 at column 0, 0/3 at 1
+tt.page.put(4, 1, "1 Shipping forecast", { foreground: "cyan" });
+tt.page.put(5, 1, "2 Tide tables", { foreground: "cyan" });
+const amber = tt.colourMap.define("amber", "#fa0");
+tt.enhancement.fill(22, 0, 1, 40, { background: amber, foreground: 0 }); // X/26: no neighbour touched
+tt.enhancement.put(3, 2, "Updated hourly", { foreground: "white", underline: true, flash: { mode: "invert", rate: "slow" } });
+tt.control("forecast", 4, 1, 19, { label: "Shipping forecast" }); // hover and pressed looks are the receiver's
+tt.on("pointerup", "forecast", () => nt.navigate("102"));
 nt.addEventListener("keydown", (e) => {
-  if (e.key === "1") { nt.navigate("102"); e.preventDefault(); }       // replace the default (page-number entry)
+  if (e.key === "1") { nt.navigate("102"); e.preventDefault(); }
   else if (e.key === "2") { nt.navigate("103"); e.preventDefault(); }
 });
 nt.addEventListener("tick", () => {
-  const t = new Date();
-  tt.page.put(22, 31, t.toTimeString().slice(0, 8), { ink: "white" });
+  tt.page.put(22, 31, new Date().toTimeString().slice(0, 8), { foreground: "white" });
 });
 ```
 
-**A small game** (`110.js`): a boat steered between rocks, with sprites and the Colour Map.
+**A small game** (`t02-boat.teletext.ts`, page 110): a boat steered between rocks. The boat and rocks are Local Objects defined once and invoked by sprites; the sea is one Full Row Colour triplet to the bottom with Black Background Colour Substitution, not a fill of every cell.
 
-```js
+```ts
 /*! nt
-{ "api": 1, "renderer": "teletext", "tick": 6, "keys": ["ArrowLeft", "ArrowRight", " "] }
+{ "api": 3, "renderer": "teletext", "tick": 6, "keys": ["ArrowLeft", "ArrowRight", " "] }
 */
 const tt = nt.teletext;
-const sea = tt.colours.define("sea", "#024");
-tt.overlay.fill(3, 0, 20, 40, { paper: sea });
-const hull = tt.block(3, 2).sixels(["011110", "111111", "111111", "100001", "100001", "000000"], { ink: 7 });
-const rock = tt.block(2, 1).sixels(["0110", "1111", "1111"], { ink: 3 });
-const boat = tt.sprite({ frames: [hull], row: 21, column: 18, layer: 2, label: "Boat" });
-const rocks = [];
-let score = 0, over = false;
+const sea = tt.colourMap.define("sea", "#024");              // CLUT 2 or 3, X/28/0 Format 1
+tt.page.settings({ blackBackgroundColourSubstitution: true });
+tt.enhancement.fullRowColour(3, sea, { toBottom: true });   // (43, 00001, S1 S0 = 11 and the entry)
+// The boat is Passive and the rocks Adaptive, so the boat lies over a rock whatever their layers (clause 13.2).
+tt.defineObject("hull", tt.block(3, 2).sixels(["011110", "111111", "111111", "100001", "100001", "000000"], { foreground: 7 }).definition());
+tt.defineObject("rock", tt.block(2, 1).sixels(["0110", "1111", "1111"], { foreground: 3 }).definition("adaptive"));
+tt.sprite("boat", { frames: ["hull"], row: 21, column: 18, rows: 2, columns: 3, layer: 2, label: "Boat" });
+let boatColumn = 18;
+let rocks: { id: string; row: number; column: number }[] = [];
+let next = 0, score = 0, over = false;
 nt.addEventListener("tick", () => {
   if (over) return;
-  if (nt.keys.down("ArrowLeft") && boat.column > 0) boat.moveBy(0, -1);
-  if (nt.keys.down("ArrowRight") && boat.column < 37) boat.moveBy(0, 1);
-  if (Math.random() < 0.2 && rocks.length < 12)
-    rocks.push(tt.sprite({ frames: [rock], row: 3, column: Math.floor(Math.random() * 38), layer: 1 }));
-  for (const r of rocks.splice(0)) {
-    if (r.overlaps(boat)) { over = true; nt.synth.note(0, 36, { ticks: 30 }); tt.colours.set(sea, "#400"); }
-    if (r.row >= 22) { r.remove(); score++; } else { r.moveBy(1, 0); rocks.push(r); }
+  if (nt.keys.down("ArrowLeft") && boatColumn > 0) boatColumn--;
+  if (nt.keys.down("ArrowRight") && boatColumn < 37) boatColumn++;
+  tt.animation.move("boat", 21, boatColumn);                // row, then column
+  if (Math.random() < 0.2 && rocks.length < 12) {
+    const id = `rock-${next++}`;
+    const column = Math.floor(Math.random() * 38);
+    tt.sprite(id, { class: "rock", frames: ["rock"], row: 3, column, rows: 1, columns: 2, layer: 1 });
+    rocks.push({ id, row: 3, column });
   }
-  tt.page.put(1, 30, "SCORE " + String(score).padStart(3, "0"), { ink: "white" });
+  if (tt.hits("boat", ".rock").length > 0) { over = true; tt.colourMap.set(sea, "#400"); }
+  rocks = rocks.filter((rock) => {
+    if (rock.row >= 22) { tt.remove(rock.id); score++; return false; } // frees its place of the 32
+    rock.row++;
+    tt.animation.move(rock.id, rock.row, rock.column);
+    return true;
+  });
+  tt.page.put(1, 30, "SCORE " + String(score).padStart(3, "0"), { foreground: "white" });
 });
-nt.addEventListener("keydown", (e) => { e.preventDefault(); if (e.key === " " && over) nt.navigate(nt.page.number); });
-nt.synth.start(0, "sid");
 ```
 
----
+**The standard's functions, one example each.** Each file's comment gives the triplets expected.
+
+| Example | What it shows | Expected (address, mode, data) |
+|---|---|---|
+| `t03-row-colours.teletext.ts` | Full Row Colour with Black Background Colour Substitution: coloured bands behind Level 1 text with no cell spent (Table 28; Table 4 triplet 13 bit 15) | (41, 00001, 0x04) row 1 only, entry 4; (43, 00001, 0x70) rows 3 to 23, S1 S0 = 11, entry 16; (45, 00001, 0x71) rows 5 to 23, entry 17; the Termination Marker (63, 11111, 0x07). Four triplets of 208. |
+| `t04-g3.teletext.ts` | G3 line drawing in both of Table 29's forms, with Level 1 fallback characters beneath (Table 25) | For the box's first row: (45, 00100, 10); (10, 00010, 0x52); (11, 00010, 0x51) to (18, 00010, 0x51); (19, 00010, 0x53). 32 triplets with the edge and the Termination Marker. |
+| `t05-active-object.teletext.ts` | An Active Object defined once and invoked on any menu line (clause 13.3) | The definition: Active Object Definition, (0, 00011, 0x04), (0, 00000, 0x03). Each invocation: (44, 00100, 2); (address, 10001, data) of the local object, source 01. |
+| `t06-side-panel.teletext.ts` | A right side panel of 16 columns through a Passive Object and an Origin Modifier (clause 12.5; Table 28) | X/28/0 Format 1: Right Side Panel 1, Side Panel Status Flag 1, Number of Columns 0. X/26: (41, 00100, 0); (40, 10000, 40); (address, 10011, data). |
+| `t07-remapping-and-fallback.teletext.ts` | Colour Table Re-mapping 2/3 and an accented word by X/26 over its Level 1 fallback (Table 4; Table 25) | X/28/0 Format 1 triplet 13 bits 16 to 18 = 111; X/26 for "Café": (43, 00100, 1); (4, 10010, 0x65), "e" with the acute of column 4 of G2; the Termination Marker. |
+| `t08-cell-program.teletext.ts` | A scrolling list as one cell program a step (5.9) | Rows 4 to 19 hold rows 5 to 20 as they were; row 20 holds 0x06 at column 0, then the new line. |
+| `t09-mosaic-surface.teletext.ts` | A ball bouncing on a mosaic surface (5.10) | Column 1 of rows 3 to 20 holds Mosaic Green, 0x12; the box's top edge between its corners holds 0x23. |
 
 ## 6. The ReGIS API, `nt.regis`
 
-The script's objects are ReGIS v2's numbered drawings themselves (DEC-7247 item 3; R2). Units are pixels, 800 by 480, y down. Translation is the only transform. The host allocates every drawing number (1 to 65,535) and every macrograph letter; a script never sees or chooses one.
+`nt.regis` is ReGIS as the VT330/VT340 Programmer Reference Manual, Volume 2 (VT; "the manual" in this section) defines it, with NeoTeletext's numbered drawings (ReGIS v2, `regis-v2.md` in neoteletext-renderer-regis; DEC-7748) and the ANIMATE record (AN ANIM-6). It is matched to the manual and abstracts nothing away (REQ-7784): the commands are the manual's commands, keyed by the manual's names, with the manual's options, coordinates, colour systems and defaults (REQ-7791). Every call below names the ReGIS it writes (REQ-7747) and the chapter, section or table it implements. The data shapes are `api/schemas/nt-regis.schema.json`, the declarations `api/generated/nt-regis.d.ts`, the quick reference `docs/quick-reference/regis.md`, and the examples `api/examples/*.regis.ts` with their ReGIS-text twins `*.regis-text.ts` (section 3.11). The design and its review are DEC-7732 version 5 item 3 and REVIEW-REQ-7784 sections 8.6 and 9.2 (findings R1 to R16).
 
-### 6.1 Colours, `nt.regis.colours`
+The host does what ReGIS leaves to the sender and nothing more (REQ-7784): it types the commands and checks them at the call; it encodes them, quoting strings and writing every extent in ReGIS's syntax; it reads its own encoding back with the renderer's reader, so it knows ReGIS's hidden state (the position, the stacks, the controls in force) exactly as the receiver will; it allocates drawing numbers and macrograph letters behind the script's ids; it appends one `D(C)` commit at the end of each step that changed anything; and it keeps the budgets.
 
-The colour map has 16 entries (`REGIS_COLOURS`). ReGIS sets a colour as hue, lightness and saturation; it has no numeric RGB form (RREF, `S(M n(H L S))`).
+### 6.1 The screen and default addressing
 
-| Call | Meaning |
-|---|---|
-| `define(name, colour) => int` | Allocates the next free entry from 1 to 15 and sets it. `colour` is ReGIS's own form `{ h: 0..360, l: 0..100, s: 0..100 }` (hue 0 is blue, 120 red, 240 green), or `"#rgb"` or `"#rrggbb"`, which the host converts to the nearest whole HLS values. |
-| `set(entry, colour)` | Redefines entry 0 to 15 (entry 0 is the screen's background). Everything drawn in it changes; nothing is replayed. Held with the step's commit, as the renderer holds a palette change while a batch is open. Rate-held as 5.5. |
+The screen is 960 by 540 pixels (DEC-7789 items 1 and 3), where the manual's VT340 has 800 by 480 (VT section 1.5). In the default addressing a coordinate is a pixel: [0,0] is the top left and [959,539] the bottom right, x to the right and y down (VT sections 1.6 and 2.1). `nt.regis.width` and `nt.regis.height` are 960 and 540, and `nt.regis.limits` is the limits card (`RegisLimits`, section 10.6), every bound with its value and source.
 
-### 6.2 Drawings
+A numbered drawing always uses the default addressing, whatever S(A) the base uses (`regis-v2.md` section "Attributes": "a numbered drawing always uses default v1 addressing, one unit per pixel"), with [0,0] at the drawing's own origin and the full signed 16-bit range, so a drawing may reach beyond the screen and is cut only by the screen's edge and its clip rectangles. Only the base takes S(A) (section 6.2).
 
-`nt.regis.drawing(options) => Drawing`. Every option is also a property that can be read and assigned later; an assignment stages the format's own attribute in `D(S n(…))`.
+The 960 by 540 screen is a departure that stands (section 6.14).
 
-| Option and property | ReGIS attribute | Type and range | Default |
-|---|---|---|---|
-| `x`, `y` | `X`, `Y` | int, signed 16-bit, relative to the parent | 0 |
-| `depth` | `L` | int, signed 16-bit; lowest drawn first | 0 |
-| `visible` | `V` | boolean | true |
-| `parent` | `P` | Drawing or null; the chain is at most `MAX_DRAWING_DEPTH` (16) | null |
-| `source` | `R` | Drawing or null: draw that drawing's contents here | null |
-| `detectable` | `I` | boolean | false |
-| `hover`, `pressed`, `alternative` | `H`, `A`, `N` | Drawing or null: the looks the receiver draws in this drawing's place | null |
-| `clip` | `C(X,Y,W,H)` | `{ x, y, width, height }` or null | null |
-| `layer` | `G` | 0 background (kept as its own raster), 1 scene, 2 sprites, 3 overlay; a child is in its top-level ancestor's layer | 1 |
-| `frames` | `F(n,…)` | array of 1 to `MAX_OBJECT_FRAMES` Drawings, or null | null |
-| `paintRate` | `T` | null (unset: the receiver's default rate applies), 0 (at once) or 1 to `MAX_PAINT_RATE` (32,767), in units of 100 work units a second | null |
-| `label` | `U` | string of at most `MAX_LABEL_BYTES` (64) bytes of ISO 8859-1 printable characters, or null | null |
-| `wheel` | (host) | boolean: wheel events are sent over it | false |
+### 6.2 The base, `screen`, and the composition rule
 
-| Method | Meaning |
-|---|---|
-| `draw(fn: (p: RegisPainter) => void)` | Defines or redefines the contents: `D(B n) … D(E)`. Redefining keeps attributes and children, replays inside the damage and restarts gradual painting (R2). Contents are at most `REGIS_MAX_CONTENTS_BYTES` a drawing and `REGIS_MAX_TOTAL_CONTENTS_BYTES` a page. |
-| `moveTo(x, y)`, `moveBy(dx, dy)` | Assign `x` and `y`. |
-| `frame` (property), `cycle(first, last, period, { once })`, `stopCycle()` | Which entry of `frames` is drawn, by the receiver's animation state (`ANIMATE` 17, 18, 19). At most `MAX_ANIMATED_DRAWINGS` (64) drawings hold animation state and `MAX_CYCLING_OBJECTS` (16) cycle. |
-| `look` (property) | `null`, `"hover"`, `"pressed"` or `"alternative"`: a forced look (`ANIMATE` look, 7). |
-| `remove()` | `D(K n)`: deletes it and its current children. Their handles become stale. |
-| `bounds()` | The drawing's rectangle on the screen as of the last step, for a drawing created or set with `track: true` (at most `MAX_TRACKED_DRAWINGS`); null otherwise or when hidden. It is the renderer's `Terminal::bounds`, sent with each step. |
-| `overlaps(other)` | Both tracked: their rectangles intersect. |
-| event `painted` | The drawing is whole (the painted report, R2). Adding a listener watches it; at most `MAX_WATCHED_PAINTINGS` (32). |
+ReGIS v2 has two places to draw (`regis-v2.md` section "Model"), and the API has one entry point for each:
 
-| Function | Meaning |
-|---|---|
-| `nt.regis.symbol(fn) => Drawing` | A hidden master: a drawing with `visible: false`, named as another's `source`, `hover`, `pressed`, `alternative` or frame. |
-| `nt.regis.group(options) => Drawing` | A drawing with no contents, to parent others; with `clip` it is a panel, and moving it scrolls its children. |
-| `nt.regis.macrograph(fn: (p) => void) => Macrograph` | Defines one of the 26 macrographs (`@:x … @;`), at most `MAX_MACROGRAPH_BYTES` (16,384) in all. A painter calls it with `p.call(m)`. Macrographs are a global table: a drawing uses them as they stood at the last commit. `m.redefine(fn)` changes it for every later commit. |
-| `nt.regis.clear()` | `D(Z)`: deletes every drawing of the page context. |
+- **The base**, `nt.regis.screen(commands)`: ReGIS as the VT340 runs it. The commands are appended in order to one stream whose state persists from call to call (the position, the write controls, the text controls, the screen addressing), drawn at once on the base bitmap ("Any command outside a numbered drawing executes immediately on the bitmap") and never replayed. It is for what ReGIS draws once: a background, a trace that scrolls, a picture made by plane select.
+- **Numbered drawings**, `drawing` and `define` (section 6.4): each kept by the receiver and replayed from a fresh drawing context whenever the screen needs it. They are for anything that changes, moves, animates or is clicked.
 
-**Commit.** The host appends one `D(C)` at the end of a step that staged anything, so a step is one atomic commit and one damage repaint. Before it leaves, the host runs the step's bytes through the renderer's own `Validator` (R2 "Checking before sending"); if the commit would fail (the eight `CommitError` codes: contents, staged, depth, cycle, parent, work, malformed, drawings), the whole step's ReGIS changes are discarded, the host's tables are put back, and an `error` event carries a `RangeError` naming the code and the drawing. The base (the v1 bitmap) is not offered: it has no identity; what never moves goes in layer 0.
+`screen` takes `RegisScreenContents`: ReGIS text from the `regis` template, or an array of typed commands (section 6.5), S commands and ReGIS text, mixed. S, the Screen Control command (VT chapter 2, table 2-4), is offered on the base and only there, with four of its options:
 
-### 6.3 The painter, `RegisPainter`
+| Option | ReGIS | Typed | VT | What it does |
+|---|---|---|---|---|
+| Display addressing | `S(A[x1,y1][x2,y2])` | `{ addressing: [[x1, y1], [x2, y2]] }` | 2.1 | The coordinates of the upper-left and lower-right corners of the 960 by 540 raster from here on. A right value below the left makes x increase to the left, and a bottom value below the top makes y increase upward (2.1.2). Each value is 0 or more (2.1.2; a sign in brackets would be read as relative, 4.1.2). An aspect ratio far from the screen's is clipped to one close to it (2.1.1). |
+| Scroll | `S[x,y]`, `S<pv>` | `{ scroll: extent }`, `{ scroll: { pixelVectors } }` | 2.2, 2.2.1 | The position given becomes the new upper-left corner of the base's data; "Any data scrolled out of the boundaries of the screen is lost". The area uncovered takes the background intensity's location. |
+| Background Intensity | `S(I n)`, `S(I(R))`, `S(I(H…L…S…))` | `{ backgroundIntensity: location or specifier }` | 2.5 | The location that the base's screen erase, scroll, erase writing and the 0-bits of replace writing use; a colour specifier selects "the closest value". It changes no pixel by itself in NeoTeletext's renderer (the manual does not say either way, DEC-7732 version 5 item 3 and REVIEW-REQ-7784 section 9.3 J3); S(E) applies it. |
+| Screen Erase | `S(E)` | `{ erase: true }` | 2.7 | The base to the background intensity, in every plane whatever plane select says (3.4); also shading off, curves stopped and the position stacks cleared. |
 
-Inside `draw`, the painter's calls are encoded by the host as the drawing's contents: default addressing, one unit a pixel, [0,0] at the drawing's own origin, the full signed 16-bit range. It owns write state and string quoting, so the contents are always one well-formed definition. `S`, `L`, `R`, macrograph definitions and `D` are never written inside contents (the renderer ignores them there). Each call returns the painter.
+S's other options are not offered (section 6.14). The typed command is `{ screen: [options] }`, written as one S command for each option, in the order given: `{ screen: [{ backgroundIntensity: 0 }, { erase: true }] }` is `S(I0)S(E)`, which also keeps clear of the manual's rule that a number followed by E needs a comma between them (VT section 1.3.2.4).
 
-| Call | ReGIS written | Notes and ranges |
+**The composition rule** (DEC-7732 version 5 item 3; `regis-v2.md` section "Rules for contents"):
+
+1. The screen is the base with the numbered drawings drawn over it, layer by layer (0 to 3), then by `order`, then by drawing number, each from a fresh context (rule 1).
+2. The base and the drawings of layer 0 make the background raster, which the receiver keeps as one picture (ANIM-12).
+3. A base command's complement writing, erase writing and plane select act on the base bitmap's own stored locations, never on a drawing's pixels; the drawings over the area it changed are drawn again over the new base.
+4. A drawing's complement writing, erase writing and plane select act on the locations beneath it as composed: the base and every drawing drawn before it (rule 2).
+5. S(E) and scroll act on the base only; drawings stay where they are.
+6. The output map is one for the base and every drawing (rule 4; section 6.3).
+
+```js
+/*! nt
+{ "api": 3, "renderer": "regis", "tick": 6 }
+*/
+// A chart recorder on the base (solution 18): S(A) gives the raster y upward, each step scrolls it left.
+const g = nt.regis;
+const STEP = 8, RIGHT = 1599, TOP = 900;
+g.screen(regis`S(A[0,${TOP}][${RIGHT},0])S(I0)S(E)W(I(G))`);      // S(A[0,900][1599,0])S(I0)S(E)W(I(G))
+let level = TOP / 2;
+nt.addEventListener("tick", () => {
+  const next = Math.max(0, Math.min(TOP, level + Math.round((Math.random() - 0.5) * 80)));
+  g.screen(regis`S[+${STEP}]P[${RIGHT - STEP},${level}]V[${RIGHT},${next}]`);   // S[+8]P[1591,450]V[1599,463]
+  level = next;
+});
+```
+
+### 6.3 The output map
+
+The output map is VT section 2.4's Output Mapping Control: 16 locations (`outputMapLocations`), set at first to the VT340's default colour map (table 2-3): 0 black, 1 blue, 2 red, 3 green, 4 magenta, 5 cyan, 6 yellow, 7 grey 50 per cent, 8 grey 25 per cent, 9 to 14 less saturated copies of 1 to 6, 15 grey 75 per cent. Table 2-3 has no white.
+
+A colour is written only in the manual's forms (REQ-7791; REVIEW-REQ-7784 R2): the HLS system (VT 2.4.4.2), `{ h, l, s }` with hue 0 to 360 where 0 is blue, 120 red and 240 green, and lightness and saturation 0 to 100 per cent; the RGB system's letters (VT 2.4.4.1), `"D"` dark, `"R"`, `"G"`, `"B"`, `"C"`, `"Y"`, `"M"`, `"W"`; and, for S(M) only, lightness alone, `{ l }`, a monochrome shade (VT 2.4.3) that the VT340 uses for both its monochrome and colour values. There is no hexadecimal and no CSS colour.
+
+| Call | ReGIS written | Meaning |
 |---|---|---|
-| `moveTo(x, y)`, `moveBy(dx, dy)` | `P[x,y]`, `P[+dx,+dy]` | |
-| `lineTo(x, y)`, `lineBy(dx, dy)`, `dot()` | `V[x,y]`, `V[+dx,+dy]`, `V[]` | |
-| `polyline(points)`, `polygon(points)` | `P[..]V[..]…`; closed with `V(B)…(E)` | at most `MAX_POINTS` points |
-| `rect(x, y, width, height)` | four vectors | |
-| `vector(digits, { multiplier })` | `W(M n)` and `V<pv>` | pixel vectors, digits 0 to 7 |
-| `circle(radius)`, `circleThrough(x, y)` | `C[+r,+0]`, `C[x,y]` | about the current position |
-| `arc(cx, cy, degrees)` | `C(A d C)[cx,cy]` | −360 to 360, anticlockwise positive |
-| `curve(points, { closed = false })` | `C(S)…(E)` or `C(B)…(E)` | the renderer's interpolated curve |
-| `fill(fn: (p) => void)` | `F( … )` | fills the outline the calls inside trace, even-odd; at most `MAX_FILL_VERTICES` (4,096) |
-| `ink(entry)` | `W(I n)` | a colour-map entry 0 to 15 |
-| `mode(m)` | `W(V)`, `W(R)`, `W(C)`, `W(E)` | `"overlay"`, `"replace"`, `"complement"`, `"erase"`: ReGIS's writing modes, applied to the pixels beneath in depth order |
-| `negative(on)` | `W(N1)`, `W(N0)` | |
-| `pattern(p, { multiplier = 1 })` | `W(P n)`, `W(P n(M m))` | a standard pattern 0 to 9, or eight bits as a string of `"0"` and `"1"`; multiplier 1 to `MAX_PATTERN_MULTIPLIER` (16) |
-| `planes(mask)` | `W(F n)` | 0 to 15 |
-| `shade(s)` | `W(S1)`, `W(S0)`, `W(S[,y])`, `W(S(X)[x])`, `W(S'c')` | `true`, `false`, `{ toY }`, `{ toX }` or `{ char }`: ReGIS's shading to a line, and shading with a character |
-| `text(string, options?)` | `T(…)'…'` | at the current position; at most `MAX_STRING_BYTES` (1,024) bytes after encoding |
-| text options | `T(S n)`, `T(S[w,h])`, `T(U[w,h])`, `T(H n)`, `T(D a)`, `T(I a)`, `T[dx,dy]` | `size` 0 to 16; `cell` and `unit` as `[w, h]`; `height` 1 to 256; `tilt` a multiple of 45; `italic` 0, ±22 or ±45; `spacing` `[dx, dy]`; `language` |
-| `call(macrograph)` | `@x` | |
-| `raw(text)` | the text itself, after `;` | A fragment of ReGIS commands, checked as below |
+| `outputMap.define(name, colour) => location` | `S(M n(…))` | Allocates a location from 8 to 14 and sets it (DEC-7732 version 5 item 3). Seven can be allocated (`definableLocations`); an eighth is a `RangeError` naming the rule. `name` is kept for the budget report. |
+| `outputMap.set(location, colour)` | `S(M n(…))` | Sets any location 0 to 15. Every pixel drawn in it changes, base and drawings, and nothing is replayed. |
+| `outputMap.get(location) => { h, l, s }` | nothing | The location's colour as the host holds it, in HLS. |
+| `animateColor(location, keyframes, timing)` | `S(M n(…))` each tick the colour changes | Host-run (section 6.10). |
 
-**Raw ReGIS** (REQ-7711, DEC-7713). `raw(text)` writes `text` into the contents as it stands, after a `;` the host writes so that the receiver's interpreter reads the fragment from command level with no command in force, exactly as the host's check reads it. The host reads the fragment with the renderer's own `regis::Reader` (its lexer, its `@` handling and its command table) and refuses the whole fragment, changing nothing, on the first rule it breaks:
+An S(M) is written outside any drawing. While the step's batch is open it is held by the receiver and takes effect at the step's commit for the whole screen, so new drawings and their colours appear in one frame (`regis-v2.md` rule 4).
 
-1. **Where:** in a drawing's contents only, outside a typed `fill`; not in a macrograph's body, which runs wherever it is called. Otherwise a `TypeError`.
+**Colours by location and by specifier.** Foreground intensity (VT 3.3) and background intensity (VT 2.5) take either a location number or a colour specifier, an RGB letter or an HLS value, written as given: `W(I2)`, `W(I(R))`, `W(I(H120L50S100))`. With a specifier "the VT300 compares your color to the colors stored in the output map and uses the closest match. … If you select a color that is too different from those in the output map, the result is unpredictable" (VT 3.3). The host does not resolve the specifier itself (REVIEW-REQ-7784 R3): it writes it, and the receiver matches it. NeoTeletext's renderer takes the location nearest by the sum of the squared differences of red, green and blue in per cent, the lowest-numbered on a tie, and the host's bounds and reports name the location it chose.
+
+**Why `define` allocates 8 to 14.** In the default map the letters match D 0, B 1, R 2, G 3, M 4, C 5, Y 6 and W 15 (grey 75 per cent, the nearest location to white). Locations 0 to 7 and 15 keep their defaults, so each letter keeps matching its own location, as long as a colour defined is not nearer a letter than that letter's own location is (DEC-7732 version 5 item 3; REVIEW-REQ-7784 R9). `set` may change any location, and changing 0 to 6 or 15 changes what the letters match. Where the exact location matters (complement writing and plane select act on its bits, VT 3.4 and 3.5.3), write the number.
+
+### 6.4 Numbered drawings
+
+A numbered drawing (`regis-v2.md` sections "The D command" and "Attributes") is the receiver's: it holds ReGIS commands, kept and replayed from a fresh drawing context each time it is drawn, so it can be moved, hidden, restacked, looked at by the pointer and animated without the script drawing it again. The host names each by the id the script gives it (`NtId`, section 3.9) and allocates its number, 1 to `MAX_DRAWING_NUMBER` (65,535); a script never sees or chooses one.
+
+| Call | ReGIS written | Meaning |
+|---|---|---|
+| `drawing(id, { contents, …attributes })` | `D(B n)` contents `D(E)`, then `D(S n(…))` | Makes the drawing. A second drawing with an id in use is a `TypeError` naming both. With no contents it is a group. |
+| `define(id, contents)` | `D(B n)` contents `D(E)` | Defines the contents again, keeping the attributes and children; the receiver replays it inside the damage and restarts gradual painting. The host compares the encoding with the last one sent and sends nothing when it is the same, so a script may call it every tick. |
+| `set(target, attributes) => count` | `D(S n(…))` for each | Changes attributes of one drawing (an id) or every drawing of a class (`".rock"`). |
+| `remove(target) => count` | `D(K n)` for each | Removes the drawings and their current children, freeing their numbers and contents bytes. |
+| `removeAll()` | `D(Z)` | Removes every drawing of the page context. |
+| (each step) | `D(C)` | The host appends one commit at the end of a step that changed anything ("Commit", below). |
+
+The picture's title, `D(T'…')`, is `nt.page.title` (section 3.3).
+
+**Attributes** (`RegisAttributes`), each the ReGIS v2 letter's; where v2 is NeoTeletext's own the names are the common vocabulary of section 3.9:
+
+| Attribute | v2 | Type and range | Default | Meaning |
+|---|---|---|---|---|
+| `x`, `y` | X, Y | int, signed 16-bit | 0 | Pixels relative to the parent; the screen position is the sum up the parent chain. |
+| `order` | L | -128 to 127 (`NtOrder`) | 0 | The order among the children of one parent, or among the top-level drawings of a layer; lowest drawn first, equal orders by drawing number. |
+| `shown` | V | boolean | true | Whether it and its children are shown. |
+| `parent` | P | id or null | null | The parent; the chain is at most `MAX_DRAWING_DEPTH` (1,000) deep. A child moves, hides and clips with its parent. |
+| `source` | R | id or null | null | A drawing drawn in place of this one's own contents: a hidden master named as a source is a symbol, and a placed copy an instance. |
+| `detectable` | I | boolean | false | Picking reports it (section 6.11). |
+| `hover`, `pressed`, `alternative` | H, A, N | id or null | null | The drawings the receiver draws in this one's place while the pointer is over it, while it is pressed, and while the alternative look is forced (`regis-v2.md` sections "Viewer state" and "What is drawn in a drawing's place"). |
+| `clip` | C | `{ x, y, width, height }` or null | null | It and its children appear only inside this rectangle, in its own coordinates; a clipped parent moved by `x` and `y` scrolls its children. |
+| `layer` | G | 0 to 3 | 1 | The layer of a top-level drawing: 0 background (with the base, kept as its own raster), 1 scene, 2 sprites, 3 overlay; a child is in its top-level ancestor's layer (ANIM-12). |
+| `frames` | F | 1 to `MAX_FRAME_ENTRIES` (256) ids, or null | null | The frame list: the entry numbered by the frame in force is drawn in its place (section 6.10). |
+| `paintRate` | T | null, 0, or 1 to `MAX_PAINT_RATE` (32,767) | null | How fast the receiver paints it, in hundreds of work units a second (`PAINT_RATE_UNIT`); 0 at once; null the receiver's default (`regis-v2.md` section "Paint rate"; ANIM-15). |
+| `label` | U | string of at most `MAX_STRING_BYTES` bytes, or null | null | What a screen reader speaks for it; never drawn (DEC-7745). |
+| `class` | (host) | space-separated names | `""` | NeoTeletext's own, for `set`, `remove`, `on` and `hits` (section 3.9). |
+| `wheel` | (host) | boolean | false | Wheel events are sent over it (section 4.2). |
+
+Order within one drawing: its own contents, or what is drawn in their place, then its children by order. Order among top-level drawings: by layer, then order, then drawing number (`regis-v2.md` section "Attributes").
+
+**Commit.** Before a step's ReGIS leaves, the host runs it through the renderer's own `Validator` (`regis-v2.md` section "Failed commits"); a commit that would fail (contents, staged, depth, cycle, parent, work, malformed, drawings) is refused whole: the step's ReGIS changes are discarded, the host's tables are put back, and an `error` event carries a `RangeError` naming the code and the drawing. A step's staged bytes are at most `MAX_STAGED_BYTES`; all drawings' contents together at most `MAX_DRAWING_CONTENT_BYTES`; the drawing records at most `MAX_DRAWING_RECORD_BYTES`; the commit's work at most `MAX_REBUILD_WORK` (section 10.6).
+
+### 6.5 Contents, command by command
+
+A drawing's contents, a macrograph's body and the base's stream are ReGIS commands (VT table 1-1), in either of two forms (DEC-7818):
+
+- **ReGIS's own text,** written with the tagged template `regis`: `` regis`P[480,270]W(I(Y))F(C[+120])` ``. It reads as the manual writes ReGIS, and it is the form this document teaches first for a static picture.
+- **Typed commands,** one object a command keyed by the command's name, with the manual's options: `{ position: [[480, 270]] }`. Their mistakes are found by the type checker before the page runs, and they are the form for contents a program computes.
+
+Both forms produce the same commands, and an array may mix them in any order (`RegisContents`, `RegisScreenContents`). Raw ReGIS, `{ raw }`, stays as the escape for text a script did not write through either form (section 6.12).
+
+**The template.** Each interpolated value is written in ReGIS's syntax: a number in decimal, which must be a whole number ("The VT300 is an integer-oriented device", VT 1.3.3; a fraction is a `RangeError`); a string of printable ASCII as a quoted ReGIS string, a quote inside it doubled (VT 1.3.2.3), so no value can end the string it is in; an extent `[x, y]` as `[x,y]`, null leaving that part out (VT 4.1.3); an array of extents as each in turn; ReGIS text, or an array of it, as its text. A string in any other script is written with the typed `{ text, options: { language } }`, which may sit in the same array (section 6.7). The template only builds text (`RegisText`). The call that takes it reads it with the renderer's own reader (`regis::Reader`, the reader the raw escape uses, REQ-7711) and refuses it whole, changing nothing, on the first fault, with a `TypeError` or `RangeError` naming the offset, the command and its chapter. What the text may hold is exactly what the typed form may express: the rules of section 6.12 apply to it as to a raw fragment, so S, L, R and D are refused inside a drawing, L everywhere (DEC-7800), and a macrograph definition or clear everywhere; on the base, S is allowed with the four options of section 6.2.
+
+**The commands.** Each typed command, the ReGIS it writes, and the chapter:
+
+| Command | Typed | ReGIS | VT | Notes |
+|---|---|---|---|---|
+| Position | `{ position: steps, write? }` | `P[x,y]…`, `P<pv>`, `P(B)…(E)`, `P(S)…(E)` | 4 | Moves without drawing. `write` takes PV Multiplication only, the one write control that affects a move: `P(W(M100))` (1.3.2.1; REVIEW-REQ-7784 R4). |
+| Vector | `{ vector: steps, write? }` | `V[x,y]…`, `V[]`, `V<pv>`, `V(B)…(E)`, `V(S)…(E)` | 5 | A line to each extent in turn; `[null, null]` draws the pixel at the current position, `V[]` (5.2); with a bounded stack the line returns to the saved position at (E) (5.4.1). `write` lasts to the end of the command (5.5). |
+| Curve | `{ curve: curve or [curves], write? }` | `C…` | 6 | One curve, or several in one command (table 6-1: "that command can include several curves"; R13). The forms are below. |
+| Text | `{ text, options?, write? }` | `T(…)'…'` | 7 | The string, its character cell's top left at the current position (7.1). `options` last to the end of the string (7.10); quoting is the host's. At most `MAX_STRING_BYTES` after encoding. |
+| Text options | `{ textOptions }` | `T(…)` | 7, table 7-4 | Text options set until changed, with no string (R16). |
+| Text controls | `{ textControls: "save" }`, `"restore"` | `T(B)`, `T(E)` | 7.10 | Saves and restores the text controls, `MAX_TEXT_STACK` (16) deep. |
+| Write | `{ write }` | `W(…)` | 3 | The write controls until changed. |
+| Fill | `{ fill: commands, write? }` | `F(…)` | 11 | Fills the outline the commands inside trace, and returns the position (section 6.9). Inside: P, V, C, W and a macrograph call. |
+| Macrograph call | `{ call: id }`, or the value `macrograph` returned | `@x` | 9.3 | The macrograph's body inserted into the stream here (section 6.8). |
+| Raw | `{ raw: text }` | the text | all | The escape (section 6.12). |
+
+**Steps** of P and V (`RegisStep`): an extent (section 6.6); pixel vectors, `{ pixelVectors: "0246" }`, digits 0 to 7, each one step of the PV multiplication, 0 right, 2 up, 4 left, 6 down whatever the addressing (VT 1.11, 2.1, 4.1.4); and the position stack's options, `{ begin: "bounded" }` (B), `{ begin: "unbounded" }` (S) and `{ end: true }` (E), sixteen deep and shared by P and V (VT 4.2, 5.4; `MAX_POSITION_STACK`). The host refuses a stack left unbalanced at the end of a command array.
+
+**Curves** (`RegisCurve`, VT chapter 6). Angles are whole degrees from -360 to 360; "If you use a + sign or no sign, ReGIS draws the arc counterclockwise … If you use a - sign, ReGIS draws the arc clockwise" (6.3).
+
+| Typed | ReGIS | VT | Centre, start and where the position ends |
+|---|---|---|---|
+| `{ circle: { through: extent } }` | `C[x,y]` | 6.2.1 | About the current position, through the point; the position is unchanged. |
+| `{ circle: { center: extent } }` | `C(C)[x,y]` | 6.2.2 | About the point, through the current position; the position is unchanged. |
+| `{ arc: d, start: extent }` | `C(A±d)[x,y]` | 6.3.1 | About the current position, starting at the point; the position returns to the centre. |
+| `{ arc: d, center: extent }` | `C(A±d C)[x,y]` | 6.3.2 | About the point, starting at the current position; the position ends at the arc's end, which off a 10-degree boundary "may not be where you expect" (the host reads it back, section 6.6). |
+| `{ open: extents }` | `C(S)[…]…(E)` | 6.4.3 | An open interpolated curve through the positions. |
+| `{ closed: extents }` | `C(B)[…]…(E)` | 6.4.2 | A closed interpolated curve. |
+
+**Write controls** (`RegisWriteControls`, VT chapter 3, table 3-6), each by the manual's name (REVIEW-REQ-7784 R11). As a command they last until changed; as the `write` option of P, V, C, T or F, until that command's end (VT 5.5, 6.5, 7.12); in F only the last W has an effect (VT 11.4).
+
+| Member | ReGIS | VT | Values |
+|---|---|---|---|
+| `pvMultiplication` | `W(M n)` | 3.1 | Pixels moved for each pixel-vector digit. |
+| `pattern` | `W(P n)`, `W(P bits)` | 3.2.1, 3.2.2, table 3-1 | A standard pattern 0 to 9, or a binary pattern of 2 to 8 bits as a string of `"0"` and `"1"` ("from 2 to 8 bits long"; the manual's receiver keeps only the last 8 of a longer one, so the type refuses one, R6). |
+| `patternMultiplication` | `W(P n(M m))` | 3.2.3 | Pixels drawn for each bit, 1 to `MAX_PATTERN_MULTIPLIER` (16), default 2. |
+| `foregroundIntensity` | `W(I n)`, `W(I(R))`, `W(I(H…L…S…))` | 3.3 | A location 0 to 15, or a colour specifier matched to the closest location (section 6.3). |
+| `planeSelect` | `W(F n)` | 3.4, table 3-3 | A 4-bit write mask, one bit a plane: only these bits of a pixel's location change. |
+| `writingStyle` | `W(V)`, `W(R)`, `W(C)`, `W(E)` | 3.5 | `"overlay"`, `"replace"`, `"complement"` (changes "the binary code for that pixel to its opposite value" in the planes plane select allows, ignoring the foreground, 3.5.3), `"erase"`. |
+| `negativePattern` | `W(N1)`, `W(N0)` | 3.6 | Swaps the pattern's 1-bits and 0-bits. |
+| `shading` | `W(S1)`, `W(S0)`; `W(S1[,y])`, `W(S1(X)[x])`; `W(S'c')`, `W(S'c'[,y])`, `W(S'c'(X)[x])` | 3.7.1 to 3.7.3, table 3-6 | `true` or `false` shades to the row of the current position; `{ toY }` and `{ toX }` shade to a horizontal or vertical reference line, absolute or relative (figure 3-19's `W(S1[,+25])`); `{ character }` shades with the top 8 by 8 of a character's cell, alone or with a reference line (R5). The manual prints the character's horizontal form as `[<Y position>]`; the host writes `[,y]`, the form every other horizontal reference line has, since `[y]` would be read as an x (4.1.3). |
+
+ReGIS has no rectangle command. Its filled box is one horizontal line shaded to a reference line: `P[100,100]V(W(S1[,200]))[300]` fills from [100,100] to [300,200] (VT 3.7.2; solutions 01, 10 and 14).
+
+**Text options** (`RegisTextOptions`, VT chapter 7, table 7-4), each by the manual's name:
+
+| Member | ReGIS | VT | Values |
+|---|---|---|---|
+| `size` | `T(S n)` | 7.5.1, table 7-3 | Standard size 0 to 16: sets the display cell, unit cell and character positioning (size 0 a 9 by 10 display cell, 1 9 by 20, 2 18 by 30, 3 27 by 45). |
+| `displayCell` | `T(S[w,h])` | 7.5.2 | The area each character takes; each side 0 to `MAX_CELL_SIDE`. |
+| `unitCell` | `T(U[w,h])` | 7.5.3 | The size of the character's shape. |
+| `height` | `T(H n)` | 7.6 | Height multiplier 1 to 256. |
+| `sizeMultiplier` | `T(M[w,h])` | 7.7 | Size multiplier, 1 to 16 each. |
+| `characterPositioning` | `T[dx,dy]` | 7.4; tables 7-4 and 1-2 | The relative move after each character. |
+| `stringTilt` | `T(D a)` | 7.8.3 | Turns the string and its characters, to the nearest 45 degrees. |
+| `characterTilt` | the second `T(D a)` of `T(D a,S n,D a)` | 7.8.4 | Turns the characters only. |
+| `italic` | `T(I a)` | 7.9 | 0, ±22 or ±45 degrees, the values the manual maps every argument to; positive "the slant is up and to left". |
+| `pvSpacing` | `T<pv>` | 7.11 | Half-cell moves before the string, for subscripts, superscripts and overstrikes; not multiplied by PV Multiplication. |
+| `characterSet` | `T(A0(L"(B"))`, `T(A0(R")%5"))` | 7.3.1, 7.3.2; tables 7-1 and 7-2 | GL and GR with alphabet 0 (section 6.7). |
+| `language` | `T(A n)`, n 100 to 154 | `regis-v2.md` section "Provided character sets" | NeoTeletext's provided sets for other scripts (section 6.7). |
+
+```js
+// The same drawing in both forms (solution 01m): P to the centre, W(I(Y)), and a filled circle.
+nt.regis.drawing("sun", { contents: regis`P[480,270]W(I(Y))F(C[+120])` });
+nt.regis.drawing("sun", { contents: [
+  { position: [[480, 270]] }, { write: { foregroundIntensity: "Y" } },
+  { fill: [{ curve: { circle: { through: ["+120", null] } } }] },
+] });
+```
+
+### 6.6 Coordinates and the tracked position
+
+**Extents** (`RegisExtent`, VT 1.3.2.2 and 4.1) are `[x, y]`, each part one of:
+
+- **a number,** an absolute coordinate (VT 4.1.1), 0 to `MAX_COORDINATE` (32,767). It is never negative: "You can use negative addresses, but you cannot address them directly. There is no valid way to specify an absolute negative address. However, you can specify a relative value that produces a negative address" (VT 2.1.2). A negative number is a `RangeError` naming section 2.1.2 (REVIEW-REQ-7784 R8);
+- **`"+n"` or `"-n"`,** relative to the current position (VT 4.1.2), which may reach a negative position as the manual allows;
+- **null,** that part left where it is (VT 4.1.3): `[null, 200]` is ReGIS's `[,200]` and `[null, null]` is `[]`.
+
+A shape drawn about a drawing's own origin is therefore written with relative coordinates, as ReGIS writes it: a drawing's fresh context starts at [0,0], and `P[-12,+0]` moves to an x of -12 (solution 12). Accepting negative absolute numbers and lowering them to relative moves was rejected under REQ-7791 (DEC-7732 version 5, alternatives).
+
+**The tracked position.** The host encodes the commands and reads them back with the renderer's own reader (the `regis` crate's validator, the code the receiver runs), so it knows the current position, the stacks and the controls in force after every command exactly as the receiver does: after a macrograph call (expanded as the receiver expands it), after raw text and ReGIS text (read by the same reader), and after an arc (C(A d C) leaves the position at the arc's end, VT 6.3.2, computed with the receiver's own rounding). A script never needs the tracked position to write a command, because no absolute coordinate is negative and a relative one is written as given; the host uses it for bounds, picking and `rotated`.
+
+### 6.7 GL and GR, and the provided sets
+
+ReGIS's Character Set Option (VT 7.3) selects an alphabet and designates sets into GL and GR. NeoTeletext offers alphabet 0, the built-in sets, with the designators that name sets it provides (DEC-6669 item 1, DEC-7800; REVIEW-REQ-7784 R7):
+
+| `characterSet` | ReGIS | VT | The set |
+|---|---|---|---|
+| `{ gl: "(B" }` | `T(A0(L"(B"))` | 7.3.1, table 7-1 | ASCII into GL |
+| `{ gr: ")%5" }` | `T(A0(R")%5"))` | 7.3.2, table 7-2 | DEC Supplemental Graphic, the right half of DEC Multinational, into GR |
+| `{ gr: "(B" }` | `T(A0(R"(B"))` | 7.3.2, table 7-1 | ASCII into GR |
+
+The manual's other designators (DEC Special Graphics, DEC Technical, the national replacement sets, ISO Latin-1 supplemental) name sets NeoTeletext does not provide, and no page may bring its own (DEC-6669, DEC-7800), so the type refuses them. NeoTeletext's renderer reads and skips designators today; the encoder work (TODO-7734) makes them select these sets.
+
+**Other scripts.** Text in any other script is written with `{ text, options: { language } }`, a tag from the engine's list (section 5.8). The host selects T(A n), alphabet `FIRST_PROVIDED_ALPHABET` (100) to 154: set n - 100 of NeoTeletext's `PROVIDED_SETS` (55) provided sets, the same sets as teletext, drawn from glyphs the caller gives the renderer and never loaded by the page, with Arabic-script letters joined (`regis-v2.md` section "Provided character sets"). A character none of them holds is a `TypeError` naming it. The loadable alphabets 1 to 3 (VT 7.3.3) are not offered (DEC-7800; section 6.14).
+
+### 6.8 Macrographs
+
+A macrograph (VT chapter 9) is stored ReGIS that a call inserts into the command stream. "Macrographs can store parts of commands" (VT 9.1).
+
+| Call | ReGIS written | Meaning |
+|---|---|---|
+| `macrograph(id, contents) => RegisMacrograph` | `@:x` body `@;` (9.2) | Defines a macrograph under a letter the host allocates, `MACROGRAPHS` (26) in all, `MAX_MACROGRAPH_BYTES` (16,384) together. Returns the call: ReGIS text `@x`, to place in a template or a command array, with `.letter` for raw text. Defining an id again redefines its letter. |
+| `{ call: id }` in contents | `@x` (9.3) | Calls it by id. |
+| `clearMacrograph(id)` | `@:x@;` (9.4) | Clears one: an empty definition. |
+| `clearMacrograph()` | `@.` (9.4) | Clears every macrograph of the page context. |
+
+The body is commands, ReGIS text, or both (REVIEW-REQ-7784 R14). ReGIS text in a body may be part of a command, so it is not checked when it is defined: it is checked where it is called, with the text around the call, by the renderer's reader, as the receiver will expand it. Macrographs nest `MAX_MACROGRAPH_DEPTH` (16) deep and never call themselves, and a body may not define or clear macrographs (VT 9.1). Definitions are written outside any drawing: macrographs are one table for the page context, and drawings use them as they stood at the last commit, so a redefinition reaches every drawing that calls it at the step's commit; the base uses it at once (`regis-v2.md` rule 4).
+
+```js
+// A rosette of 36 circles from one macrograph (solution 02).
+const petal = g.macrograph("petal", regis`C[+60]`);                         // @:A C[+60] @;
+g.drawing("rosette", { contents: Array.from({ length: 36 }, (_, i) =>
+  regis`W(I(${i % 2 === 0 ? regis`M` : regis`C`}))P${around(600, 240, 70, i * 10)}${petal}`) });
+```
+
+### 6.9 Fill, and NeoTeletext's receiver behaviour
+
+`{ fill: commands, write? }` writes `F(…)` (VT chapter 11): the outline that the commands inside trace is filled with the foreground, and the position returns to where it was. Inside a fill: V (VT 11.1), C (11.2), P (11.3), W (11.4; only the last W has an effect) and a macrograph call (`RegisFillCommand`), as section 11.5's `F(@A)` fills the outline a macrograph draws (figure 11-5: `F(W(I1),@X)`; REVIEW-REQ-7784 R3).
+
+**The manual's outline** is one closed outline that does not cross itself, of 3 to 256 vertices; it "must not have any gaps or cross over itself", and intersecting groups are "unpredictable" (VT 11.5, 11.6). **NeoTeletext's renderer goes further,** as its own receiver behaviour and not the manual's (REVIEW-REQ-7784 R10; DEC-7732 version 5 item 9): it fills any outline, crossing or in several parts, by the even-odd rule, and takes up to `MAX_FILL_VERTICES` (4,096) vertices. A picture that must look the same on a VT340 keeps to the manual's. Solution 02's star crosses itself and is filled by the even-odd rule, which its comment says.
+
+### 6.10 Animation
+
+**The ANIMATE record** on drawings, `nt.regis.animation` (`RegisAnimation`; ANIM-6; `regis-v2.md` section "Animation state"), stands in for a drawing's own attributes while set, with no ReGIS written:
+
+| Call | Operation | Meaning |
+|---|---|---|
+| `move(id, x, y)` | 15 | To x, y in pixels, signed 16-bit, relative to the parent, standing in for X and Y. ReGIS's own order: x then y. |
+| `show(id)`, `hide(id)` | 5, 6 | Standing in for V. |
+| `order(id, layer, order)` | 16 | Layer 0 to 3 and order -128 to 127, standing in for G and L. |
+| `frame(id, frame)` | 17 | Shows one entry of the drawing's frame list. |
+| `cycle(id, first, last, periodTicks, { once })`, `stopCycle(id)` | 18, 19 | The receiver steps through the frame list itself (ANIM-14). |
+| `look(id, "hover" or "pressed" or "alternative" or null)` | 7 | Forces H, A or N, or none. |
+| `reset(id)` | | Forgets every value the script set. |
+
+As strict JSON (section 10.2, the MCP server's documents) a ReGIS move is `RegisMove`, `{ operation: "move", id, x, y }`, beside the common operations of `NtAnimateOperation` (section 3.9).
+
+**Host-run animation:** `animate(id, keyframes, timing) => NtAnimation` sends ANIMATE moves, shows, hides and frames each tick from `RegisKeyframe`s (`x`, `y`, `shown`, `frame`, `offset`, `easing`) with no script running; `animateColor(location, keyframes, timing) => NtAnimation` sends `S(M n(…))` for the location each tick its value changes. Timing, easing, `finished` and the one-writer rule are section 3.9's.
+
+**Frame lists** are ReGIS v2's way to change a drawing's look without redefining it: hidden drawings named in `frames`, one shown at a time by `frame` or `cycle`. ReGIS drawings only translate (`regis-v2.md` section "Attributes": "Position is the only transform"), so headings are frames made once by `rotated` (section 6.13; solution 12). **Paint rate** and the painted report are the receiver's gradual painting (`regis-v2.md` sections "Paint rate" and "The painted report").
+
+### 6.11 Events
+
+`nt.regis.on(type, target, handler) => NtListener`, where `target` is an id or a class (section 4.1):
+
+| Type | Event | Notes |
+|---|---|---|
+| `click`, `pointerdown`, `pointerup`, `pointerenter`, `pointerleave`, `pointermove` | `NtPointerEvent` | On detectable drawings only; a listener on a drawing that is not detectable is a `TypeError` (section 4.3). |
+| `wheel` | `NtWheelEvent` | Over drawings whose `wheel` attribute is set (section 4.2). |
+| `painted` | `{ id }` (`RegisPaintedEvent`) | The drawing has finished painting (the painted report); at most `MAX_WATCHED_PAINTINGS` (32) watched at once. |
+
+**Picking** is the renderer's own, exact to the pixel, following what is painted so far: a pixel belongs to the pick target of the last drawing to write it, the first detectable drawing at or above that drawing in its parent chain, and a pixel that a source, look or frame wrote belongs to the drawing that placed it (`regis-v2.md` section "Picking"). The event's `x` and `y` are pixels of the 960 by 540 screen in the default addressing, and `localX` and `localY` relative to the hit drawing's origin (section 4.4). The event bubbles from the drawing hit up its parent chain, then to `nt`; `stopPropagation()` ends it.
+
+### 6.12 The raw escape
+
+`{ raw: text }` writes ReGIS text into the contents or the base's stream as it stands, after a `;` the host writes so that the receiver's interpreter reads the fragment from command level with no command in force, exactly as the host's check reads it (REQ-7711, DEC-7713). The host reads the fragment with the renderer's own `regis::Reader` (its lexer, its `@` handling and its command table) and refuses the whole fragment, changing nothing, on the first rule it breaks. The same rules apply to ReGIS text from the `regis` template (section 6.5; DEC-7818), except where a rule says otherwise.
+
+1. **Where:** in a drawing's contents or the base's stream, outside a typed `fill`; not in a macrograph's body, which runs wherever it is called. Otherwise a `TypeError`. (ReGIS text from the template may be a macrograph's body, and is then checked where it is called, section 6.8.)
 2. **Bytes:** printable ASCII, 2/0 to 7/14; a control character or an eight-bit byte is a `TypeError` naming its place. Nothing in a fragment can end the device control string the picture travels in.
-3. **Commands:** at command level only `W`, `P`, `V`, `C`, `T` and `F`, and inside a fill's body only `W`, `P`, `V` and `C`. `S`, `L`, `R` and `D`, and any other letter, are a `TypeError` naming the command: they are the commands never written inside contents.
-4. **Macrographs:** a call `@x` only of a letter in the context's own table (a macrograph the script defined); a definition `@:`, a clear `@.` or a stray `@` is a `TypeError`.
-5. **Text:** quoted strings hold printable ASCII (rule 2) and are drawn in alphabet 0, which typed text always leaves selected; selecting an alphabet (`T(A…)`) is a `TypeError`. Text in any other script is written with `text`, which chooses the provided set for its language.
-6. **Framing:** the fragment ends at rest: no quoted string, extent, number, parenthesis, macrograph definition or `@` left open. Otherwise a `TypeError`.
-7. **Bounds:** a fragment holds at most `MAX_POINTS` extents and pixel-vector digits together (so a fill it holds traces at most `MAX_FILL_VERTICES`), each quoted string at most `MAX_STRING_BYTES` bytes, and the drawing's contents stay within `REGIS_MAX_CONTENTS_BYTES`; each a `RangeError` naming it. The step's commit is checked by the renderer's `Validator` as every step is (`MAX_REBUILD_WORK`), and the checking runs inside the step, against the script's time budgets.
+3. **Commands:** at command level only `W`, `P`, `V`, `C`, `T` and `F`, and inside a fill's body only `W`, `P`, `V` and `C`; on the base, also `S` with the options of section 6.2 (A, scroll, I and E). `S` elsewhere, `L` (withdrawn by the owner's DEC-7800), `R` and `D`, and any other letter, are a `TypeError` naming the command: they are the commands never written inside contents (`regis-v2.md` rule 3).
+4. **Macrographs:** a call `@x` only of a letter in the context's own table (a macrograph the script defined; DEC-7713 item 5); a definition `@:`, a clear `@.` or a stray `@` is a `TypeError`.
+5. **Text:** quoted strings hold printable ASCII (rule 2) and are drawn in alphabet 0, which typed text always leaves selected; selecting an alphabet (`T(A…)`) is a `TypeError`. Text in any other script is written with `{ text }`, which chooses the provided set for its language (section 6.7).
+6. **Framing:** the fragment ends at rest: no quoted string, extent, number, parenthesis, macrograph definition or `@` left open. Otherwise a `TypeError`. (Not for a macrograph's body in ReGIS text, which may be part of a command, VT 9.1.)
+7. **Bounds:** a fragment holds at most `MAX_POINTS` extents and pixel-vector digits together (so a fill it holds traces at most `MAX_FILL_VERTICES`), each quoted string at most `MAX_STRING_BYTES` bytes, and all drawings' contents stay within `MAX_DRAWING_CONTENT_BYTES`; each a `RangeError` naming it. The step's commit is checked by the renderer's `Validator` as every step is (`MAX_REBUILD_WORK`), and the checking runs inside the step, against the script's time budgets.
 
-After a fragment the encoder asks the renderer's own interpreter where the position is, as it does after text, arcs and calls, so the typed calls that follow are written from the right place. The write controls a fragment sets stay in force for the calls after it, as they would in ReGIS.
+After a fragment the host asks the renderer's own interpreter where the position is, as it does after text, arcs and calls, so the typed commands that follow are written from the right place (section 6.6). The write controls a fragment sets stay in force for the commands after it, as they would in ReGIS.
 
-**Text and languages.** The host chooses the alphabet from the language: alphabet 0 for ASCII, the provided sets 100 to 154 for the rest (the same 55 sets as teletext), joining Arabic-script letters (R2). A character none of them holds is a `TypeError` naming it. `nt.regis.measure(string, options) => { width, height }` gives the pixels the text takes, computed by the host from the cell sizes the options select (size 0 is 9 by 10, 1 is 9 by 20, n is 9n by 15n; RREF), since the renderer has no measuring call.
+### 6.13 Queries and `rotated`
 
-### 6.4 Worked examples
+Every query is answered by the host from what it encoded and read back (section 6.6), never from a pixel read back from the receiver.
 
-**A page:** a painted background, a caption painted gradually, a button with receiver-run looks.
+| Call | Result |
+|---|---|
+| `bounds(id) => { x, y, width, height } or null` | The drawing's rectangle on the screen at this tick, in pixels; null while it is not shown. |
+| `overlaps(a, b) => boolean` | Whether two drawings' rectangles intersect at this tick. |
+| `hits(id, target) => ids` | The drawings matching `target` (an id or a class) whose rectangles overlap drawing `id`'s, topmost first. |
+| `measure(text, options) => { width, height }` | The pixels a string takes with these text options, from the manual's cell sizes (VT 7.5, table 7-3) and character positioning (VT 7.4); `nt.text.measure` (section 3.10) measures many strings in one call. |
+| `rotated(contents, degrees, pivot = [0, 0]) => RegisCommand[]` | New ReGIS commands: the contents turned about `pivot` by `degrees`, positive counterclockwise as VT chapter 6 counts. |
+
+**`rotated`'s rounding rule** (DEC-7732 version 5 item 3; REVIEW-REQ-7784 R15). Each absolute coordinate is turned about the pivot in exact arithmetic and then rounded to the nearest whole pixel, halves away from zero; a relative coordinate is turned as a displacement and rounded the same way, so the rounding never accumulates along a path. The result is exact at multiples of 90 degrees and within half a pixel of each true vertex otherwise. Circles keep their radius and an arc keeps its angle. ReGIS text is read with the renderer's reader first, so both forms turn alike. Refused, each a `RangeError` naming the command: text not at a multiple of 45 degrees (text turns by `stringTilt`, VT 7.8.3, to the nearest 45), pixel vectors not at a multiple of 45 (their eight directions, VT 1.11), interpolated curves, macrograph calls and raw. A frame list of headings is `rotated` called once a heading (solution 12).
+
+### 6.14 What is not offered, and the departures that stand
+
+**Not offered**, each with its reason:
+
+| What | VT | Reason |
+|---|---|---|
+| L, the Load command, and the loadable alphabets 1 to 3 | chapter 8; 7.3.3 | The owner's DEC-7800: "we do not support ANY DRCS in teletext or regis". It supersedes DEC-6295's exception. There is no `load` and no `alphabet` option. |
+| S(T), time delay | 2.6 | The renderer reports it and never waits; timing in ReGIS v2 is the paint rate and ANIMATE (DEC-7732 version 5 item 3). |
+| S(P) and P(P), graphics pages | 2.10, 4.3 | ReGIS v2 has no page identity (DEC-7732 version 5 item 3). |
+| S(C), the graphics cursor | 2.9 | Not drawn by the receiver. |
+| S(H), hard copy | 2.3 | No printer. |
+| R, the reports, and the input cursor | chapter 10 | No read-back reaches a script (section 4.4); the host tracks the position itself (section 6.6), errors come at the call, and the locator is the pointer events. |
+| A background colour call | 2.5 | S(I) has no effect inside a drawing (`regis-v2.md` rule 3); it is the base's `backgroundIntensity` (section 6.2). |
+| Hexadecimal and CSS colours | 2.4 | Not the manual's forms (REQ-7791; section 6.3). |
+
+**The departures that stand** (DEC-7732 version 5 item 9; REQ-7791 asks that each be listed beside the calls it touches, with its clause and decision):
+
+| VT | What NeoTeletext does | Calls | Decided by |
+|---|---|---|---|
+| 1.5, 2.1: the 800 by 480 screen | A 960 by 540 screen, default addressing [0,0] to [959,539] | every coordinate; `width`, `height` | DEC-7789 (DEC-7715 for the display areas) |
+| chapter 2: S anywhere | S, L, R and D have no effect inside a numbered drawing; S is offered on the base only | `screen`; the contents of `drawing`, `define`, `macrograph` | `regis-v2.md` rule 3, DEC-7748 |
+| (none: NeoTeletext's own) | Numbered drawings, their attributes and the commit; the ANIMATE record; ids, classes and the host's queries | `drawing`, `define`, `set`, `remove`, `removeAll`, `animation`, `animate`, `animateColor`, `on`, `bounds`, `overlaps`, `hits`, `measure`, `rotated` | DEC-7748, DEC-7247; DEC-7732 version 5 items 2 and 6 |
+| chapter 8: L | Withdrawn | (none) | DEC-7800 |
+| 11.5, 11.6: one non-crossing outline, 256 vertices | The receiver fills any outline by the even-odd rule, up to 4,096 vertices: NeoTeletext's receiver behaviour, labelled as such | `fill` | DEC-7732 version 5 item 9 (labelled, not a change of form) |
+
+### 6.15 Worked examples
+
+The examples are the reference solutions in `api/examples/`, type-checked by the commit gate (section 3.11); their expected ReGIS, written in their comments, is to be proved by TODO-7734's round-trip tests through the renderer's reader.
+
+**A static picture, in ReGIS text** (solution 01): sky, sea, a sun and a caption in layer 0. ReGIS has no rectangle, so each band is one line shaded to a reference line (VT 3.7.2). Location 15 is set to white, since table 2-3 has none.
 
 ```js
 /*! nt
-{ "api": 1, "renderer": "regis", "pointer": "press", "keys": ["Enter"] }
+{ "api": 3, "renderer": "regis" }
 */
 const g = nt.regis;
-const sky = g.colours.define("sky", { h: 0, l: 25, s: 60 });
-const ink = g.colours.define("ink", "#fff");
-const hot = g.colours.define("hot", "#f80");
-g.drawing({ layer: 0 }).draw((p) => {                        // layer 0 is kept as a raster
-  p.ink(sky).fill((q) => q.rect(0, 0, 800, 480));
-  p.ink(ink).moveTo(60, 40).text("HARBOUR PATROL", { size: 3 });
+const sky = g.outputMap.define("sky", { h: 315, l: 50, s: 100 });   // location 8
+const sea = g.outputMap.define("sea", { h: 0, l: 27, s: 100 });     // location 9
+g.outputMap.set(15, { h: 0, l: 100, s: 0 });                        // W matches 15
+g.drawing("picture", {
+  layer: 0,
+  contents: regis`P[0,0]V(W(I${sky},S1[,289]))[959]P[,290]V(W(I${sea},S1[,539]))[959]W(I(Y))P[720,145]F(C[+50])W(I(W))P[40,40]T(S3)'Harbour'`,
 });
-const caption = g.drawing({ x: 60, y: 420, paintRate: 20 }); // 2,000 work units a second
-caption.draw((p) => p.ink(ink).text("Press the button or Enter."));
-caption.addEventListener("painted", () => nt.sound.play(1));
-const face = (c) => g.symbol((p) => { p.ink(c).fill((q) => q.rect(0, 0, 160, 40)); p.ink(0).moveTo(40, 10).text("START"); });
-const button = g.drawing({ x: 320, y: 300, source: face(ink), hover: face(hot), pressed: face(sky), detectable: true, label: "Start" });
-const start = () => nt.navigate("106");
-button.addEventListener("pointerup", start);
-nt.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); start(); } });
+// Contents: P[0,0]V(W(I8,S1[,289]))[959]P[,290]V(W(I9,S1[,539]))[959]W(I(Y))P[720,145]F(C[+50])W(I(W))P[40,40]T(S3)'Harbour'
 ```
 
-**A raw fragment:** a dial drawn with ReGIS's own shading and pixel vectors, beside typed calls.
+**The same picture, typed** (solution 01, typed twin): the contents a program would compute.
 
 ```js
-/*! nt
-{ "api": 2, "renderer": "regis" }
-*/
-const g = nt.regis;
-const ink = g.colours.define("ink", "#ff0");
-g.drawing({ x: 300, y: 140 }).draw((p) => {
-  p.ink(ink).moveTo(100, 100).circle(90);                     // typed
-  p.raw("W(S1)P[100,100]C(A120)[+90]W(S0)");                 // a shaded wedge, as ReGIS writes it
-  p.raw("P[100,100]V(W(M4))0000T(S1)'N'");                    // a pixel-vector needle and a letter
-  p.moveTo(0, 210).text("Pressure");                           // typed text after raw, placed exactly
+g.drawing("picture", {
+  layer: 0,
+  contents: [
+    { position: [[0, 0]] }, { vector: [[959, null]], write: { foregroundIntensity: sky, shading: { toY: 289 } } },
+    { position: [[null, 290]] }, { vector: [[959, null]], write: { foregroundIntensity: sea, shading: { toY: 539 } } },
+    { write: { foregroundIntensity: "Y" } }, { position: [[720, 145]] }, { fill: [{ curve: { circle: { through: ["+50", null] } } }] },
+    { write: { foregroundIntensity: "W" } }, { position: [[40, 40]] }, { text: "Harbour", options: { size: 3 } },
+  ],
 });
-// Refused, each a TypeError naming the command, and the drawing unchanged:
-//   p.raw("S(E)")        the screen command
-//   p.raw("@:AV[]@;")    a macrograph definition
-//   p.raw("T'open")      an unterminated string
 ```
 
-**A small game:** catch falling crates with a boat; drawings moved by properties, one commit a step.
+**A clickable map** (solution 09): the sea is the base (S(I) then S(E)); each region is a detectable drawing whose hover look is a hidden drawing in gold, which the receiver draws under the pointer; a click names the region.
 
 ```js
 /*! nt
-{ "api": 1, "renderer": "regis", "tick": 2, "keys": ["ArrowLeft", "ArrowRight"] }
+{ "api": 3, "renderer": "regis", "pointer": "press" }
 */
 const g = nt.regis;
-const sea = g.colours.define("sea", "#036"), wood = g.colours.define("wood", "#a62"), ink = g.colours.define("ink", "#fff");
-g.drawing({ layer: 0 }).draw((p) => p.ink(sea).fill((q) => q.rect(0, 400, 800, 80)));
-const boatShape = g.symbol((p) => p.ink(wood).fill((q) => q.polygon([[0, 0], [80, 0], [64, 20], [16, 20]])));
-const crateShape = g.symbol((p) => p.ink(wood).pattern(4).fill((q) => q.rect(0, 0, 16, 16)));
-const boat = g.drawing({ source: boatShape, layer: 2, x: 360, y: 380, track: true });
-const score = g.drawing({ x: 640, y: 16, layer: 3 });
-let crates = [], caught = 0;
-const show = () => score.draw((p) => p.ink(ink).text("CAUGHT " + caught, { size: 2 }));
-show();
-nt.addEventListener("tick", (e) => {
-  if (nt.keys.down("ArrowLeft")) boat.x = Math.max(0, boat.x - 8);
-  if (nt.keys.down("ArrowRight")) boat.x = Math.min(720, boat.x + 8);
-  if (e.tick % 40 === 0 && crates.length < 16)
-    crates.push(g.drawing({ source: crateShape, layer: 2, x: Math.floor(Math.random() * 780), y: 0 }));
-  crates = crates.filter((c) => {
-    c.y += 4;
-    const hit = c.y >= 364 && c.y <= 396 && c.x + 16 > boat.x && c.x < boat.x + 80;
-    if (hit) { caught++; show(); nt.synth.note(0, 72); }
-    if (hit || c.y > 480) { c.remove(); return false; }
-    return true;
+const regions = [
+  { name: "North", points: [[100, 40], [380, 40], [360, 180], [120, 200]] },
+  { name: "East", points: [[380, 40], [700, 60], [680, 220], [360, 180]] },
+  // … four more
+];
+const sea = g.outputMap.define("sea", { h: 0, l: 27, s: 100 });
+const land = g.outputMap.define("land", { h: 257, l: 37, s: 64 });
+const lit = g.outputMap.define("lit", { h: 172, l: 50, s: 100 });
+const coast = g.outputMap.define("coast", { h: 0, l: 0, s: 0 });
+g.screen(regis`S(I${sea})S(E)`);                                       // VT 2.5, 2.7
+const shape = (points, location) =>
+  regis`W(I${location})P${points[0]}F(V${points.slice(1)}${points[0]})W(I${coast})V(B)${points.slice(1)}(E)`;
+regions.forEach(({ name, points }, i) => {
+  g.drawing(`region-${i}-lit`, { shown: false, contents: shape(points, lit) });
+  g.drawing(`region-${i}`, { class: "region", detectable: true, label: name, hover: `region-${i}-lit`, contents: shape(points, land) });
+});
+g.drawing("caption", { layer: 3 });
+g.on("click", ".region", (event) => {
+  const name = regions[Number(event.id.slice("region-".length))].name;
+  g.define("caption", regis`W(I(W))P[${480 - name.length * 9},480]T(S2)${name}`);
+});
+```
+
+**A menu with the receiver's looks** (solution 10, abridged: the panels each button shows are left out): each button is a drawing whose source, hover and pressed looks are hidden faces; the keyboard focus is the alternative look, forced by the ANIMATE look operation.
+
+```js
+/*! nt
+{ "api": 3, "renderer": "regis", "pointer": "press", "keys": ["Tab", "ArrowUp", "ArrowDown", "Enter"] }
+*/
+const g = nt.regis;
+const items = ["Tides", "Weather", "Ferries", "Harbour cam"];
+const dark = g.outputMap.define("button", { h: 0, l: 27, s: 100 });
+const bright = g.outputMap.define("hover", "B");
+const gold = g.outputMap.define("focus", { h: 172, l: 50, s: 100 });
+// A face: its top edge shaded down 48 pixels, W(S1[,+48]), ReGIS's filled box, then the label.
+const face = (id, paper, ink, text) =>
+  g.drawing(id, { shown: false, contents: regis`V(W(I${paper},S1[,+48]))[+200]W(I${ink})P[-180,+14]T(S1)${text}` });
+items.forEach((text, i) => {
+  face(`item-${i}`, regis`${dark}`, regis`(W)`, text);
+  face(`item-${i}-hover`, regis`${bright}`, regis`(W)`, text);
+  face(`item-${i}-pressed`, regis`(C)`, regis`(D)`, text);
+  face(`item-${i}-focus`, regis`${gold}`, regis`(D)`, text);
+  g.drawing(`button-${i}`, {
+    class: "button", detectable: true, label: text, x: 40, y: 80 + i * 64,
+    source: `item-${i}`, hover: `item-${i}-hover`, pressed: `item-${i}-pressed`, alternative: `item-${i}-focus`,
   });
 });
-nt.synth.start(0, "juno");
+let focus = 0;
+const focusOn = (i) => {
+  g.animation.look(`button-${focus}`, null);
+  focus = (i + items.length) % items.length;
+  g.animation.look(`button-${focus}`, "alternative");
+};
+focusOn(0);
+g.on("click", ".button", (event) => focusOn(Number(event.id.slice("button-".length))));
+nt.addEventListener("keydown", (event) => {
+  if (event.key === "Tab" || event.key === "ArrowDown") focusOn(focus + 1);
+  else if (event.key === "ArrowUp") focusOn(focus - 1);
+  else return;
+  event.preventDefault();
+});
 ```
+
+**A game with frame lists** (solution 12, abridged): a ship in 16 headings made once by `rotated`, each a hidden drawing in the ship's frame list; turning is the ANIMATE frame operation and moving the ANIMATE move. The hull is drawn about the drawing's origin in relative coordinates, since ReGIS has no absolute negative address (VT 2.1.2).
+
+```js
+/*! nt
+{ "api": 3, "renderer": "regis", "tick": 1, "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", " "] }
+*/
+const g = nt.regis;
+const HEADINGS = 16, STEP = 360 / HEADINGS;
+const hull = regis`W(I(W))P[+0,-12]V[+9,+22][-9,-5][-9,+5][+9,-22]`;    // relative moves from [0,0]
+for (let h = 0; h < HEADINGS; h++) g.drawing(`ship-${h}`, { shown: false, contents: g.rotated(hull, -h * STEP, [0, 0]) });
+g.drawing("ship", { layer: 2, x: 480, y: 270, frames: Array.from({ length: HEADINGS }, (_, h) => `ship-${h}`), label: "Ship" });
+let heading = 0;
+nt.addEventListener("tick", () => {
+  if (nt.keys.pressed("ArrowLeft")) heading = (heading + HEADINGS - 1) % HEADINGS;
+  if (nt.keys.pressed("ArrowRight")) heading = (heading + 1) % HEADINGS;
+  g.animation.frame("ship", heading);                                    // ANIMATE operation 17
+});
+```
+
+**The base with S(A) and scroll** (solution 18) is the example of section 6.2. Solutions 16 (the standard patterns, pattern multiplication, a binary pattern and its negative on the base, and a selection band drawn by complement writing) and 17 (two pictures in one bitmap, kept apart by plane select and shown in turn by the output map, the VT340's own page flip) carry their expected ReGIS in their comments.
 
 ---
 
 ## 7. The NAPLPS API, `nt.naplps`
 
-NAPLPS keeps no scene: a stream paints a picture and is forgotten. The script holds what the format and NeoTeletext retain (DEC-7247 item 4): a paint-once **backdrop**, the **colour map** as the first animation channel, **definitions** (macros, DRCS characters, textures) and a **cast** of at most 64 actors. Units are dots of the 480 by 460 canvas, origin top left, y down (DEC-6853, DEC-6857); the host maps a dot to raster line + 20 and to the standard's unit square with six-byte operands (RAS-2, RAS-6), so every coordinate is exact.
+`nt.naplps` is NAPLPS as ANSI X3.110-1983 defines it (CSA T500-1983 is the same text), written as typed data, with NeoTeletext's objects record, the ANIMATE record and the 960 by 540 display (REQ-7784, REQ-7791; DEC-7732 version 5 item 4). A picture is a stream of picture description instructions (PDIs, clause 5.3), C0 and C1 controls (clause 6) and characters: one object an instruction, `op` the standard's name in camelCase, with every form the standard gives it. The host writes the bytes and tracks the presentation state; a script sees an opcode only when it writes raw. Every call below names the clause it implements; every name is the standard's in full (`rectangle`, `setRectangle`, `polygon`, `setPolygon`). The shapes are defined once, in `api/schemas/nt-naplps.schema.json`, and the declarations a script is checked against, `api/generated/nt-naplps.d.ts`, are generated from it with the method signatures and the limits card; `docs/quick-reference/naplps.md` teaches the API in brief.
 
-### 7.1 The colour map, `nt.naplps.colours`
+### 7.1 The unit screen, the display area and the precision
 
-The map has 16 entries (the browser's `PALETTE_BITS` is 4). At the start of every generation the host sets entries 0 to 7 to teletext's eight colours, so that the names `"black"` to `"white"` mean the same as elsewhere; entries 8 to 15 are the script's.
+**The coordinate system is the standard's** (clause 4.2.2, Figure 2): fractions of the unit screen, origin (0, 0) at the lower left, x to the right and **y upward**. An absolute coordinate is a point of the unit screen; a relative one, a step, is a displacement from the drawing point. Each coordinate is a two's complement binary fraction from -1 inclusive to 1 exclusive (clause 5.3.1.1, Figure 11); a number outside that range is a `RangeError` naming clause 5.3.1.1. A drawing that leaves the unit screen is "in error" (clause 5.3.1.1), which lets the receiver execute and clip it; NeoTeletext's renderer clips, and the API does not refuse it.
 
-| Call | NAPLPS written | Meaning and bounds |
+**The display area.** Clause 4.2.2 leaves "the amount of the unit screen visible in the display area" to the implementation. NeoTeletext's is DEC-7715 item 4's: x from 0 to 1 spans the 960 dots of the raster, y from 0 to 0.5625 (540 / 960 = 9/16) spans its 540 lines, one dot being 1/960 of the unit screen both ways, so circles stay round. Dot (X, Y) of the raster, counted from the top left, is the unit-screen point (X / 960, (539 - Y) / 960) (DEC-7716 item 2). This is the mapping `docs/naplps-raster.md` RAS-2 states once TODO-7719 rewrites it ("across = X / 960, up = (539 - Y) / 960", the `NEOTELETEXT` view of 9/16); the two documents must agree, and a change to one is a change to both. The unit screen above y = 0.5625 exists and may be drawn on, but is not visible. `nt.naplps.displayArea` is `{ width: 1, height: 0.5625 }`; `limits.rasterWidth` and `limits.rasterHeight` give the dots. Since the visible amount is the implementation's to choose, the 960 by 540 display complies with the standard; section 7.13 lists it because REQ-7791 names it.
+
+**The precision is DOMAIN's** (clause 5.3.2.2.3, Table 5): a multi-value operand of n bytes gives each coordinate 3n bits in two dimensions, one sign bit and 3n - 1 bits of fraction, so a step of 2^-(3n-1).
+
+| Multi-value bytes | Bits a coordinate | Step (unit screen) | Dots a step (of 960) |
+|---|---|---|---|
+| 1 | 3 | 1/4 | 240 |
+| 2 | 6 | 1/32 | 30 |
+| 3 (the standard's default) | 9 | 1/256 | 3.75 |
+| 4 | 12 | 1/2048 | 0.469 |
+| 5 | 15 | 1/16384 | 0.059 |
+| 6 (`gridText`, and NeoTeletext's writers, DEC-7716 item 6) | 18 | 1/131072 | 0.0073 |
+| 7 | 21 | 1/1048576 | 0.00092 |
+| 8 | 24 | 1/8388608 | 0.00011 |
+
+A number the operand cannot carry exactly is truncated to the step below it: Appendix B's "eliminating unrepresentable least significant bits by an implementation-dependent truncation process". The host keeps the truncated value as the drawing point, so its bounds and picking match what the renderer draws. Multiples of 1/256 are exact at the default length, which is the state an object's macro runs in; the solutions use them.
+
+**No operand reaches 1**, so a single RECTANGLE cannot span the display: a full-width band is RECTANGLE's own repetition (two halves of 0.5, section 7.4), and a background is RESET's "display area to current drawing color" (Table 15).
+
+**Colours** are the standard's (clause 5.3.2.5.1, Figures 12, 22 and 23): `{ green, red, blue }`, each an intensity from 0 to 1, 1 being the full intensity ("the maximum color fraction attainable ... shall be interpreted as full intensity"), encoded at two bits a primary for each byte of the multi-value length in force (six bits a primary at the default three bytes) and rounded to the nearest level. **Entries** are the standard's ordinal addresses 0 to 15 of a 16-entry map (N = 4, DEC-5767). **Times** are tenths of a second where the standard counts them (WAIT, BLINK).
+
+**NeoTeletext's own records in the same coordinates.** The objects record and ANIMATE carry whole dots of the raster, y down (DEC-7716 item 1), but the API gives every NAPLPS coordinate in the unit screen, so that an object's rectangle, its origin, an ANIMATE move, a pointer event, `nt.pointer`, `bounds`, `measure` and `cell` share the instructions' system. Section 7.10 gives the conversion. DEC-7716 item 1 said every coordinate NeoTeletext defines on a NAPLPS page, "the script API" included, is a dot; the owner's ruling on question Q4 (DEC-7732 version 3) replaced that for the script API, and the records, the pointer path and the rule tables stay in dots.
+
+### 7.2 DOMAIN and macros
+
+**DOMAIN governs operand length, as the standard has it.** `{ op: "domain", multiValueBytes?, singleValueBytes?, pel? }` writes DOMAIN (2/1): its fixed byte (clauses 5.3.2.2.2 and 5.3.2.2.3, Tables 4 and 5) and the logical pel (clause 5.3.2.2.6). A length left out keeps the one in force; a pel left out is "not changed", as the clause says of an omitted operand. The stream starts in the power-up state with the standard's defaults: three-byte multi-values, one-byte single values, pel [0, 0]. RESET's DOMAIN bit and NSR return to the defaults. The host encodes every later operand at the lengths in force, tracking them through typed instructions, raw fragments (read by the renderer's own reader, DEC-7713) and macro calls.
+
+**A macro is encoded at the lengths it will be called at.** A macro's bytes are processed "in the state the terminal is in" (clause 6.2.2), so a body is meaningful only at the lengths it was encoded for. The host encodes a `defineMacro` body at the lengths in force on entry: the standard's defaults (clause 5.3.2.2), unless the `domain` option gives others; a `domain` instruction inside the body changes them from there on, and the host knows from the body what lengths a call leaves. The rules that follow from this:
+- a `{ op: "macro" }` call where lengths other than the body's entry lengths are in force is a `TypeError` naming clauses 5.3.2.2 and 6.2.2;
+- a DEFP MACRO (`execute: true`) executes as it is stored (clause 6.2.2.2), so its entry lengths must be the stream's at that point, or it is a `TypeError`;
+- an object runs its frame's and its looks' macros in the power-up state (section 7.10), so a macro defined with a `domain` option other than the defaults cannot be named as an object's frame or look; naming one is a `TypeError`.
+
+**A macro body is whole instructions** (decided here, TODO-7733 step 8). A body never ends inside an instruction, and a call never completes an instruction its body began or begins one its body completes. The typed instructions are whole by construction; a raw fragment in a body is framed by SUB (section 7.12), which ends any PDI, and a fragment whose last instruction is cut short before its SUB (an operand with fewer bytes than its length in force) is refused by rule 8 of section 7.12, the renderer's reader passing those bytes over. So no check is needed where the macro is called: what a call does is what the body does, at every call site. The reasons, and the alternative, are recorded with TODO-7733's other choices in rdm: a body that could end part-way would make each call's meaning depend on the bytes after it, so the unchanged-body comparison of `defineMacro`, an object's frames (which run alone, in the power-up state) and the runner's report of macros (TODO-7738) could no longer treat a macro as a unit, and every call would need a reader pass of its own. ReGIS differs on purpose: its manual says "Macrographs can store parts of commands" (VT330/VT340 manual section 9.1), and section 6 follows it; clause 5.5 says only that a macro holds presentation code.
+
+### 7.3 The stream-order contract
+
+One stream, one order. Everything that writes presentation code (`paint`, `repaint`, `colorMap.define` and `set`, `animateColor`, `defineMacro`, `defineCharacter`, `defineTexture`) appends to one picture stream in call order; nothing is reordered, merged across a WAIT or sent early. What each leaves for the next instruction:
+- **an instruction:** what the standard says it leaves (the drawing point, the attributes in force);
+- **WAIT:** the processing of everything after it in the stream waits, later calls' colour changes and definitions included; the objects record and ANIMATE are records beside the stream and are not delayed by a WAIT;
+- **raw bytes:** whatever state they leave, which the host knows because it reads them with the renderer's own reader (DEC-7713); typed instructions after them are encoded for that state, its DOMAIN lengths included;
+- **`colorMap.define` and `set`:** nothing changed but the entry: the host follows SELECT COLOR and SET COLOR with SELECT COLOR back to the colour mode and entries that were in force (in colour mode 0, SELECT COLOR with no operand and SET COLOR with the colour value in use);
+- **`gridText`:** DOMAIN, TEXT and the drawing point as they were: the host writes them back after the characters; the cursor is left after the text;
+- **a definition:** DEF MACRO stores and changes nothing (clause 6.2.2.1); DEFP MACRO executes as it stores, and what it changes persists (clause 6.2.2.2); DEF DRCS and DEF TEXTURE draw into their buffer and every other change persists, "Any changes to the state of the receiving device ... shall persist", and at the end "the drawing point reset to (0,0)" (clauses 6.2.3, 6.2.4);
+- **`repaint`:** the power-up state with the script's colour map and definitions (section 7.6).
+
+The contract is stated once, at the head of the schema, and so at the head of the generated declarations.
+
+**The stream calls.**
+
+| Call | What it writes | Clause |
 |---|---|---|
-| `define(name, colour) => int` | `SELECT COLOR` and `SET COLOR` | Allocates the next free entry of 8 to 15 and sets it. `colour` is `"#rgb"` or `"#rrggbb"`; the renderer keeps 8 bits a primary. |
-| `set(entry, colour)` | the same | Redefines an entry 8 to 15: everything painted in it changes and no pixel is repainted. Rate-held as 5.5. |
-| `blink(entry, { to, on = 5, off = 5, delay = 0 })` | `BLINK` | The receiver alternates the entry with entry `to`: `on`, `off` and `delay` in tenths of a second, 0 to 63 each. At most `MAX_BLINKS` (32) blink processes. Played on the colour map alone, with the script not running. |
-| `steady(entry)` | `BLINK` with zero intervals | Stops the entry's blinks. |
+| `paint(instructions)` | Appends to the picture stream (layer 0), in order, over what is there: the stream NAPLPS paints and forgets. The first paint of a page starts from the power-up state. What is painted has no identity; to change it, paint over it, clear it (`clearScreen`, `reset`), or `repaint`. At most `NAPLPS_MAX_BYTES_PER_CALLBACK` a callback and `NAPLPS_MAX_BYTES_PER_SECOND` a second. | 4.2.3 |
+| `repaint(instructions)` | NeoTeletext's generation: RESET with both bytes 7/15 (clause 5.3.2.9: DOMAIN to its defaults; colour mode 1, the default colour map, drawing in white; display and border to nominal black; the cursor home and the text parameters and active field to their defaults; every blink ended; textures to their defaults; every macro and DRCS character cleared), then the definitions again (macros as DEF MACRO, stored without executing, since what a DEFP MACRO drew belonged to the old generation; DRCS characters; textures), then SELECT COLOR and SET COLOR for each entry the script changed, then NSR (clause 6.1.6.5), which returns the sets, DOMAIN, text, textures and colour mode 0 in white to their defaults and keeps the colour map. So the first of `instructions` sees the power-up state with the script's colour map and definitions. The objects are sent again. Deferred and merged to what the decoder's repaint meter allows (REQ-7617); it never throws for rate. The host drops the stream it kept for the old generation. | 5.3.2.9, 6.1.6.5; the generation is NeoTeletext's |
+| `onPainted(handler)` | Fires when everything appended has been painted and every WAIT has passed (`Player::idle`). | 5.3.2.8 |
 
-### 7.2 The backdrop, `nt.naplps.backdrop`
+### 7.4 The picture description instructions
 
-| Call | Meaning and bounds |
+Opcodes are in the standard's column/row notation (Figure 13). `relative: true` selects the relative form and `filled: true` the filled form; left out, the absolute and outlined forms. A list operand repeats the opcode's operands, as clause 5.3.2.2.5 allows.
+
+| PDI, opcode | Typed form | Clause |
+|---|---|---|
+| RESET 2/0 | `{ op: "reset", domain?, colorMode?, screen?, text?, blinks?, texture?, macros?, drcs? }`. Byte 1: b1 DOMAIN; b3 b2 the colour mode by Table 14, `"mode-0"` (01) colour mode 0, the default map, drawing in white, `"mode-1"` (10) colour mode 1 and the default map, `"mode-1-white"` (11) colour mode 1, the default map, drawing in white; b6 b5 b4 the screen by Table 15, `"nominal-black"` (001) or `"drawing-color"` (010). Byte 2: b1 text, b2 blinks, b4 texture (the masks kept), b5 macros, b6 DRCS. The host forgets the ids of the macros and characters it clears. Each part left out is not reset. | 5.3.2.9, Tables 14, 15 |
+| DOMAIN 2/1 | `{ op: "domain", multiValueBytes?: 1 to 8, singleValueBytes?: 1 to 4, pel?: [width, height] }` (section 7.2) | 5.3.2.2, Tables 4, 5 |
+| TEXT 2/2 | `{ op: "text", field?, rotation?, path?, spacing?, rowSpacing?, move? }`: the character field (default [1/40, 5/128]; a negative width or height reflects the characters); rotation 0, 90, 180 or 270 degrees counterclockwise; path `"right"`, `"left"`, `"up"`, `"down"`; intercharacter spacing 1, 1.25, 1.5 or `"proportional"`; interrow spacing 1, 1.25, 1.5 or 2; move attributes by Table 10, `"together"`, `"cursor-leads"`, `"drawing-point-leads"`, `"independently"`. Anything left out is unchanged. | 5.3.2.3 (5.3.2.3.2 to 5.3.2.3.5, 5.3.2.3.7, 5.3.2.3.9) |
+| TEXTURE 2/3 | `{ op: "texture", line?, fill?, highlight?, mask? }`: line texture by Table 12, `"solid"`, `"dotted"`, `"dashed"`, `"dotted-dashed"`; texture pattern by Table 13, `"solid"`, `"vertical-hatching"`, `"horizontal-hatching"`, `"cross-hatching"`, `"mask-A"` to `"mask-D"`; highlight, filled areas outlined in nominal black (colour mode 2: the background); mask size, default [1/40, 5/128] | 5.3.2.4 (5.3.2.4.2 to 5.3.2.4.5) |
+| POINT SET 2/4, 2/5 | `{ op: "pointSet", to, relative? }`: moves the drawing point | 5.3.3.1.2, 5.3.3.1.3 |
+| POINT 2/6, 2/7 | `{ op: "point", to: [...], relative? }`: moves to and draws the logical pel at each operand | 5.3.3.1.4, 5.3.3.1.5 |
+| LINE 2/8, 2/9 | `{ op: "line", to: [...], relative? }`: from the drawing point to each operand in turn | 5.3.3.2.2, 5.3.3.2.3 |
+| SET & LINE 2/10, 2/11 | `{ op: "setLine", pairs: [[start, end], ...], relative? }`: "from the first to the second point, then from the third to the fourth". The start is always absolute; in the relative form "the end point is specified as a relative displacement from the start point" | 5.3.3.2.4, 5.3.3.2.5 |
+| ARC 2/12, 2/13 | `{ op: "arc", steps: [...], filled? }` from the drawing point. Each step is relative to the point before it; the standard's terms are the start point, the intermediate point and the end point (clause 5.3.3.3.1). One step: the full circle whose diameter runs to it. Two: through the intermediate point to the end point. More: a curve through every point. Filled: the area between the arc and its chord | 5.3.3.3.2, 5.3.3.3.3 |
+| SET & ARC 2/14, 2/15 | `{ op: "setArc", start, steps, filled? }`: ARC from `start`, absolute | 5.3.3.3.4, 5.3.3.3.5 |
+| RECTANGLE 3/0, 3/1 | `{ op: "rectangle", sizes: [...], filled? }`: one corner at the drawing point, the width to the right and the height upward when positive. "At the completion of drawing a rectangle, the drawing point is the start point altered in x only, by the amount of the dx displacement", so each further size draws an adjoining rectangle, as the standard's histogram does | 5.3.3.4.1 to 5.3.3.4.3 |
+| SET & RECTANGLE 3/2, 3/3 | `{ op: "setRectangle", pairs: [[corner, size], ...], filled? }`: "the start point ... in absolute coordinates as the first block of coordinate data, and the width and height (dx, dy) ... as the second"; further data repeats the opcode with new operands, so each pair is a corner and a size | 5.3.3.4.4, 5.3.3.4.5, 5.3.2.2.5 |
+| POLYGON 3/4, 3/5 | `{ op: "polygon", steps: [...], filled? }`: from the drawing point, a step to each next vertex; closed | 5.3.3.5.2, 5.3.3.5.3 |
+| SET & POLYGON 3/6, 3/7 | `{ op: "setPolygon", first, steps, filled? }`: the same from `first`, absolute | 5.3.3.5 |
+| FIELD 3/8 | Three forms. `{ op: "field" }`: "the active field is set to the full unit screen and the origin point is (0,0)". `{ op: "field", size }`: "the field dimensions and the origin point is the current drawing point". `{ op: "field", origin, size }`: an origin, absolute, and a size, either signed, "so that the origin point may be placed in any of the four corners". The drawing point is set to the origin. An origin alone is not a form and is refused by the type | 5.3.3.6.2 |
+| INCREMENTAL POINT 3/9 | `{ op: "incrementalPoint", packingCounter, rows }` or `{ ..., data }` (section 7.7) | 5.3.3.6.3 |
+| INCREMENTAL LINE 3/10 | `{ op: "incrementalLine", step: [dx, dy], moves }`: the step size parameters, then the move instructions, three two-bit nibbles a byte (Tables 16 and 17), one letter a move: `"x"` (01) advance dx, `"y"` (10) advance dy, `"d"` (11) both, drawing while the draw flag is on; after a modify parameter instruction (00) by Table 17, `"f"` (00 00) change the state of the draw flag, `"<"` (00 01) change the sign of dx, `"^"` (00 10) of dy, `"%"` (00 11) of both. The draw flag is on at the start; the line ends where the moves end. The host pads the last byte with nibbles that move nothing (00 01, then a lone 00 as needed). Anything else in the string is a `TypeError` | 5.3.3.6.4 |
+| INCREMENTAL POLYGON (Filled) 3/11 | `{ op: "incrementalPolygon", step, moves }`: the same moves, except that "the draw flag is always on" (so `"f"` is a `TypeError`), the final drawing point closes the figure, and it "shall enclose a single area" | 5.3.3.6.5 |
+| SET COLOR 3/12 | `{ op: "setColor", colors: [{ green, red, blue }, ...] }`. In colour mode 0, the colour to draw with: the terminal uses the lowest address already holding it, else the lowest unused address that is neither nominal black nor nominal white. In colour modes 1 and 2, the colour of the selected entry, each further colour going to the next address by the standard's incrementing (0, 8, 4, 12, 2 and so on with 16 entries). No colour (`colors: []`): the transparent colour, which shows as black where there is nothing behind the display, as the clause allows. Inside a macro an object draws, it changes no entry (ANIM-11) | 5.3.2.5 |
+| WAIT 3/13 | `{ op: "wait", tenths }`: the processing of the stream pauses. The host writes the format byte 5/12 and intervals of at most 63 tenths a byte, which the receiver adds. Picture stream only: inside an object's macro it does nothing (ANIM-11) | 5.3.2.8 |
+| SELECT COLOR 3/14 | Four forms, as SELECT COLOR "can take zero, one, or two single-value operands": `{ op: "selectColor" }`, colour mode 0; `{ entry }`, colour mode 1; `{ entry, background }`, colour mode 2, characters and textures drawn in the entry on cells of the background; `{ background }`, colour mode 2 with the drawing colour left as it is, which the host writes as the standard's two identical operands ("the drawing color is, instead, left at its current value and only the background color is changed"). The host writes an entry left-justified in the single-value operand (clause 5.3.2.6.1) | 5.3.2.6.1 to 5.3.2.6.3 |
+| BLINK 3/15 | `{ op: "blink", groups? }` (section 7.9) | 5.3.2.7 |
+
+The three-dimensional mode of DOMAIN (clause 5.3.2.2.4) and the cursor style of TEXT (clause 5.3.2.3.8) are not offered (section 7.13).
+
+### 7.5 Characters and controls
+
+**Characters.**
+
+| Typed form | What it writes | Clause |
+|---|---|---|
+| `{ op: "characters", text, language? }` | Text at the cursor in the primary set (clause 5.1), the supplementary set (clause 5.2, accents as its non-spacing characters) or one of NeoTeletext's 55 private sets (REQ-6668): the host designates and shifts (clause 4.3) for the language, with Arabic-script letters joined. A character no provided set holds is a `TypeError`. A script never chooses a G-set itself (DEC-6669). At most `MAX_TEXT_CHARS`. | 4.3, 5.1, 5.2 |
+| `{ op: "mosaics", codes }` | The mosaic set by its codes: 2/0 to 3/15, 5/15 and 6/0 to 7/15. Bits b1 top left, b2 top right, b3 middle left, b4 middle right, b5 bottom left and b7 bottom right of the 2 by 3 elements; separated while UNDERLINE is on | 5.4, Figures 62, 63 |
+| `{ op: "drcs", characters: [id, ...] }` | DRCS characters by the ids `defineCharacter` gave them; the host allocates the 96 codes of the DRCS G-set (`DEFINABLE_CODES`) | 5.6 |
+| `{ op: "macro", id }` | A macro call: its bytes are processed here, in the state the terminal is in (section 7.2) | 5.5, 6.2.2 |
+| `{ op: "gridText", row, column, text, size?, language? }` | NeoTeletext's text grid of 80 columns by 27 rows, row 0 at the top (DEC-7716 item 4), an approved extension beside the standard's APS, whose row 0 is at the bottom. The host writes DOMAIN with six-byte multi-values (pel unchanged), TEXT with the field (1,638 by 2,730 steps of 1/131072, or the doubled sizes of DEC-7716 item 5: `"double-height"`, `"double-width"`, `"double-size"`), rotation 0, path right, spacing 1 and the move attribute "together" (so the POINT SET moves the cursor too, clause 5.3.2.3.7), a POINT SET at the cell, the characters, then TEXT, DOMAIN and a POINT SET back to what was in force. It leaves the cursor after the text and everything else as it found it. `cell(row, column)` gives the cell's lower-left corner and size in the unit screen (12 / 960 by 20 / 960). | DEC-7716 items 4, 5, with 5.3.2.2, 5.3.2.3.9, 5.3.3.1 |
+
+**Controls.**
+
+| Control, code | Typed form | Clause |
+|---|---|---|
+| APB 0/8, APF 0/9, APD 0/10, APU 0/11, APR 0/13, APH 1/14 | `{ op: "cursor", move: "back" \| "forward" \| "down" \| "up" \| "return" \| "home" }` | 6.1.2.1 to 6.1.2.3, 6.1.2.5, 6.1.2.7, 6.1.2.8 |
+| APS 1/12 | `{ op: "cursorTo", row, column }`: 0 to 95 each, in character fields of the current size, row 0 at the bottom | 6.1.2.4 |
+| CS 0/12 | `{ op: "clearScreen" }`: the cursor to the top left; the display area cleared to nominal black (colour mode 2: the background). Definitions, the colour map and the objects are untouched | 6.1.2.6 |
+| CAN 1/8 | `{ op: "cancel" }`: ends the processing of every macro being executed | 6.1.6.3 |
+| NSR 1/15 | `{ op: "nonSelectiveReset" }`, or with `row` and `column` together, 0 to 63 of the default character size, row 0 at the top: the sets, DOMAIN, text, textures and colour mode 0 in white to their defaults, the colour map kept, the cursor placed | 6.1.6.5 |
+| SMALL TEXT 8/10, MEDIUM TEXT 8/11, NORMAL TEXT 8/12, DOUBLE HEIGHT 8/13, DOUBLE SIZE 8/15 | `{ op: "size", size: "small" \| "medium" \| "normal" \| "double-height" \| "double-size" }` | 6.2.7.6 to 6.2.7.10 |
+| REVERSE VIDEO 8/8, NORMAL VIDEO 8/9 | `{ op: "reverseVideo", on }` | 6.2.7.4, 6.2.7.5 |
+| UNDERLINE START 9/9, UNDERLINE STOP 9/10 | `{ op: "underline", on }`; mosaics are separated while it is on (clause 5.4) | 6.2.7.15, 6.2.7.16 |
+| WORD WRAP ON 9/5, OFF 9/6 | `{ op: "wordWrap", on }` | 6.2.7.11, 6.2.7.12 |
+| SCROLL ON 9/7, OFF 9/8 | `{ op: "scroll", on }` | 6.2.7.13, 6.2.7.14 |
+| REPEAT 8/6 | `{ op: "repeat", count }`: the preceding character `count` more times, 0 to 63 | 6.2.7.2 |
+| REPEAT TO EOL 8/7 | `{ op: "repeatToEndOfLine" }` | 6.2.7.3 |
+| BLINK START 8/14, BLINK STOP 9/14 | `{ op: "blinkStart" }`, `{ op: "blinkStop" }`: the drawing colour blinks to nominal black (colour mode 2: the background). Picture stream only (ANIM-11) | 6.2.8.1, 6.2.8.2 |
+| any presentation code | `{ op: "raw", bytes }` (section 7.12) | REQ-7711, DEC-7713 |
+
+C1 controls are written in the seven-bit form, ESC 4/0 to 5/15 (clause 4.3).
+
+`nt.naplps.measure(text, attributes?)` gives the width and height a string takes in the unit screen with these TEXT attributes (clauses 5.3.2.3.4 and 5.3.2.3.9), computed by the host from the field size; with `"proportional"` spacing it is the upper bound of fixed spacing, because the renderer offers no measure. `nt.text.measure` and `nt.text.wrap` take the same attributes as their `naplps` option (section 3.10).
+
+### 7.6 Definitions
+
+| Call | What it writes | Clause |
+|---|---|---|
+| `defineMacro(id, instructions, { execute?, domain? })` | DEF MACRO 8/0, or DEFP MACRO 8/1 with `execute`, then the body and END 8/5: a macro the host names from the 96 codes of the macro set. Redefining it changes every object drawn by it. An unchanged DEF MACRO body sends nothing, so a script may call it every tick; DEFP MACRO is sent every time, even unchanged, because it executes as it is stored. An empty body sends the null definition, which "causes that macro to be deleted" (clause 6.2.2.1): the id keeps its code, and an object or a `macro` call naming it draws nothing until it is defined again. Its DOMAIN rules are section 7.2's. All macros together at most `MAX_ALL_MACRO_BYTES`; a call nests at most `MAX_MACRO_DEPTH` deep. DEFT MACRO (clause 6.2.2.3) is not offered (section 7.13). | 5.5, 6.2.2.1, 6.2.2.2 |
+| `defineCharacter(id, instructions)` | DEF DRCS 8/3, the instructions, END: a character drawn into a storage buffer whose aspect is the character field's "when the DEF DRCS character is received". Coordinates inside run from (0, 0) at the field's lower left, the field's longer side being 1. Every change the instructions make to the receiver's state persists (the colour map included); at the end the drawing point is (0,0). An empty definition frees the character, which then shows as SPACE (clause 5.6). The buffer is at most `MASK_SIDE` pixels on its longer side. | 5.6, 6.2.3 |
+| `defineTexture(pattern, mask, instructions)` | TEXTURE with the mask size (clause 5.3.2.4.5), which stays in force, then DEF TEXTURE 8/4, the instructions, END: programmable mask `"A"` to `"D"`, drawn into a bitmap of the mask size and tiled from the unit screen's origin. As with DEF DRCS, state changes persist and the drawing point is (0,0) at the end; an empty definition leaves the mask cleared. | 6.2.4 |
+
+**DEF DRCS is offered as ANSI X3.110 defines it** by the owner's DEC-7800 version 2 (5 December 2026: "leave it in NAPLPS the reason is because i suspect naplps needs it for making its own characters"), while DRCS of every kind is ruled out in teletext and ReGIS. DEC-6669 item 2 still holds: a DRCS character is a page's own character, a pictorial symbol or an object's frame, never a means of writing text in another script, for which the provided sets are used.
+
+### 7.7 INCREMENTAL POINT and its packer
+
+INCREMENTAL POINT (3/9, clause 5.3.3.6.3) carries a raster in the stream, offered as the standard defines it (DEC-7800 version 2). `packingCounter`, 1 to 48, is "the number of consecutive bits to be taken from the string operand to make up a single color specification": a colour-map address in colour modes 1 and 2, a colour value (G, R, B interleaved, high bit first) in colour mode 0. The string operand carries six bits a byte, b6 first, "without regard to byte boundaries". The scan "starts at the current drawing point", which must lie with its logical pel inside the active field (FIELD, section 7.4); it steps by the pel's dx, rightward when positive, and where the next pel would leave the field "any remaining bits in the byte ... are discarded", the drawing point goes to the field's opposite boundary and steps by dy, upward when positive, the field scrolling by -dy at its end. When it ends the drawing point is the field's origin.
+
+Two forms:
+- **`rows`:** one array of values for each row of pels, each value below 2 to the power of the packing counter. The host packs them, starting each row on a new byte as the discard rule requires, and checks each row's length against the active field and the logical pel it tracks, refusing a mismatch with a `TypeError` naming clause 5.3.3.6.3, so that a row never wraps where the script did not mean it to.
+- **`data`:** the string operand's six-bit values themselves, 0 to 63, as the standard lays them out; the host sets bit b7 of each.
+
+Either is at most `MAX_PDI_BYTES` once packed. Solution 18 gives a worked example with its expected bytes (section 7.14).
+
+### 7.8 The colour map
+
+The map has 16 entries (DEC-5767) and starts as the standard's default colour map (clause 5.3.2.5.2, Figure 25): entries 0 to 7 a grey scale from nominal black (0) to nominal white (7), entries 8 to 15 hues from blue round the hue circle. Every entry is the script's.
+
+| Call | What it writes | Clause |
+|---|---|---|
+| `colorMap.define(name, color) => entry` | Allocates the lowest entry not yet used since the last colour-map reset that is neither nominal black (0) nor nominal white (7), as colour mode 0 allocates, and sets it: SELECT COLOR with the entry, SET COLOR (colour mode 1), then SELECT COLOR back to the colour mode and entries in force before, so the next instruction draws as it would have. `name` is kept for the budget report. A `RangeError` when none is left. | 5.3.2.5.1, 5.3.2.6.2 |
+| `colorMap.set(entry, color)` | Redefines any entry 0 to 15 the same way: everything painted in it changes and no pixel is repainted. | 5.3.2.5.1 |
+| `animateColor(entry, keyframes, timing)` | Host-run (section 7.11): SELECT COLOR and SET COLOR for the entry each tick its value changes. | 5.3.2.6, 5.3.2.5 |
+
+The colour-map calls join the stream in call order (section 7.3); a WAIT before them delays them. Within an instruction list, `selectColor` and `setColor` are the standard's own instructions and change the colour mode as the standard says.
+
+### 7.9 BLINK and its timing
+
+BLINK (3/15, clause 5.3.2.7) is `{ op: "blink", groups? }`. A group `{ to, on, off, delay }`: the blink-from colour (the drawing colour for the first group) shows the blink-to entry `to` for `on`, then its own for `off`, each in tenths of a second, 0 to 63, one byte each (clause 5.3.2.7.3), after a start delay "referenced to the start of the ON interval of the most recently defined active blink process", ignored when none is active (clause 5.3.2.7.2). Each further group applies to the next blink-from address by the standard's incrementing (clause 5.3.2.7.5). The rules:
+- **only the last group may leave out its delay,** read as 0 (clause 5.3.2.7.3), because a delay left out elsewhere would be read from the next group's bytes; the type refuses it elsewhere;
+- **an `on` or `off` of 0 ends the process on that pair; no groups at all ends every process whose blink-from is the drawing colour** (clause 5.3.2.7.4);
+- **processes whose intervals expire together run newest first,** each "takes as its input the color map that resulted from the previously executed blink process" (clause 5.3.2.7.2): two entries blinking to each other do not swap, so a page blinks each to a copy that never blinks (solution 06);
+- **picture stream only:** inside an object's macro BLINK does nothing (ANIM-11).
+
+The receiver runs one process for each (blink-from, blink-to) pair at most (`naplps::limits::blink_pairs`, 256 with 16 entries); defining a process on a pair ends an earlier one on the same pair. Each process is paid for from the renderer's work allowance (`WORK_CAP`), with no count of its own (DEC-7745). BLINK START and BLINK STOP (section 7.5) blink the drawing colour to nominal black.
+
+### 7.10 Objects and regions
+
+NeoTeletext's objects record (`NAPLPS_OBJECTS`, ANIM-11; DEC-7748) puts things with identity over the picture stream. Both kinds take a rectangle in the unit screen, its lower-left corner (x, y), width to the right and height upward, as RECTANGLE and FIELD place one. The host writes the record's whole dots (DEC-7716 item 1):
+
+| Record field | Computed from the unit screen |
 |---|---|
-| `paint(fn: (p: NaplpsPainter) => void)` | Appends to the picture, in order, over what is there. Nothing painted has an identity; to change it the script paints over it. At most `NAPLPS_MAX_BYTES_PER_CALLBACK` a callback and `NAPLPS_MAX_BYTES_PER_SECOND` a second. |
-| `repaint(fn)` | Starts a new generation and paints again from nothing: the one expensive operation, held to one every `NAPLPS_REPAINT_TICKS`; a second call inside that time throws `RangeError`. The host sends the definitions, the colour map and the cast again, so the script sees nothing but the new backdrop; blinks and WAITs restart. |
-| event `painted` on `backdrop` | The player is idle: everything appended has been painted and every WAIT has passed (`Player::idle`). |
+| left | round(x × 960) |
+| top | round(540 - (y + height) × 960) |
+| width | round(width × 960), 1 to 960 |
+| height | round(height × 960), 1 to 540 |
 
-### 7.3 The painter, `NaplpsPainter`
-
-The painter owns every piece of hidden presentation state (the drawing point, colour mode, DOMAIN, text attributes, texture, the designated and shifted sets) and writes only what differs; a script cannot desynchronise it. Calls return the painter. "abs" and "rel" name the standard's two forms: NAPLPS draws either to an absolute point or by a step from the drawing point, and the relative forms are part of its character (a shape written in steps can be stamped anywhere).
-
-| Call | Opcode (NREF) | Notes |
+| Call | What it does | Source |
 |---|---|---|
-| `moveTo(x, y)`, `moveBy(dx, dy)` | POINT SET abs 24, rel 25 | |
-| `pointAt(x, y)`, `pointBy(dx, dy)` | POINT abs 26, rel 27 | one logical pel |
-| `lineTo(x, y)`, `lineBy(dx, dy)` | LINE abs 28, rel 29 | from the drawing point |
-| `polyline(points)`, `polylineBy(steps)` | SET & LINE 2A, LINE rel 29 | at most `MAX_POINTS` |
-| `rect(x, y, width, height)`, `fillRect(x, y, width, height)` | SET & RECT 32, 33 | exact cells of dots (RAS-6) |
-| `rectBy(width, height)`, `fillRectBy(width, height)` | RECT 30, 31 | from the drawing point, which then moves by `width`: adjoining rectangles, as bars of a chart |
-| `polygon(points)`, `fillPolygon(points)`, `polygonBy(steps)`, `fillPolygonBy(steps)` | SET & POLY 36, 37; POLY 34, 35 | closed; even-odd fill; at most `MAX_VERTICES` |
-| `arc(mx, my, ex, ey)`, `fillArc(…)` | SET & ARC 2E, 2F | from the drawing point through a middle point to an end point; filled is arc and chord |
-| `circle(cx, cy, radius)`, `disc(cx, cy, radius)` | SET & ARC with one step | a full circle on its diameter |
-| `trace(dx, dy, moves)`, `fillTrace(dx, dy, moves)` | INCREMENTAL LINE 3A, POLYGON 3B | a chain of unit moves: `moves` is a string of `"x"`, `"y"`, `"d"` (both), `"u"` and `"n"` (pen up and down), `"<"` and `"^"` (reverse a direction); compact outlines |
-| `image(x, y, width, height, pixels: Uint8Array)` | FIELD 38, INCREMENTAL POINT 39 | a small bitmap of colour-map entries, at most `NAPLPS_MAX_IMAGE_PELS` |
-| `ink(entry)` | SELECT COLOR, mode 1 | draw with an entry |
-| `inkOn(entry, background)` | SELECT COLOR, mode 2 | draw with an entry on a background entry: text fields and texture gaps are filled |
-| `pen(width, height)` | DOMAIN | the logical pel, in dots: thick lines |
-| `stroke(s)` | TEXTURE | `"solid"`, `"dotted"`, `"dashed"`, `"dotdash"` |
-| `fillStyle(s)` | TEXTURE | `"solid"`, `"vertical"`, `"horizontal"`, `"cross"`, or a `Texture` (7.4) |
-| `highlight(on)` | TEXTURE | filled shapes are outlined in black |
-| `mask(width, height)` | TEXTURE | the pattern's size in dots |
-| `text(row, column, string, { size = "normal", language? })` | text on the cell grid | One 12 by 20 cell a character, 40 columns, rows 1 to 23, as RAS-8 places it. `size`: `"normal"`, `"double-height"`, `"double-size"`. This is how text lines up with teletext's grid and with components. |
-| `textAt(x, y, string, options)` | TEXT 22 and the size controls | Free text: `{ width, height }` of the character field in dots; `rotation` 0, 90, 180 or 270; `path` `"right"`, `"left"`, `"up"`, `"down"`; `spacing` 1, 1.25, 1.5 or `"proportional"`; `rowSpacing` 1, 1.25, 1.5 or 2; `underline`, `reverse`; `language`. |
-| `glyph(drcs)` | the DRCS set | Draws a DRCS character (7.4) at the cursor in the current colour, size and rotation. |
-| `stamp(symbol, x, y)` | POINT SET and the macro set | Runs a symbol's macro at a point. |
-| `wait(tenths)` | WAIT 3D | Backdrop only: the receiver pauses the painting, for staged reveals. At most `WAIT_BUDGET_TICKS` (3,600 ticks) a generation; beyond that waits pass at once. |
-| `raw(bytes: Uint8Array)` | the bytes themselves, framed | A fragment of NAPLPS, checked as below |
+| `object(id, { frames, x, y, width, height, originX?, originY?, layer?, order?, shown?, detectable?, hover?, pressed?, alternative?, label?, class?, wheel? })` | A macro object: drawn by running its frame's macro in the power-up state (so with DOMAIN's defaults unless the macro sets its own, section 7.2), clipped to the rectangle, and moved so that the macro's own point (originX, originY), default (0, 0), lies at the rectangle's lower-left corner. `frames` are 1 to `MAX_OBJECT_FRAMES` macro ids, frame 0 shown at first; `hover`, `pressed` and `alternative` are the macros of its three looks; `layer` 1 to 3 (layer 0 is the picture stream); `order` -128 to 127; `label` at most `MAX_LABEL_BYTES` of UTF-8, what a screen reader says, never drawn. | ANIM-11, ANIM-12, ANIM-14 |
+| `region(id, { x, y, width, height, cover, ... })` | A rectangle of the picture itself: shown, it changes nothing; hidden, it is covered by the entry `cover`. With `detectable` it is how a part of the picture takes the pointer. | ANIM-11 |
+| `set(target, changes)` | Sends the object again (the record's ONE flag) with these fields changed: one object (an id) or a class. Returns how many. | ANIM-11 |
+| `remove(target)` | Removes objects and regions, freeing their share of `MAX_OBJECT_STATE_BYTES` and their ANIMATE states. Returns how many. | ANIM-11 |
+| `on(type, target, handler)` | Pointer events (section 4) on detectable objects and regions, an id or a class, picked by their rectangles: `objects_at(x, y)`, every shown, detectable object whose rectangle holds the dot, topmost first. The event's x and y are the unit-screen point of the dot under the pointer, (X / 960, (539 - Y) / 960); `localX` and `localY` are from the rectangle's lower-left corner. A listener on an object that is not detectable is a `TypeError`. `"wheel"` only over an object whose `wheel` is set. | section 4.4 |
+| `bounds(id)`, `overlaps(a, b)`, `hits(id, target)` | The rectangle at this tick, lower-left corner and size, null while hidden; whether two overlap; the objects matching `target` whose rectangles overlap `id`'s, topmost first. | NeoTeletext's |
+| `cell(row, column)` | A cell of the 80 by 27 grid, row 0 at the top: its lower-left corner and size. | DEC-7716 item 4 |
 
-**Raw NAPLPS** (REQ-7711, DEC-7713). `raw(bytes)` writes a fragment of NAPLPS presentation-layer codes into the backdrop, a symbol, a DRCS character or a texture. The host frames it: before it, the power-up designations (G0 the primary set, G1 PDI, G2 the supplementary set, G3 the mosaic set) and SI; after it, SUB, which ends a PDI and cancels any escape, cursor-position, REPEAT or single-shift sequence the fragment left incomplete, then the same designations and SI, and reverse video, underline, word wrap and scroll turned off. The host reads the fragment followed by SUB with the renderer's own reader, a fresh `naplps::Validator` and its `feed_reading`, which reads from the same power-up state, so the receiver reads the fragment exactly as the check did. A fragment starts in the presentation state the calls before it left, which in the backdrop at a generation's start is six-byte operands and a logical pel of one dot (DOMAIN, RAS-6) and colour mode 1; a fragment that depends on the operand size or the colour mode sets them itself. After it the painter forgets every piece of presentation state it tracks (the drawing point, colour mode and entries, DOMAIN, TEXTURE, TEXT and the shifts), and its next typed call writes the state in full: a mixture of raw and typed calls cannot desynchronise the decoder. The whole fragment is refused, changing nothing, on the first rule it breaks:
+The objects and their state are held within `MAX_OBJECT_STATE_BYTES` (21,088 bytes: 96 objects of one frame and no label fit it, DEC-7745); a set of objects that would pass it is refused whole with a `RangeError` naming the bound. An object's macro's processed bytes are paid for from the renderer's compose work (`MAX_COMPOSE_WORK`).
+
+### 7.11 Animation
+
+| Call | What it sends | Source |
+|---|---|---|
+| `animation.show(id)`, `hide(id)` | ANIMATE operations 5 and 6, on objects and regions | ANIM-6 |
+| `animation.move(id, x, y)` | Operation 15: the rectangle's lower-left corner to (x, y) in the unit screen; the host writes whole dots | ANIM-6 |
+| `animation.order(id, layer, order)` | Operation 16: layer 1 to 3, order -128 to 127 | ANIM-6 |
+| `animation.frame(id, frame)`, `cycle(id, first, last, periodTicks, { once? })`, `stopCycle(id)` | Operations 17 to 19, on a macro object: frames 0 to 255 of its 1 to 256 macros; the receiver cycles by itself | ANIM-6, ANIM-14 |
+| `animation.look(id, look)` | Operation 7: `"hover"`, `"pressed"`, `"alternative"` on an object with looks; `"hover"` and `"pressed"` on a region; null for none | ANIM-6 |
+| `animation.reset(id)` | Forgets every value the script set | ANIM-6 |
+| `animate(id, keyframes, timing)` | Host-run: ANIMATE moves, shows, hides and frames each tick, from keyframes `{ offset?, x?, y?, shown?, frame?, easing? }` in the unit screen, with no script running | DEC-7732 version 5 item 6; section 3.9 |
+| `animateColor(entry, keyframes, timing)` | Host-run: SELECT COLOR and SET COLOR each tick the entry's value changes (section 7.8). The receiver's own alternation is BLINK (section 7.9), an instruction | clauses 5.3.2.5, 5.3.2.6 |
+
+A later animation or change of the same property of the same thing ends an earlier one (section 3.9). The JSON form of ANIMATE operations is `NtAnimateOperation` (the common schema) with `NaplpsMove` for operation 15.
+
+### 7.12 The raw escape
+
+`{ op: "raw", bytes: Uint8Array }` writes a fragment of NAPLPS presentation-layer codes into the stream, a macro body, a DRCS character or a texture (REQ-7711, DEC-7713). The host frames it: before it, the power-up designations (G0 the primary set, G1 the PDI set, G2 the supplementary set, G3 the mosaic set) and SI; after it, SUB, which ends a PDI and cancels any escape, cursor-position, REPEAT or single-shift sequence the fragment left incomplete, then the same designations and SI, and reverse video, underline, word wrap and scroll turned off. The host reads the fragment followed by SUB with the renderer's own reader, a fresh `naplps::Validator` and its `feed_reading`, which reads from the same state, so the receiver reads the fragment exactly as the check did. A fragment starts in the presentation state the instructions before it left (at a page's first paint, the power-up state: three-byte multi-values, one-byte single values, pel [0, 0]; after `repaint`'s NSR, colour mode 0 in white); a fragment that depends on the operand lengths or the colour mode sets them itself. After it, typed instructions are encoded for the state it left, which the reader reports (section 7.3). The whole fragment is refused, changing nothing, on the first rule it breaks; these are 6ca8026's rules, with its names brought to this section's:
 
 1. **Bytes:** the seven-bit form, every byte below 8/0; a C1 control is written ESC 4/0 to 5/15. Otherwise a `TypeError` naming the place.
-2. **Definitions:** DEF MACRO, DEFP MACRO, DEFT MACRO, DEF DRCS, DEF TEXTURE and END (C1 8/0 to 8/5) are a `TypeError`: definitions are made with section 7.4's calls, which the host counts and names.
-3. **Controls:** NUL to BEL (0/0 to 0/7), DLE to ETB (1/0 to 1/7), clear screen (0/12) and CAN (1/8) are a `TypeError`: they belong to other layers, sound, clear what `repaint` clears, or end a macro being run. BLINK START and BLINK STOP (C1 8/14, 9/14) and the BLINK PDI (3/15) are a `TypeError`: blinks are made with `nt.naplps.colours.blink`, which counts them against `MAX_BLINKS`.
-4. **RESET** (2/0) is a `TypeError` everywhere.
-5. **The backdrop alone** may hold SET COLOR (3/12) and WAIT (3/13); in a symbol, a DRCS character or a texture they are a `TypeError` (the cast's rules, 7.4 and AN ANIM-11). A backdrop fragment's WAITs count against `WAIT_BUDGET_TICKS` with the typed ones.
+2. **Definitions:** DEF MACRO, DEFP MACRO, DEFT MACRO, DEF DRCS, DEF TEXTURE and END (C1 8/0 to 8/5) are a `TypeError`: definitions are made with section 7.6's calls, which the host counts and names.
+3. **Controls:** NUL to BEL (0/0 to 0/7), DLE to ETB (1/0 to 1/7), CS (0/12) and CAN (1/8) are a `TypeError`: they belong to other layers or sound, or clear and cancel what the host tracks; `clearScreen` and `cancel` are their typed forms. BLINK START and BLINK STOP (C1 8/14, 9/14) and the BLINK PDI (3/15) are a `TypeError`; their typed forms are `blinkStart`, `blinkStop` and `blink`. DEC-7732 proposes relaxing this refusal of blinks in raw, since the count it served (`MAX_BLINKS`) was removed by DEC-7745 and the renderer pays for blinks by work; that relaxation is the owner's to accept and is not in force.
+4. **RESET** (2/0) is a `TypeError` everywhere; `reset` is its typed form.
+5. **The picture stream alone** may hold SET COLOR (3/12) and WAIT (3/13); in a macro body, a DRCS character or a texture they are a `TypeError` (ANIM-11).
 6. **Character sets:** a designation must name a set the renderer holds: the primary, supplementary, PDI, mosaic, macro or DRCS set, or one of NeoTeletext's 55 sets by its private designation (REQ-6668). A designation the renderer reads as a null set, or an escape sequence that designates and shifts nothing, is a `TypeError`. Raw text is therefore always in a set the receiver draws, as typed text is.
-7. **Macros:** a call (a code of the macro set) only of a symbol the context defined; any other is a `TypeError`.
-8. **What the renderer refuses:** a byte the renderer passes over is a `TypeError`; a refusal it counts is a `RangeError` naming its bound (`MAX_PDI_BYTES`, `MAX_VERTICES`, `MAX_PROCESSED_BYTES`, `WORK_CAP`).
-9. **Bounds:** the fragment and its framing count against `NAPLPS_MAX_BYTES_PER_CALLBACK` and `NAPLPS_MAX_BYTES_PER_SECOND` in the backdrop, and against `MAX_MACRO_BYTES` and `MAX_ALL_MACRO_BYTES` in a symbol, as typed bytes do; its reading runs inside the step, against the script's time budgets.
+7. **Macros:** a call (a code of the macro set) only of a macro the context defined, at the DOMAIN lengths it was encoded for (section 7.2); any other is a `TypeError`.
+8. **What the renderer refuses:** a byte the renderer passes over is a `TypeError` (so is an instruction cut short by the framing SUB, section 7.2); a refusal it counts is a `RangeError` naming its bound (`MAX_PDI_BYTES`, `MAX_VERTICES`, `WORK_CAP`).
+9. **Bounds:** the fragment and its framing count against `NAPLPS_MAX_BYTES_PER_CALLBACK` and `NAPLPS_MAX_BYTES_PER_SECOND` in the stream, and against `MAX_ALL_MACRO_BYTES` in a macro body, as typed bytes do; its reading runs inside the step, against the script's time budgets.
 
-In a symbol the drawing point after a fragment is not known (a symbol is drawn wherever it is stamped, and the renderer does not report where a fragment leaves the point), so a typed call that draws after a fragment in a symbol is a `TypeError`: a symbol's fragment comes after its typed calls, or the symbol is written raw whole.
+In a macro body the drawing point after a fragment is not known (a macro is drawn wherever it is called or its object is placed, and the renderer does not report where a fragment leaves the point), so a typed instruction after a fragment in a macro body is a `TypeError`: a body's fragment comes after its typed instructions, or the body is written raw whole.
 
-**Text and languages.** The host designates the set for the language: the primary and supplementary sets for ASCII and accented Latin, and NeoTeletext's 55 sets by their private designations for the rest (REQ-6668), with Arabic-script letters joined. A character none holds is a `TypeError`. `nt.naplps.measure(string, options) => { width, height }` is computed by the host from the field size; with `"proportional"` spacing it is the upper bound of fixed spacing, because the renderer offers no measure.
+### 7.13 What is left out, and the departures that stand
 
-### 7.4 Definitions
+**No new departure from ANSI X3.110 is made.** These stand because the owner has decided them; each is beside the call it touches.
 
-| Call | NAPLPS | Meaning and bounds |
-|---|---|---|
-| `symbol({ width, height }, fn) => Symbol` | DEF MACRO | A macro the host names (96 codes, 0x20 to 0x7F), drawn entirely in relative forms from its own origin, at most `MAX_MACRO_BYTES` (4,096) each and `MAX_ALL_MACRO_BYTES` (65,536) in all. Used as an actor's frame or look, or stamped. |
-| `symbol.redefine(fn)` | DEF MACRO | Every actor drawn by it changes: actors are drawn by their macros as last defined (AN ANIM-11). |
-| `drcs(fn) => Drcs` | DEF DRCS | A downloadable character: the painter draws a one-bit shape in the unit character field (ink sets a dot, entry 0 clears). 96 codes; at most 128 dots on the longer side. NAPLPS DRCS is allowed (the teletext ban, REQ-2196, is teletext's alone). |
-| `texture({ width, height }, fn) => Texture` | DEF TEXTURE | One of four programmable fill patterns (A to D), tiled from the screen's origin. A fifth is `RangeError TEXTURE_MASKS`. |
+| Clause | What is done instead | Call it touches | Decided by | Reason |
+|---|---|---|---|---|
+| 4.2.2 (the visible amount); the renderer's 25/32 | The display area shows y 0 to 0.5625 on 960 by 540 dots | `displayArea`, `limits.rasterWidth`, `rasterHeight`, every coordinate | DEC-7715, DEC-7716 | The standard leaves the visible amount to the implementation, so this complies; listed because REQ-7791 names it |
+| 4.2.2 with DEC-7716 item 1 | NeoTeletext's records carry dots; the API converts from the unit screen | `object`, `region`, `animation.move`, `animate`, `on`, `bounds` | DEC-7732 version 3 (the owner's Q4) | The API keeps the standard's system; the records are NeoTeletext's own |
+| none (NeoTeletext's own) | The objects record, ANIMATE, the 80 by 27 grid, `repaint`'s generation, host-run animation, picking | `object`, `region`, `set`, `remove`, `animation`, `animate`, `animateColor`, `gridText`, `cell`, `repaint`, `on`, `bounds`, `overlaps`, `hits`, `measure` | DEC-7748, DEC-7716 item 4, DEC-7732 version 5 items 2 and 6 | Approved extensions beside the standard, not changes of it (REQ-7747) |
+| 6.2.2.3, DEFT MACRO | Not offered | `defineMacro` | DEC-7732 version 5 item 9; the renderer | Security: a page must not make a key send bytes upstream |
+| 6.2.6, 6.2.7.17 to 6.2.7.19, 6.2.8.3, 5.3.2.3.8, 5.3.2.9.3 byte 2 b3 | PROTECT, UNPROTECT, FLASH CURSOR, STEADY CURSOR, CURSOR OFF, EDC1 to EDC4, the cursor style and RESET's unprotected-fields bit not offered | `text`, `reset`, the controls | DEC-7732 version 5 item 9; the renderer | A page takes no input; the renderer gives them no effect |
+| 6.1.6.2, BEL | Not offered | the controls | DEC-7732 version 5 item 9 | The renderer reports it as an event and the browser gives that event no effect |
+| 5.3.2.2.4, three dimensions | Not offered | `domain` | DEC-7732 version 5 item 9; the renderer | The standard reserves the mode for future standardization; the renderer discards z |
+| 5.3.2.9.2 Table 15, the border codes 011 to 111 | Only the display-area codes 001 and 010 are offered | `reset.screen` | DEC-7732 version 5 item 9 | NeoTeletext's display area has no border: the header and prompt rows are drawn outside it (DEC-7716 item 9), and the renderer only reports the border's entry |
+| none (the renderer's caller) | Painting at a line's pace (`Player::set_pace`) is not offered | `paint` | DEC-7732 version 5 item 9 | No page record carries it to a script; offering it would need the owner's approval as an extension (REQ-7747) |
+| 4.3, code extension | A script does not designate or shift G-sets; the host does, by language | `characters`, `gridText` | DEC-6669 | The provided sets are the host's to choose; raw fragments may designate only sets the renderer holds (section 7.12 rule 6) |
 
-Inside a symbol used by an actor, colour-map redefinition, BLINK, WAIT, RESET and every definition do nothing, and the macro cannot read the picture (AN ANIM-11); the painter refuses those calls there with a `TypeError` rather than writing bytes that would be ignored, and refuses a raw fragment that holds them (7.3, rules 2 to 5).
+**Offered as the standard defines them** by the owner's rulings: DEF DRCS with the DRCS set, and INCREMENTAL POINT (DEC-7800 version 2, the owner's Q3 and Q7), with DEC-6669 item 2's bar on DRCS as a means of writing another script's text. **Restored from version 2's left-outs** because no very strong reason held: CS (`clearScreen`), CAN (`cancel`), the transparent colour (`setColor` with no colour), RESET's screen, macro and DRCS bits.
 
-### 7.5 The cast
+### 7.14 Worked examples
 
-| Call | Meaning and bounds |
-|---|---|
-| `actor({ frames: Symbol[], x, y, width?, height?, originX = 0, originY = 0, layer = 2, order = 0, shown = true, detectable = false, wheel = false, hover?, pressed?, alternative?, label? }) => Actor` | A macro object of the `NAPLPS_OBJECTS` record (type 25): 1 to 16 frames; a rectangle of 1 to 480 by 1 to 460 dots (the first frame's size by default) that clips it; three look macros the receiver shows; `layer` 1 to 3; `order` −128 to 127; `label` at most 64 bytes of UTF-8. At most `MAX_OBJECTS` (64). An actor's macro stops after `MAX_OBJECT_BYTES` (16,384) processed bytes. |
-| `region({ x, y, width, height, cover, detectable = true, hover?, pressed?, label? }) => Region` | A region object: shown, it changes nothing; hidden, it covers its rectangle with the entry `cover`. With `detectable` it is how a part of the backdrop takes the pointer. |
-| `actor.x`, `actor.y`, `moveTo`, `moveBy`, `shown`, `layer`, `order`, `frame`, `cycle`, `stopCycle`, `look` | The `ANIMATE` operations (5, 6, 7, 15 to 19). |
-| `actor.redefine(options)` | Sends the one object again (the record's `ONE` flag); the others and their state are kept. |
-| `remove()`, `bounds()`, `overlaps(other)` | Section 3.9; in dots. |
+The examples are the reference solutions in `api/examples/`, type-checked by neoteletext-common's gate against the generated declarations with `strict`, `exactOptionalPropertyTypes`, `noUnusedLocals` and `noUnusedParameters`. Each is shown with its manifest.
 
-### 7.6 Worked examples
-
-**A page:** a staged reveal, a textured sea, a lamp lit by the colour map.
+**A first picture** (solution 01): sky, sea and a sun disc, and a caption on the text grid. A full-width band is two halves: SET & RECTANGLE, then RECTANGLE from where it left the drawing point.
 
 ```js
 /*! nt
-{ "api": 1, "renderer": "naplps", "keys": ["l", "b"] }
+{ "api": 3, "renderer": "naplps" }
 */
 const n = nt.naplps;
-const sky = n.colours.define("sky", "#136"), sea = n.colours.define("sea", "#024");
-const lamp = n.colours.define("lamp", "#000"), foam = n.colours.define("foam", "#9cf");
-const waves = n.texture({ width: 12, height: 6 }, (p) => p.ink(1).polylineBy([[3, 3], [3, -3], [3, 3]]));
-n.backdrop.paint((p) => {
-  p.ink(sky).fillRect(0, 0, 480, 300);
-  p.wait(5);                                             // half a second, played by the receiver
-  p.inkOn(foam, sea).fillStyle(waves).fillRect(0, 300, 480, 160);
-  p.wait(5);
-  p.ink("white").text(2, 4, "HARBOUR LIGHT", { size: "double-height" });
-  p.ink(lamp).fillStyle("solid").disc(420, 90, 10);      // painted dark; lit later by the map alone
-  p.ink("white").stroke("dashed").moveTo(420, 100).lineBy(0, 200);
-});
-nt.addEventListener("keydown", (e) => {
-  e.preventDefault();
-  if (e.key === "l") n.colours.set(lamp, "#fe8");
-  else n.colours.blink(lamp, { to: sky, on: 5, off: 5 });
+const NOMINAL_WHITE = 7; // the last grey of the default colour map (5.3.2.5.2, Figure 25)
+const sky = n.colorMap.define("sky", { green: 0.75, red: 0, blue: 1 });
+const sea = n.colorMap.define("sea", { green: 0, red: 0, blue: 0.5 });
+const sun = n.colorMap.define("sun", { green: 1, red: 1, blue: 0 });
+n.paint([
+  { op: "selectColor", entry: sky },
+  { op: "setRectangle", pairs: [[[0, 0.25], [0.5, 0.3125]]], filled: true }, { op: "rectangle", sizes: [[0.5, 0.3125]], filled: true },
+  { op: "selectColor", entry: sea },
+  { op: "setRectangle", pairs: [[[0, 0], [0.5, 0.25]]], filled: true }, { op: "rectangle", sizes: [[0.5, 0.25]], filled: true },
+  { op: "selectColor", entry: sun },
+  { op: "setArc", start: [0.6875, 0.40625], steps: [[0.125, 0]], filled: true },
+  { op: "selectColor", entry: NOMINAL_WHITE },
+  { op: "gridText", row: 2, column: 4, text: "Harbour", size: "double-height" },
+]);
+```
+
+**A lighthouse** (solution 06): the lamp and the water played by the receiver's colour map alone, with BLINK. The water's two blues blink to copies, because processes expiring together run newest first on the map the previous one left.
+
+```js
+/*! nt
+{ "api": 3, "renderer": "naplps" }
+*/
+const n = nt.naplps;
+const NOMINAL_WHITE = 7;
+const U = 1 / 256; // one step of the default three-byte operands
+const night = n.colorMap.define("night", { green: 0.0625, red: 0.0625, blue: 0.1875 });
+const lamp = n.colorMap.define("lamp", { green: 0, red: 0, blue: 0 });
+const swell = n.colorMap.define("swell", { green: 0.1875, red: 0, blue: 0.375 });
+const trough = n.colorMap.define("trough", { green: 0.25, red: 0, blue: 0.5 });
+const yellow = n.colorMap.define("yellow", { green: 1, red: 1, blue: 0 });
+const swellCopy = n.colorMap.define("swell copy", { green: 0.1875, red: 0, blue: 0.375 });
+const troughCopy = n.colorMap.define("trough copy", { green: 0.25, red: 0, blue: 0.5 });
+n.paint([
+  { op: "selectColor", entry: night }, { op: "reset", screen: "drawing-color" },
+  { op: "selectColor", entry: swell }, { op: "setRectangle", pairs: [[[0, 26 * U], [0.5, 26 * U]]], filled: true }, { op: "rectangle", sizes: [[0.5, 26 * U]], filled: true },
+  { op: "selectColor", entry: trough }, { op: "setRectangle", pairs: [[[0, 0], [0.5, 26 * U]]], filled: true }, { op: "rectangle", sizes: [[0.5, 26 * U]], filled: true },
+  { op: "selectColor", entry: NOMINAL_WHITE }, { op: "setPolygon", first: [186 * U, 52 * U], steps: [[11 * U, 0], [-2 * U, 48 * U], [-6 * U, 0]], filled: true },
+  { op: "selectColor", entry: lamp }, { op: "setArc", start: [188 * U, 104 * U], steps: [[8 * U, 0]], filled: true },
+  { op: "selectColor", entry: lamp }, { op: "blink", groups: [{ to: yellow, on: 5, off: 5 }] },
+  { op: "selectColor", entry: swell }, { op: "blink", groups: [{ to: troughCopy, on: 8, off: 8 }] },
+  { op: "selectColor", entry: trough }, { op: "blink", groups: [{ to: swellCopy, on: 8, off: 8 }] },
+]);
+```
+
+**A staged infographic** (solution 07): three panels revealed a second apart by the receiver's WAIT, and a caption in English, Greek and Arabic, the host designating the sets.
+
+```js
+/*! nt
+{ "api": 3, "renderer": "naplps" }
+*/
+const n = nt.naplps;
+const NOMINAL_WHITE = 7;
+const U = 1 / 256;
+const navy = n.colorMap.define("navy", { green: 0, red: 0, blue: 0.5 });
+const panels = [
+  { fill: n.colorMap.define("red", { green: 0, red: 1, blue: 0 }), title: "Catch" },
+  { fill: n.colorMap.define("green", { green: 1, red: 0, blue: 0 }), title: "Fleet" },
+  { fill: n.colorMap.define("magenta", { green: 0, red: 1, blue: 1 }), title: "Trade" },
+];
+const yellow = n.colorMap.define("yellow", { green: 1, red: 1, blue: 0 });
+n.paint([
+  { op: "selectColor", entry: navy },
+  { op: "reset", screen: "drawing-color" },
+  ...panels.flatMap(({ fill, title }, i) => [
+    ...(i === 0 ? [] : [{ op: "wait", tenths: 10 }]),
+    { op: "selectColor", entry: fill },
+    { op: "setRectangle", pairs: [[[(8 + i * 82) * U, 32 * U], [75 * U, 80 * U]]], filled: true },
+    { op: "selectColor", entry: NOMINAL_WHITE },
+    { op: "gridText", row: 7, column: 5 + i * 26, text: title },
+  ]),
+  { op: "wait", tenths: 10 },
+  { op: "selectColor", entry: yellow },
+  { op: "gridText", row: 23, column: 4, text: "The harbour in numbers" },
+  { op: "gridText", row: 24, column: 4, text: "Το λιμάνι σε αριθμούς", language: "el" },
+  { op: "gridText", row: 25, column: 62, text: "الميناء بالأرقام", language: "ar" },
+]);
+```
+
+**A walking sprite** (solution 08): a four-frame walker, each frame a macro drawn from the object's lower-left corner, its legs in LINE's relative form; the object cycles its frames by itself while the script moves it.
+
+```js
+/*! nt
+{ "api": 3, "renderer": "naplps", "tick": 1, "keys": ["ArrowLeft", "ArrowRight"] }
+*/
+const n = nt.naplps;
+const NOMINAL_WHITE = 7;
+const U = 1 / 256; // exact at the default three-byte operands, the state an object's macro runs in
+const SPEED = U;
+const WALKER = { width: 8 * U, height: 14 * U };
+const GROUND = 32 * U;
+const right = n.displayArea.width - WALKER.width;
+const skyBlue = n.colorMap.define("sky", { green: 0.8, red: 0.5, blue: 1 });
+const yellow = n.colorMap.define("yellow", { green: 1, red: 1, blue: 0 });
+const red = n.colorMap.define("red", { green: 0, red: 1, blue: 0 });
+const green = n.colorMap.define("green", { green: 1, red: 0, blue: 0 });
+[-1, 0, 1, 0].forEach((lift, i) =>
+  n.defineMacro(`step-${i}`, [
+    { op: "selectColor", entry: yellow }, { op: "setArc", start: [2 * U, 10 * U], steps: [[4 * U, 0]], filled: true },
+    { op: "selectColor", entry: red }, { op: "setRectangle", pairs: [[[2 * U, 4 * U], [4 * U, 4 * U]]], filled: true },
+    { op: "selectColor", entry: NOMINAL_WHITE }, { op: "pointSet", to: [(3 - lift) * U, 0] },
+    { op: "line", to: [[lift * U, 4 * U], [2 * U, 0], [lift * U, -4 * U]], relative: true },
+  ]),
+);
+n.paint([
+  { op: "selectColor", entry: skyBlue }, { op: "reset", screen: "drawing-color" },
+  { op: "selectColor", entry: green }, { op: "setRectangle", pairs: [[[0, 0], [0.5, GROUND]]], filled: true }, { op: "rectangle", sizes: [[0.5, GROUND]], filled: true },
+]);
+n.object("walker", { frames: ["step-0", "step-1", "step-2", "step-3"], layer: 2, x: 0.125, y: GROUND, ...WALKER, label: "Walker" });
+let x = 0.125, walking = false, atEdge = false;
+nt.addEventListener("tick", () => {
+  const dx = (nt.keys.down("ArrowRight") ? SPEED : 0) - (nt.keys.down("ArrowLeft") ? SPEED : 0);
+  const next = Math.min(right, Math.max(0, x + dx));
+  const blocked = dx !== 0 && next === x;
+  if (blocked && !atEdge) nt.log("EDGE");
+  atEdge = blocked;
+  const moving = next !== x;
+  x = next;
+  if (moving) n.animation.move("walker", x, GROUND);
+  if (moving && !walking) n.animation.cycle("walker", 0, 3, 8);
+  if (!moving && walking) n.animation.frame("walker", 0);
+  walking = moving;
 });
 ```
 
-**A raw fragment:** a staged reveal written in NAPLPS itself, then typed text over it.
+**A page's own art** (solution 15): a supplied historical fragment painted raw, a refused fragment caught and logged, a gull that flaps (ANIMATE cycle) and flies (host-run moves), one frame in LINE's relative form and the other in INCREMENTAL LINE, and a clickable region.
 
 ```js
 /*! nt
-{ "api": 2, "renderer": "naplps" }
+{ "api": 3, "renderer": "naplps", "pointer": "press" }
 */
 const n = nt.naplps;
+const U = 1 / 256;
+const NOMINAL_BLACK = 0;
 const SO = 0x0e, SUB = 0x1a;
-n.backdrop.paint((p) => {
-  p.ink("blue").fillRect(0, 0, 480, 460);                    // typed
-  p.raw(new Uint8Array([
-    SO, 0x21, 0x48, 0x40, 0x40, 0x40,                        // DOMAIN: three-byte operands, a pel of nothing
-    0x3e, 0x50,                                              // SELECT COLOR: entry 4, mode 1
-    0x33, 0x49, 0x40, 0x40, 0x51, 0x40, 0x40,                // SET & RECT FILLED at (1/4, 1/4), 1/2 by 1/4
-    0x3d, 0x5c, 0x45,                                        // WAIT half a second
-    SUB,
-  ]));
-  p.ink("white").text(2, 4, "WRITTEN BY HAND", { size: "double-height" });  // typed, state written in full
-});
-// Refused, each a TypeError naming the command, and the backdrop unchanged:
-//   p.raw(new Uint8Array([0x0e, 0x20, 0x7f, 0x7f]))   RESET
-//   p.raw(new Uint8Array([0x1b, 0x40, 0x21]))         DEF MACRO
-//   p.raw(new Uint8Array([0x0c]))                     clear screen
+// DOMAIN (three-byte operands), SELECT COLOR, SET & RECTANGLE (filled) at (1/4, 1/4) sized 1/2 by 1/4, WAIT half a second.
+const ART = new Uint8Array([SO, 0x21, 0x48, 0x40, 0x40, 0x40, 0x3e, 0x50, 0x33, 0x49, 0x40, 0x40, 0x51, 0x40, 0x40, 0x3d, 0x5c, 0x45, SUB]);
+const BAD = new Uint8Array([SO, 0x20, 0x7f, 0x7f]); // RESET, which a fragment may not hold (section 7.12 rule 4)
+n.paint([{ op: "raw", bytes: ART }]);
+try {
+  n.paint([{ op: "raw", bytes: BAD }]);
+} catch (error) {
+  if (error instanceof TypeError) nt.log(`REFUSED ${error.detail?.path ?? ""}: ${error.message}`);
+}
+n.defineMacro("gull-up", [{ op: "pointSet", to: [0, 0] }, { op: "line", to: [[2 * U, 2 * U], [2 * U, -2 * U], [2 * U, 2 * U], [2 * U, -2 * U]], relative: true }]);
+n.defineMacro("gull-down", [{ op: "pointSet", to: [0, 2 * U] }, { op: "incrementalLine", step: [2 * U, -2 * U], moves: "d^d^d^d" }]);
+n.object("gull", { frames: ["gull-up", "gull-down"], layer: 2, x: 16 * U, y: 90 * U, width: 8 * U, height: 3 * U, label: "Gull" });
+n.animation.cycle("gull", 0, 1, 15);
+n.animate("gull", [{ x: 16 * U }, { x: 240 * U }], { duration: 4000, direction: "alternate", iterations: Infinity });
+n.region("lighthouse", { x: 107 * U, y: 43 * U, width: 43 * U, height: 21 * U, cover: NOMINAL_BLACK, detectable: true, label: "Lighthouse" });
+n.on("click", "lighthouse", () => nt.log("CLICK Lighthouse"));
 ```
 
-**A small game:** a gull to steer past kites; actors, frame cycling and rectangle tests.
+**INCREMENTAL POINT** (solution 18): a picture of 4 by 2 logical pels packed four bits a colour-map address. The field's origin is at its upper left with a negative height, and the pel's height is negative, so the scan runs left to right along the top row and then down. Each row is 16 bits: two whole bytes of six and four bits of a third, whose last two bits are discarded when the next pel would leave the field, so the second row starts on a new byte. The expected bytes, which TODO-7734's round-trip test proves:
+- FIELD 0x38, origin (0.5, 0.25) 0x51 0x40 0x40, size (1/32, -1/64) 0x47 0x4f 0x44;
+- DOMAIN 2/1 with the pel (1/128, -1/128): 0x47 0x47 0x56 after DOMAIN's fixed byte;
+- INCREMENTAL POINT 0x39, packing counter 4 0x44, then 0x44 0x63 0x50 (1 2 3 4) and 0x55 0x67 0x60 (5 6 7 8).
 
 ```js
 /*! nt
-{ "api": 1, "renderer": "naplps", "tick": 2, "keys": ["ArrowUp", "ArrowDown"] }
+{ "api": 3, "renderer": "naplps" }
 */
 const n = nt.naplps;
-const sky = n.colours.define("sky", "#136");
-n.backdrop.paint((p) => p.ink(sky).fillRect(0, 0, 480, 460));
-const wing = (dy) => n.symbol({ width: 24, height: 12 }, (p) => p.ink("white").moveBy(0, 6 + dy).polylineBy([[6, -2 * dy], [6, 2 * dy], [6, -2 * dy], [6, 2 * dy]]));
-const gull = n.actor({ frames: [wing(4), wing(-4)], x: 60, y: 220, label: "Gull" });
-gull.cycle(0, 1, 15);                                    // the receiver flaps the wings
-const kiteShape = n.symbol({ width: 16, height: 24 }, (p) => p.ink("red").moveBy(8, 0).fillPolygonBy([[8, 10], [-8, 14], [-8, -14]]));
-let kites = [], passed = 0;
-nt.addEventListener("tick", (e) => {
-  if (nt.keys.down("ArrowUp")) gull.moveBy(0, -6);
-  if (nt.keys.down("ArrowDown")) gull.moveBy(0, 6);
-  if (e.tick % 60 === 0 && kites.length < 8)
-    kites.push(n.actor({ frames: [kiteShape], x: 470, y: 20 + Math.floor(Math.random() * 400), layer: 1 }));
-  kites = kites.filter((k) => {
-    k.moveBy(-5, 0);
-    if (k.overlaps(gull)) { nt.synth.note(0, 40, { ticks: 20 }); passed = 0; }
-    if (k.x < -16) { k.remove(); passed++; return false; }
-    return true;
-  });
-  nt.page.title = "Gull: " + passed;
-});
-nt.synth.start(0, "synth8");
+const ROWS = [
+  [1, 2, 3, 4],
+  [5, 6, 7, 8],
+];
+n.paint([
+  { op: "selectColor", entry: 7 },
+  { op: "field", origin: [0.5, 0.25], size: [1 / 32, -1 / 64] },
+  { op: "domain", pel: [1 / 128, -1 / 128] },
+  { op: "incrementalPoint", packingCounter: 4, rows: ROWS },
+  { op: "domain", pel: [0, 0] },
+  { op: "field" }, // back to the unit screen (5.3.3.6.2); the drawing point is the origin
+]);
 ```
 
 ---
@@ -990,7 +1851,8 @@ The numbers of 10.2 to 10.4 are defined once, in Rust (`native/script/src/ops.rs
 | 18 | RANDOM | count | | bytes | at most 65,536, the standard's quota |
 | 19 | CLOCK | | | text: milliseconds since the epoch, to the tick | |
 | 20 | ZONE | | | minutes east of UTC | |
-| 21 | LISTEN | h, event kind, on | | | tells the host a thing has a listener: watches `painted`, asks for `pointermove` |
+| 21 | LISTEN | event kind, on | the target: an id or `.class` | | tells the host a thing or class has a listener: watches `painted`, asks for `pointermove`; refused for a listener that could never be called (section 4.3) |
+| 22 | ANIMATION_CANCEL | animation id | | | ends a host-run animation of any renderer where it stands (section 3.9); its end is reported by event 50 |
 | 30 | SOUND_PLAY | sound, voice, gain; version 2 adds a fourth, flags: loop 1, after-current 2, other bits 0 | | | `MAX_SOUND_OPERATIONS_*`; a handle of 192 to 255 only as section 3.5 allows |
 | 31 | SOUND_STOP | voice | | | |
 | 32 | SYNTH_START | part, family, variant, gain | | | |
@@ -1016,64 +1878,81 @@ The numbers of 10.2 to 10.4 are defined once, in Rust (`native/script/src/ops.rs
 | 63 | UI_FOCUS | h | | | |
 | 64 | UI_KEYS | kind | | JSON text | |
 | 65 | UI_VALUE | h | | JSON text | |
-| 100 | TT_PUT | row, column, ink, paper, height, flags, language | text | cells written | |
-| 101 | TT_CODES | row, column | bytes | | |
+| 100 | TT_PUT | row, column, foreground, background (−1 none), size (0 none, 1 normal, 2 double height, 3 double width, 4 double size), flags (flash, conceal, box, mosaic, hold), language | text | cells written | section 5.1's column rules; `TELETEXT_ATTRIBUTE_CELL`, `DOUBLE_HEIGHT_LAST_ROW`, `MAX_TEXT_CHARS` |
+| 101 | TT_CODES | row, column | bytes | | `MAX_ROW_CODE`, `COLUMNS` |
 | 102 | TT_BLIT | | 920 bytes | | |
 | 103 | TT_AT | row, column | | code | |
 | 104 | TT_CLEAR | first, last | | | |
 | 105 | TT_SCROLL | first, last, rows | | | |
-| 106 | TT_SETTINGS | screen, row colour, substitution (−1 leaves) | | | |
-| 107 | TT_OVERLAY_PUT | row, column, ink, paper, flags, language | text | | `LOCAL_TRIPLETS` |
-| 108 | TT_OVERLAY_FILL | row, column, rows, columns, ink, paper | | | |
-| 109 | TT_OVERLAY_CLEAR | row, column, rows, columns (0 rows: all) | | | |
-| 110 | TT_COLOUR_DEFINE | rgb12 | name | entry | |
-| 111 | TT_COLOUR_SET | entry, rgb12 | | | `MAX_COLOUR_SETS_PER_SECOND` |
-| 112 | TT_SPRITE | columns, rows, frames, layer, order, row, column, flags | cells, four bytes each: kind, code, ink, paper | h | `MAX_SPRITES`, `MAX_OBJECT_FRAMES`, `OBJECT_BODY_TRIPLETS` |
-| 113 | TT_LABEL | h | text | | `MAX_LABEL_BYTES` |
-| 114 | TT_ANIMATE | h, operation, a, b, c, d | | | the `ANIMATE` codes 5, 6, 7, 15 to 19 |
-| 115 | TT_REMOVE | h | | | sprite or control |
-| 116 | TT_CONTROL | row, column, columns, joined | | h | `MAX_CONTROLS` |
+| 106 | TT_SETTINGS | | JSON `TeletextPageSettings` | | every field of X/28/0 Format 1 by name (EN 300 706 Table 4), the remapping pairs and side panels included |
+| 110 | TT_COLOUR_DEFINE | rgb12, level35 (0 or 1) | name | entry | `TELETEXT_DEFINABLE_COLOURS`; never entry 8 (Table 30) |
+| 111 | TT_COLOUR_SET | entry, rgb12 | | | entry 8 a `RangeError` naming Table 30; not rate-limited (DEC-7724) |
 | 117 | TT_MEASURE | language | text | cells | |
 | 118 | TT_LANGUAGES | | | JSON text | |
-| 119 | TT_LEVEL | | | 10, 15, 25 or 35 | |
-| 130 | BM_ROWS | first, last | | | |
-| 131 | BM_CLEAR | colour | | | |
-| 132 | BM_SET | x, y, colour | | | |
-| 133 | BM_GET | x, y | | colour | |
-| 134 | BM_LINE | x0, y0, x1, y1, colour | | | |
-| 135 | BM_RECT | x, y, width, height, colour, fill | | | |
-| 136 | BM_BLIT | x, y, width, height, transparent | bytes | | width × height bytes exactly |
-| 137 | BM_TEXT | row, column, ink, paper | text | | |
-| 138 | BM_PRESENT | | | cells + 65,536 × lossy | |
-| 200 | RG_COLOUR_DEFINE | h, l, s | name | entry | |
-| 201 | RG_COLOUR_SET | entry, h, l, s | | | |
-| 202 | RG_DRAWING | parent, source, layer, x, y, depth, paint rate (−1 unset), flags | | h | `REGIS_MAX_DRAWINGS` |
-| 203 | RG_SET | h, property, value | | | properties of 10.4 |
-| 204 | RG_CLIP | h, on, x, y, width, height | | | |
-| 205 | RG_FRAMES | h | Int32Array of handles | | `MAX_OBJECT_FRAMES` |
-| 206 | RG_LABEL | h | text | | |
-| 207 | RG_DEFINE | h | painter program | | `MAX_PAINTER_WORDS`, `REGIS_MAX_CONTENTS_BYTES` |
-| 208 | RG_REMOVE | h | | | |
-| 209 | RG_CLEAR | | | | |
-| 210 | RG_ANIMATE | h, operation, a, b, c, d | | | `MAX_ANIMATED_DRAWINGS`, `MAX_CYCLING_OBJECTS` |
-| 211 | RG_MACROGRAPH | existing or 0 | painter program | h | 26; `MAX_MACROGRAPH_BYTES` |
-| 212 | RG_MEASURE | size, cell w, cell h, height, tilt, language | text | width + 65,536 × height | |
-| 213 | RG_BOUNDS | h | | text `x,y,w,h` or undefined | from the last step's report |
-| 300 | NP_COLOUR_DEFINE | rgb24 | name | entry | |
-| 301 | NP_COLOUR_SET | entry, rgb24 | | | |
-| 302 | NP_BLINK | entry, to, on, off, delay | | | `MAX_BLINKS` |
-| 303 | NP_PAINT | | painter program | | `NAPLPS_MAX_BYTES_PER_CALLBACK`, `_PER_SECOND` |
-| 304 | NP_REPAINT | | painter program | | `NAPLPS_REPAINT_TICKS` |
-| 305 | NP_SYMBOL | existing or 0, width, height | painter program | h | `DEFINABLE_CODES`, `MAX_MACRO_BYTES`, `MAX_ALL_MACRO_BYTES` |
-| 306 | NP_DRCS | | painter program | h | `DEFINABLE_CODES` |
-| 307 | NP_TEXTURE | width, height | painter program | h | `TEXTURE_MASKS` |
-| 308 | NP_ACTOR | existing or 0, kind, x, y, width, height, origin x, origin y, layer, order, flags, cover, hover, pressed, alternative | Int32Array of frame handles | h | `MAX_OBJECTS`, `MAX_OBJECT_FRAMES` |
-| 309 | NP_LABEL | h | text | | |
-| 310 | NP_ANIMATE | h, operation, a, b, c, d | | | |
-| 311 | NP_REMOVE | h | | | |
-| 312 | NP_MEASURE | width, height, spacing, language | text | width + 65,536 × height | |
+| 119 | TT_LEVEL | | | 10, 15, 25 or 35 | the prelude gives the script 1, 1.5, 2.5 or 3.5 |
+| 120 | TT_PROGRAM | | `Int32Array` cell program | cells changed | G1, section 5.9: `MAX_PROGRAM_WORDS`, `MAX_PROGRAM_OPERATIONS`; refused in the channel context |
+| 130 to 138 | BM_ROWS to BM_PRESENT | as version 2 | | | BM_TEXT's ints are foreground and background; BM_PRESENT's result as section 5.11 |
+| 140 | TT_SURFACE | row, column, rows, columns, foreground, background (−1 none), separated | | h | G2, section 5.10: `MAX_SURFACES`; refused in the channel context |
+| 141 | TT_SURFACE_DRAW | h | `Int32Array` surface program | | bounded as 120 |
+| 142 | TT_SURFACE_PRESENT | h | | cells changed | |
+| 143 | TT_SURFACE_REMOVE | h | | | |
+| 150 | TT_ENHANCEMENT_PROGRAM | | JSON array of `TeletextTriplet` | triplets used | section 5.2: `LOCAL_TRIPLETS`; an Origin Modifier not followed by an invocation, and an undefined local id, refused |
+| 151 | TT_ENHANCEMENT_PUT | row, column | JSON `{ text, style }` (`TeletextNonSpacingStyle`) | JSON array of the triplets written | section 5.3 |
+| 152 | TT_ENHANCEMENT_FILL | row, column, rows, columns | JSON `TeletextFillStyle` | JSON array of the triplets written | section 5.3 |
+| 153 | TT_ENHANCEMENT_CLEAR | | | | Local Object definitions stay |
+| 154 | TT_ENHANCEMENT_COST | | | JSON `TeletextTripletCost` | the G0 count, section 5.3 |
+| 155 | TT_OBJECT_DEFINE | | JSON `{ id, definition }` (`TeletextObjectDefinition`) | triplets spent | section 5.4: the nesting of clauses 13.3 to 13.5 checked; at most 206 triplets of its own |
+| 156 | TT_OBJECT_REMOVE | | id | | |
+| 160 | TT_SPRITE | | JSON `{ id, sprite }` (`TeletextSprite`) | | `MAX_SPRITES`, `MAX_OBJECT_FRAMES`, `MAX_LABEL_BYTES` |
+| 161 | TT_SET | | JSON `{ target, changes }` | things changed | |
+| 162 | TT_REMOVE | | target, an id or `.class` | things removed | sprites and controls; frees places of `MAX_SPRITES` |
+| 163 | TT_ANIMATE | | JSON `NtAnimateOperation` or `TeletextMove` | | AN ANIM-6 operations 5, 6, 7, 15 to 19 and reset; which things take which as section 5.7 says |
+| 164 | TT_CONTROL | row, column, columns, joined | JSON `{ id, label?, class? }` | | `MAX_CONTROLS` |
+| 165 | TT_QUERY | kind (0 bounds, 1 overlaps, 2 hits) | JSON `{ id, other }` or `{ id, target }` | JSON text | in cells |
+| 166 | TT_ANIMATION_START | | JSON `{ id, keyframes, timing }` (`TeletextKeyframe`, `NtAnimationTiming`) | animation id | host-run `animate`, section 3.9 |
+| 167 | TT_ANIMATE_COLOUR | entry | JSON `{ keyframes, timing }` | animation id | host-run `animateColor` |
+| 200 | RG_OUTPUT_MAP_DEFINE | | JSON `{ name, color }` (`RegisColor`) | location 8 to 14 | `definableLocations`; S(M n(…)) held to the commit (section 6.3); the colour in any of the manual's forms |
+| 201 | RG_OUTPUT_MAP_SET | location | JSON `RegisColor` | | 0 to 15; not rate-limited (DEC-7724) |
+| 202 | RG_DRAWING | | JSON `{ id, drawing }` (`RegisDrawing`) | | `MAX_DRAWING_NUMBER`, `REGIS_MAX_DRAWINGS`, `REGIS_MAX_CONTENTS_BYTES`, `MAX_STRING_BYTES`; the clip, frames and label are attributes |
+| 203 | RG_SET | | JSON `{ target, attributes }` (`NtTarget`, `RegisAttributes`) | drawings changed | |
+| 207 | RG_DEFINE | | JSON `{ id, contents }` (`RegisContents`; ReGIS text read by `regis::Reader`) | | sends D(B n)…D(E) only when the encoding differs from the last sent; `REGIS_MAX_CONTENTS_BYTES`, `REGIS_MAX_TOTAL_CONTENTS_BYTES` |
+| 208 | RG_REMOVE | | JSON `NtTarget` | drawings removed | D(K n) for each |
+| 209 | RG_REMOVE_ALL | | | | D(Z); was RG_CLEAR, the same meaning |
+| 210 | RG_ANIMATE | | JSON `NtAnimateOperation` or `RegisMove` | | AN ANIM-6 operations 5, 6, 7, 15 to 19 and reset |
+| 211 | RG_MACROGRAPH | | JSON `{ id, contents }` | the letter, 65 to 90 | `MACROGRAPHS`, `MAX_MACROGRAPH_BYTES`, `MAX_MACROGRAPH_DEPTH` |
+| 212 | RG_MEASURE | | JSON `{ text, options }` (`RegisTextOptions`) | width + 65,536 × height | `MAX_STRING_BYTES` |
+| 213 | RG_BOUNDS | | id | JSON `RegisBox` or `null` | |
+| 214 | RG_SCREEN | | JSON `RegisScreenContents` | | the base stream (section 6.2); S with A, scroll, I and E only |
+| 215 | RG_CLEAR_MACROGRAPH | | id, or empty for all | | @:x@; or @. |
+| 216 | RG_HITS | | JSON `{ id, target }` | JSON array of ids | at most `MAX_POINTER_OBJECTS` |
+| 217 | RG_OVERLAPS | | JSON `{ a, b }` | 0 or 1 | |
+| 218 | RG_ROTATED | degrees | JSON `{ contents, pivot }` | JSON `RegisCommand[]` | `MAX_DRAWING_CONTENT_BYTES` on the result; the refusals of section 6.13 |
+| 219 | RG_ANIMATION_START | | JSON `{ id, keyframes, timing }` (`RegisKeyframe`, `NtAnimationTiming`) | animation id | `MAX_ANIMATED_DRAWINGS` |
+| 220 | RG_ANIMATE_COLOR | location | JSON `{ keyframes, timing }` (`RegisColorKeyframe`) | animation id | |
+| 300 | NP_COLOR_DEFINE | | JSON `{ name, color }` (`NaplpsColor`) | entry | no entry left is a `RangeError` |
+| 301 | NP_COLOR_SET | | JSON `{ entry, color }` | | not rate-limited (DEC-7724) |
+| 303 | NP_PAINT | | JSON `NaplpsInstruction[]` | | `NAPLPS_MAX_BYTES_PER_CALLBACK`, `NAPLPS_MAX_BYTES_PER_SECOND`, `MAX_PDI_BYTES` |
+| 304 | NP_REPAINT | | JSON `NaplpsInstruction[]` | | deferred to the decoder's repaint meter (REQ-7617); never refused for rate |
+| 305 | NP_DEFINE_MACRO | | JSON `{ id, instructions, options? }` (`NaplpsMacroOptions`) | | was NP_SYMBOL; `DEFINABLE_CODES`, `MAX_ALL_MACRO_BYTES`, `MAX_MACRO_DEPTH`; whole instructions only (section 7.2) |
+| 306 | NP_DEFINE_CHARACTER | | JSON `{ id, instructions }` | | was NP_DRCS; `DEFINABLE_CODES`; DEF DRCS (X3.110 clause 6.2.3) |
+| 307 | NP_DEFINE_TEXTURE | | JSON `{ pattern, mask, instructions }` (`NaplpsTextureMask`, `NaplpsSize`) | | was NP_TEXTURE; `TEXTURE_MASKS` |
+| 308 | NP_OBJECT | kind (1 macro object, 2 region) | JSON `{ id, object }` (`NaplpsMacroObject`) or `{ id, region }` (`NaplpsRegion`) | | was NP_ACTOR; `MAX_OBJECT_STATE_BYTES`, `MAX_OBJECT_FRAMES`, `MAX_LABEL_BYTES` |
+| 310 | NP_ANIMATE | | JSON `NtAnimateOperation` or `NaplpsMove` | | |
+| 311 | NP_REMOVE | | target, an id or `.class` | things removed | |
+| 312 | NP_MEASURE | | JSON `{ text, attributes? }` (`NaplpsTextFields`) | JSON `{ width, height }` in the unit screen | |
+| 313 | NP_SET | | JSON `{ target, changes }` | things changed | the objects record's flags |
+| 314 | NP_ANIMATION_START | | JSON `{ id, keyframes, timing }` (`NaplpsKeyframe`, `NtAnimationTiming`) | animation id | host-run `animate` |
+| 315 | NP_ANIMATE_COLOR | | JSON `{ entry, keyframes, timing }` (`NaplpsColorKeyframe`) | animation id | host-run `animateColor` |
+| 317 | NP_BOUNDS | | id | JSON `NaplpsBounds` or `null` | at this tick, as the host-run animations have placed it |
+| 318 | NP_OVERLAPS | | JSON `{ a, b }` | 0 or 1 | |
+| 319 | NP_HITS | | JSON `{ id, target }` | JSON array of ids, topmost first | at most `MAX_POINTER_OBJECTS` |
+| 400 | TEXT_RUNS | | JSON `{ text, language? }` | `Int32Array` of start, end, set | section 3.10: `MAX_TEXT_CHARS` |
+| 401 | TEXT_MEASURE | | JSON `{ strings, options? }` (`NtTextOptions`) | `Float64Array` of widths | section 3.10: `MAX_MEASURE_STRINGS`, `MAX_HOST_BYTES` |
+| 402 | TEXT_WRAP | | JSON `{ text, width, options? }` | `Int32Array` of line starts and ends | section 3.10: `MAX_WRAP_LINES`, `MAX_HOST_BYTES` |
 
-A **painter program** is an `Int32Array` of at most `MAX_PAINTER_WORDS`: each call is its number then its ints; a string is its length then its code points; a nested function (`fill`) is its number, its length in words, and its body. A raw fragment (6.3, 7.3) is its number then its text as a string (ReGIS) or its bytes as a count and that many words of 0 to 255 (NAPLPS). The two painters have separate number tables (`RegisPaint`, `NaplpsPaint`), one entry for each row of the tables in 6.3 and 7.3, in that order from 1. The host checks every word, encodes with its own writer, and refuses the whole program on the first fault.
+**Documents, not painter programs.** Version 3 has no painter programs. Every picture payload is strict JSON of the types of `api/schemas/` (section 3.11), read by the host's bounded strict JSON reader: an unknown member, a duplicate, a wrong type or a value out of range refuses the whole operation, as the type checker refuses it in the script, so the same documents serve the MCP server (TODO-7739). Things are named by the script's ids (`NtId`), which the host maps to the format's own numbers (section 3.9); no handle of a renderer's thing crosses the boundary. ReGIS text in a document is read by `regis::Reader`; NAPLPS raw bytes, a `Uint8Array` in the script, are an array of integers 0 to 255 in the JSON. The cell programs of 120 and the surface programs of 141 stay `Int32Array`s, each sub-operation its number then its ints, checked whole before anything changes (DEC-7699 item 10).
+
+**Withdrawn in version 3, their numbers not reused** (section 10.1): 107 to 109 (the overlay, replaced by 150 to 154, which return the triplets written), 112 to 116 (sprites, labels, animation, removal and controls by handle, replaced by 160 to 164 by id), 204 to 206 (`clip`, `frames` and `label` are drawing attributes), 302 (BLINK is an instruction inside 303), 309 (the label is a member of the object's document) and 316 (one cancel for every renderer, operation 22). `nt.naplps.cell` and `displayArea` are arithmetic of DEC-7716 item 4 done in the prelude; `outputMap.get` is answered by the prelude from what 200 and 201 returned.
 
 ### 10.3 Events given to a context
 
@@ -1117,10 +1996,11 @@ The shim's entry `nt_event(context, kind, a, b, c, d, payload)` returns an int w
 | 39 | SSE_OPENED | id | |
 | 40 | SSE_EVENT | id, type length, id length | type, last event id, data |
 | 41 | SSE_RETRYING | id | |
+| 50 | ANIMATION_END | animation id, completed (0 or 1) | none: the host resolves the animation's `finished` (section 3.9); numbered apart from the sound and network events so that their ranges can grow |
 
 ### 10.4 Properties
 
-`X 1, Y 2, VISIBLE 3, DEPTH 4, LAYER 5, PARENT 6, SOURCE 7, DETECTABLE 8, PAINT_RATE 9, HOVER 10, PRESSED 11, ALTERNATIVE 12, WHEEL 13, TRACK 14`. Frame, cycle, order and forced look are animation operations, not properties.
+`X 1, Y 2, SHOWN 3, ORDER 4, LAYER 5, PARENT 6, SOURCE 7, DETECTABLE 8, PAINT_RATE 9, HOVER 10, PRESSED 11, ALTERNATIVE 12, WHEEL 13, TRACK 14` (version 3 renames ReGIS v2's `VISIBLE` and `DEPTH` to the common vocabulary's `shown` and `order`, section 3.9, keeping their numbers). Frame, cycle and forced look are animation operations, not properties. A property is set by the operation that takes the renderer's attributes as strict JSON (section 10.2), which names it by these words in lower camel case.
 
 ### 10.5 Rates
 
@@ -1136,8 +2016,7 @@ Held by the host, which throws or defers at the call so the author is told, and 
 | `MAX_STREAMS`, `MAX_STREAM_REQUESTS_PER_SECOND` (version 2) | Streams open in a container; for the request rate, every open, every play after a pause and every seek, counted at the call whether or not the decoder then needs a new request (it does not when its buffer already holds the place) | `RangeError` at `nt.sound.stream`, `play()` or `seek()`, and the stream keeps its state |
 | `MAX_BATCH_BYTES` a step; `MAX_SCRIPT_OUTPUT_BYTES_PER_SECOND` for a channel's tab, held by the decoder | Renderer output of every kind | `RangeError` at the call; the decoder stops the script past the second bound |
 | `MAX_NAVIGATIONS_PER_SECOND` | `nt.navigate` | `RangeError` |
-| `MAX_COLOUR_SETS_PER_SECOND` | Redefinitions of one colour entry, in every renderer: a whole picture can change colour for a few bytes, and more than three flashes a second is unsafe for viewers (RPT section 10.2 finding 8) | the latest value is applied at the next tick the rate allows; nothing throws |
-| `NAPLPS_REPAINT_TICKS`, `NAPLPS_MAX_BYTES_PER_SECOND` | New generations and appended bytes | `RangeError` |
+| `NAPLPS_MAX_BYTES_PER_SECOND` | Appended NAPLPS bytes; a `repaint` is deferred to the decoder's repaint meter (REQ-7617) and never refused for rate | `RangeError` |
 | `MAX_LOG_LINES` a step | Log lines | counted and dropped |
 | One commit or frame a step | Renderer output | by construction |
 
@@ -1161,21 +2040,32 @@ Values marked * are starting values to be confirmed by measurement in the build 
 | `MAX_SCOPE_DEPTH`, `MAX_SCOPES` | 8 *, 64 * | this document |
 | `MAX_SHARED_KEYS`, `MAX_SHARED_KEY_BYTES`, `MAX_SHARED_VALUE_BYTES`, `MAX_SHARED_BYTES` | 64 *, 64, 16,384 *, 65,536 * | this document |
 | `MAX_LOG_LINES`, `MAX_LOG_CHARS` | 64, 400 | SPIKE |
-| `MAX_TITLE_BYTES`, `MAX_LABEL_BYTES` | 64, 64 | the renderers' limits |
+| `MAX_TITLE_BYTES`, `MAX_LABEL_BYTES` | 64, 64; for NAPLPS 255, 255; a ReGIS label is held to `MAX_STRING_BYTES` | the renderers' limits; NL's, the objects record's one-byte lengths (DEC-7745) |
 | `MAX_NAVIGATIONS_PER_SECOND` | 2 * | this document |
 | `AUDIO_CHANNELS`, `MAX_LOCAL_SOUNDS`, `MAX_SOUND_NUMBER` | 4, 2, 255 | `neoteletext-audio` |
 | `MAX_SOUND_OPERATIONS_PER_CALLBACK`, `_PER_STEP`, `_PER_SECOND`, `MAX_NOTE_TICKS` | 64, 64, 256 *, 600 | SPIKE; this document |
 | `MAX_SCRIPT_HOSTS`, `MAX_SCRIPT_MEMORY_BYTES` (browser-wide) | 64 (`MAX_TABS`), 536,870,912 * | DEC-7282 item 8; this document |
 | `MAX_BATCH_BYTES`, `MAX_SCRIPT_OUTPUT_BYTES_PER_SECOND`, `MAX_HOST_STATE_BYTES`, `SCRIPT_PROCESS_MEMORY_BYTES` | 262,144 (the engine's `MAX_FRAME_BYTES`), 1,048,576 *, 8,388,608 *, 134,217,728 * | TODO-7267; this document |
-| Host state by table: teletext (plane, overlay, sprites, controls, bitmap buffers) fixed; `REGIS_MAX_TOTAL_CONTENTS_BYTES` and the drawings table; NAPLPS macros `MAX_ALL_MACRO_BYTES` and the cast; components `MAX_UI_STATE_BYTES`; network buffers `MAX_NETWORK_BUFFER_BYTES` | fixed; 1,048,576 * and 2,048 records; 65,536 and 64 records; 262,144 *; 4,194,304 (the fetcher's `MAX_ROOM`) | this document |
-| `MAX_COLOUR_SETS_PER_SECOND` | 6 (three flashes) | RPT 10.2 finding 8 |
-| `LOCAL_TRIPLETS`, `OBJECT_BODY_TRIPLETS`, `OBJECT_INVOCATIONS_PER_TYPE`, `MAX_SPRITES`, `MAX_OBJECT_FRAMES`, `MAX_CONTROLS`, `MAX_CYCLING_OBJECTS` | 208, 507, 127, 32, 16, 32, 16 | TC, by name |
-| `TELETEXT_DEFINABLE_COLOURS`, `BITMAP_WIDTH`, `BITMAP_HEIGHT`, `MAX_TEXT_CHARS`, `MAX_POINTS`, `MAX_PAINTER_WORDS` | 16, 80, 69, 1,024, 1,024, 65,536 | EN; DEC-7245; SPIKE |
-| `REGIS_COLOURS`, `MAX_DRAWING_DEPTH`, `MAX_PAINT_RATE`, `MAX_ANIMATED_DRAWINGS`, `MAX_WATCHED_PAINTINGS`, `MAX_MACROGRAPH_BYTES`, `MAX_FILL_VERTICES`, `MAX_STRING_BYTES`, `MAX_PATTERN_MULTIPLIER` | 16, 16, 32,767, 64, 32, 16,384, 4,096, 1,024, 16 | RL, by name |
-| `REGIS_MAX_DRAWINGS`, `REGIS_MAX_CONTENTS_BYTES`, `REGIS_MAX_TOTAL_CONTENTS_BYTES`, `MAX_TRACKED_DRAWINGS` | 2,048, 65,536, 1,048,576 *, 64 * | SPIKE; this document: far below the renderer's own caps so that one page cannot hold the renderer's whole memory |
-| `MAX_BLINKS`, `DEFINABLE_CODES`, `MAX_MACRO_BYTES`, `MAX_ALL_MACRO_BYTES`, `TEXTURE_MASKS`, `MAX_OBJECTS`, `MAX_OBJECT_BYTES`, `MAX_VERTICES`, `WAIT_BUDGET_TICKS` | 32, 96, 4,096, 65,536, 4, 64, 16,384, 4,096, 3,600 | NL, by name |
-| `NAPLPS_REPAINT_TICKS`, `NAPLPS_MAX_BYTES_PER_CALLBACK`, `NAPLPS_MAX_BYTES_PER_SECOND`, `NAPLPS_MAX_IMAGE_PELS` | 30, 65,536, 262,144 *, 16,384 * | SPIKE; this document |
-| `CHANNEL_SHARE_SPRITES`, `CHANNEL_SHARE_DRAWINGS`, `CHANNEL_SHARE_ACTORS`, `CHANNEL_SHARE_SYMBOLS` | 4 *, 64 *, 8 *, 16 * | this document |
+| Host state by table: teletext (plane, local enhancement data and Local Objects, sprites, controls, bitmap and surface buffers) fixed; `REGIS_MAX_TOTAL_CONTENTS_BYTES` and the drawings table; NAPLPS macros `MAX_ALL_MACRO_BYTES` and the objects record (`MAX_OBJECT_STATE_BYTES`); components `MAX_UI_STATE_BYTES`; network buffers `MAX_NETWORK_BUFFER_BYTES` | fixed; 1,048,576 * and 2,048 records; 65,536 and 64 records; 262,144 *; 4,194,304 (the fetcher's `MAX_ROOM`) | this document |
+| `MAX_ID_BYTES` | 64 * | this document: a thing's id (section 3.9), as `MAX_UI_ID_BYTES` |
+| `MAX_MEASURE_STRINGS`, `MAX_WRAP_LINES` | 1,024 *, 8,192 * | DEC-7699 item 10, G3 (section 3.10) |
+| `GRAPHICS_CHECK_UNITS` | 4,096 * | DEC-7699 item 10: cells or pixels a long graphics call processes between clock reads |
+| `LOCAL_TRIPLETS`, `OBJECT_BODY_TRIPLETS`, `OBJECT_INVOCATIONS_PER_TYPE`, `DOUBLE_HEIGHT_LAST_ROW` | 208, 507, 127, 22 | EN 300 706 clauses 9.4.1, 12.3.1 and 13.1, Annex A.8 item 1; TC, by name. A Local Object holds at most 206 triplets of its own (208 less the Termination Marker and its definition triplet) |
+| `MAX_SPRITES`, `MAX_OBJECT_FRAMES`, `MAX_CONTROLS`, `MAX_CYCLING_OBJECTS` | 32, 16, 32, 16 | AN ANIM-7, ANIM-14; TC, by name |
+| `TELETEXT_DEFINABLE_COLOURS`, `BITMAP_WIDTH`, `BITMAP_HEIGHT`, `MAX_BITMAP_COORDINATE`, `MAX_TEXT_CHARS`, `MAX_POINTS` | 16, 80, 69, 1,024, 1,024, 1,024 | EN 300 706 clause 12.4; DEC-7245; SPIKE |
+| `MAX_PROGRAM_WORDS`, `MAX_PROGRAM_OPERATIONS`, `MAX_SURFACES` | 16,384 *, 256 *, 8 * | DEC-7699 item 10, G1 and G2 (sections 5.9 and 5.10) |
+| `MAX_COORDINATE`, `MAX_DRAWING_NUMBER`, `MAX_DRAWING_CONTENT_BYTES`, `MAX_STAGED_BYTES`, `MAX_DRAWING_RECORD_BYTES`, `MAX_DRAWING_DEPTH`, `MAX_REBUILD_WORK` | 32,767, 65,535, 4,194,304, 8,388,608, 4,194,304, 1,000, 100,000,000 | RL, by name |
+| `LAYERS`, `MAX_FRAME_ENTRIES`, `PAINT_RATE_UNIT`, `MAX_PAINT_RATE`, `MAX_WATCHED_PAINTINGS` | 4, 256, 100, 32,767, 32 | RL, by name (regis-v2.md; AN ANIM-6, ANIM-12, ANIM-15) |
+| `MACROGRAPHS`, `MAX_MACROGRAPH_BYTES`, `MAX_MACROGRAPH_DEPTH` | 26, 16,384, 16 | RL, by name (VT chapter 9) |
+| `MAX_POSITION_STACK`, `MAX_TEXT_STACK`, `MAX_FILL_VERTICES`, `MAX_STRING_BYTES`, `MAX_PATTERN_MULTIPLIER`, `MAX_CELL_SIDE` | 16, 16, 4,096, 1,024, 16, 2,560 | RL, by name (VT sections 4.2, 7.10, 11.6, 7.2, 3.2.3, 7.5) |
+| `FIRST_PROVIDED_ALPHABET`, `PROVIDED_SETS` | 100, 55 | RL, by name (DEC-6669) |
+| `REGIS_COLOURS`, `REGIS_DEFINABLE_LOCATIONS` | 16, 7 | VT section 2.4, table 2-3; DEC-7732 version 5 item 3 (locations 8 to 14) |
+| `REGIS_MAX_DRAWINGS`, `REGIS_MAX_CONTENTS_BYTES`, `REGIS_MAX_TOTAL_CONTENTS_BYTES`, `MAX_TRACKED_DRAWINGS`, `MAX_ANIMATED_DRAWINGS` | 2,048, 65,536, 1,048,576 *, 64 *, 64 | SPIKE; this document: far below the renderer's own caps so that one page cannot hold the renderer's whole memory, until TODO-7754 step 3 replaces them by charging the renderers' `held_bytes()` against `MAX_HOST_STATE_BYTES`; the limits card gives them as `host` entries |
+| `DEFINABLE_CODES`, `TEXTURE_MASKS`, `MASK_SIDE` | 96, 4, 128 | X3.110 clauses 5.5, 5.6 and 6.2.4; NL, by name |
+| `MAX_ALL_MACRO_BYTES`, `MAX_MACRO_DEPTH`, `MAX_PDI_BYTES`, `MAX_VERTICES`, `MAX_OBJECT_STATE_BYTES`, `MAX_WAIT_HELD_BYTES` | 65,536, 16, 32,768, 4,096, 21,088, 262,144 | NL, by name (REQ-7743 item 2; DEC-7745; AN ANIM-20) |
+| `WORK_CAP` | 128 × the receiver canvas's pixels | NL, by name (REQ-7743 item 2); 66,355,200 at 960 by 540 once TODO-7718 is built |
+| `NAPLPS_MAX_BYTES_PER_CALLBACK`, `NAPLPS_MAX_BYTES_PER_SECOND` | 65,536, 262,144 * | SPIKE; this document, pending TODO-7754 |
+| `CHANNEL_SHARE_SPRITES`, `CHANNEL_SHARE_DRAWINGS`, `CHANNEL_SHARE_OBJECTS`, `CHANNEL_SHARE_MACROS` | 4 *, 64 *, 8 *, 16 * | this document (version 3 renames version 2's actors and symbols to NAPLPS's objects and macros) |
 | `MAX_COMPONENTS`, `MAX_UI_ITEMS`, `MAX_UI_OPTION_BYTES`, `MAX_UI_ID_BYTES` | 64 *, 256 *, 16,384 *, 64 | this document |
 | `MAX_URL_BYTES`, `MAX_METHOD_BYTES`, `MAX_REQUEST_HEADERS`, `MAX_RESPONSE_HEADERS`, `MAX_HEADER_NAME_BYTES`, `MAX_HEADER_VALUE_BYTES`, `MAX_HEADER_BYTES`, `MAX_STATUS_TEXT_BYTES`, `MAX_INTEGRITY_BYTES` | 8,000, 40, 64, 128, 128, 8,192, 65,536, 128, 512 | the fetcher session's `native/protocol/src/web.rs` as it stood on 22 November 2026 (`MAX_URL`, `MAX_METHOD` and the rest), adopted here by these names |
 | `MAX_REQUEST_BODY_BYTES`, `MAX_RESPONSE_BUFFER_BYTES`, `FETCH_WINDOW_BYTES`, `MAX_NETWORK_BUFFER_BYTES`, `MAX_CHUNK_BYTES`, `MAX_DECOMPRESSED_RATIO` | 16,777,216, 8,388,608 *, 262,144, 4,194,304, 65,536, 100 * | the fetcher's `MAX_REQUEST_BODY`, `INITIAL_ROOM`, `MAX_ROOM`, `MAX_BODY_PIECE`; this document |
@@ -1345,13 +2235,21 @@ The security review's list (its analysis, section 6), each attached to the work 
 | 19 | `bitmap_present` | An arbitrary sixel bitmap and previous frame through the converter | T3 |
 | 20 | `script_url_resolve` | The host's URL operation (40) | W2 |
 | 21 | `referrer_policy` | The referrer computation | W1 |
-| 22 | `painter_programs` | Arbitrary painter programs for ReGIS and for NAPLPS | R2, N1 |
+| 22 | (withdrawn in version 3: there are no painter programs; targets 29 and 30 test the documents that replace them) | | |
 | 23 | `ui_options` | Arbitrary bytes to the component options reader | U1 |
 | 24 | `sound_file_load` | An arbitrary sound file through the decoder's loader and its rewrite: nothing reaches the receiver unless the whole file is valid, every handle pushed is in `SCRIPT_SOUND_HANDLES`, every banks tag names only the file's own banks, and the bounds hold (version 2) | B3 of TODO-7650 |
 | 25 | `stream_feed` | An arbitrary stream file, cut into arbitrary pieces and interleaved with plays, pauses, seeks, stops and requests superseded by a seek, through the stream feeder: only handle `SCRIPT_STREAM_HANDLE` is written, the lead and the buffer stay within their bounds (version 2) | B3 of TODO-7650 |
 | 26 | `sound_messages_to_fetcher`, `sound_messages_from_fetcher` | The messages of section 12.5 for sound files and streams, both ways (version 2) | B1 of TODO-7650 |
 | 27 | `stream_ranged_response` | Arbitrary answers to a ranged request (status, `Content-Range`, `Content-Length`, body) in the fetcher: only a `206` starting at the place asked, or a `200` read and discarded within `MAX_STREAM_DISCARD_BYTES`, is passed on (version 2) | B4 of TODO-7650 |
-| 28 | `script_raw_escape` | Arbitrary raw fragments, a selector choosing ReGIS or NAPLPS and, for NAPLPS, the backdrop, a symbol or a definition, through the painter: an accepted fragment leaves the drawing well-framed, as the renderer's own reader reads the whole result back, and a refused one changes nothing (REQ-7711) | TODO-7712 |
+| 28 | `script_raw_escape` | Arbitrary raw fragments, a selector choosing ReGIS (drawing contents, a macrograph body or the base) or NAPLPS (a paint, a macro or a definition), through the host: an accepted fragment leaves the drawing well-framed, as the renderer's own reader reads the whole result back, and a refused one changes nothing (REQ-7711) | TODO-7712 |
+| 29 | `script_regis_contents` | Arbitrary strict-JSON contents, screen commands, macrograph bodies and `regis` template texts with arbitrary interpolated values, mixed with raw fragments, through the host's reader, encoder and `regis::Reader`: an accepted call's output is read back whole by the renderer's own reader with the position and state the host tracked; every bound of `RegisLimits` holds; a refused call changes nothing in the host's tables; nothing written ends the device control string. With target 30 it replaces target 22 and extends target 28 | TODO-7734 (version 3) |
+| 30 | `script_naplps_stream` | Arbitrary NAPLPS documents as strict JSON (instruction lists, macro, character and texture definitions, objects, regions, ANIMATE operations) and raw fragments, interleaved, through operations 300 to 319: nothing panics; every accepted operation's bytes, read back whole by the renderer's own reader from the power-up state, leave the host's tracked state (DOMAIN's lengths, colour mode, drawing point, defined ids) equal to the reader's; every macro body is whole instructions and every call is at its body's DOMAIN lengths (section 7.2); a refused operation changes nothing; host state stays within `MAX_HOST_STATE_BYTES` and `MAX_ALL_MACRO_BYTES`, `MAX_OBJECT_STATE_BYTES` and `MAX_PDI_BYTES` | TODO-7734 (version 3) |
+| 31 | `script_teletext_enhancement` | Arbitrary triplet programs, object definitions, sprite records and settings as JSON documents through the host's reader and encoders: a refused document changes nothing; an accepted one's X/26 and X/28/0, read back by the engine's own decoder, equal the document; the nesting of EN 300 706 clauses 13.3 to 13.5 holds in every object; no Origin Modifier is left without its invocation; the count never passes `LOCAL_TRIPLETS` | TODO-7734 (version 3) |
+| 32 | `script_animation` | Arbitrary ANIMATE operations, `move`s and host-run animations (keyframes, timings, cancels) for each renderer, interleaved with steps, removals and redefinitions: one writer a property, every value a pure function of the tick, a cancelled or replaced animation reported once with `completed` false, nothing sent for a thing removed, and the operations within the record's ranges (AN ANIM-6, ANIM-14) | TODO-7736 (version 3) |
+| 33 | `script_triplet_count` | After any sequence of teletext edits (puts, encoder runs, programs, controls, objects, bitmap presents), the incremental count of local triplets equals the full re-encoding's (G0, section 5.3) | TODO-7705 |
+| 34 | `script_cells_program` | Random cell programs on random planes: no panic; a refused program leaves the plane and the triplet count unchanged; an accepted one leaves the same plane as a reference model running the sub-operations one by one; no row 0 or 24 and no owned cell changed (G1, section 5.9) | TODO-7705 |
+| 35 | `script_mosaic_surface` | Random surface programs: the codes produced equal a reference encoder of EN 300 706 clause 15.6.1, and no cell outside the rectangle and its attribute cells changes (G2, section 5.10) | TODO-7705 |
+| 36 | `script_text_tools` | Random UTF-8, UTF-16 and options through operations 400 to 402: offsets lie on code-unit boundaries and cover the text in order; each line measures at most the width unless it is a single unbreakable character; the runs agree with the engine's encoder on the same text (G3, section 3.10) | TODO-7705 |
 
 ---
 
@@ -1635,6 +2533,8 @@ Recorded in rdm as one decision that waits for the owner's confirmation. Each wa
 
 Version 2's choices are not on this list and are not DEC-7287's: they are DEC-7649's (sound files and stream files, their names, their checks, the handles they take, the stream's rules, departure D28 and the starred bounds of section 10.6's version 2 table), which also waits for the owner's ruling. Its five choices that only the owner can make are questions 9 to 13 of section 18.
 
+Version 3's choices for the picture APIs and the graphics functions are not on this list either. They are DEC-7834's, recorded as decided under DEC-7824 by the session that built TODO-7733: version 3 as the one number for the picture APIs, the graphics functions and the audio API, with no compatibility (DEC-7748); the schemas, the generated declarations, the limits cards and the gate's checks (section 3.11); the text tools' units (section 3.10); ids, refused listeners, `click` and the pointer fields (sections 3.9 and 4); the budget's groups (section 3.7); the strict JSON operations, the shared animation ids, operation 22 and event 50 (section 10); fuzz targets 29 to 36 (section 11.4); and TODO-7733's three open points: NAPLPS macro bodies are whole instructions (section 7.2), `page.put`'s column rules (section 5.1) and the sixel bitmap's quantisation (section 5.11). The design they rest on is the owner's (REQ-7784, REQ-7791, DEC-7732 version 5, DEC-7818, DEC-7800).
+
 ---
 
 ## 18. Questions for the owner, and what is not settled
@@ -1660,6 +2560,11 @@ Questions 9 to 13 are version 2's, the choices DEC-7649 made for the owner's rul
 14. **Sound files and stream files of a page opened from disk** (section 12.7): whether they are read by the broker from the page file's folder as its script is; until question 1 is answered and this one with it, a page from disk has none.
 
 **Not settled by this document:**
+
+- **The raw escape's NAPLPS rules 3 and 5** (section 7.12) still refuse CS and CAN, and SET COLOR and WAIT in a raw macro body, though version 3 offers each typed; whether to relax them, as DEC-7732 proposes for BLINK, waits for the owner's ruling on DEC-7713.
+- **Values the constraint clean-up changes:** the ReGIS host's drawing and contents bounds, `MAX_POINTS`, the cycle period and the channel shares stand as version 2 had them until TODO-7754 is built and TODO-7759 corrects this document.
+- **The ReGIS and NAPLPS screens in the renderers:** the limits cards take 960 by 540 from DEC-7789 and DEC-7715 until the renderers' constants carry them (TODO-7718 for NAPLPS), and the expected outputs of the worked examples are to be proved by TODO-7734's round-trip tests through the renderers' readers.
+- **Sections 8, 13 and 15** still speak of version 2's painters, overlay, backdrop and actors where they describe the components' drawing, the host's internals and the build plan's packages; the components are rewritten onto the new APIs by TODO-7741 and the host by TODO-7734, which correct those sections as they build.
 
 - **Sounds of a JavaScript page with no page file:** settled in version 2. A script loads sound files by name with `nt.sound.load` and streams long sound with `nt.sound.stream` (section 3.5); what the files hold, how they are checked and how a stream seeks are section 12.8. DEC-7649 makes the design, and the owner's ruling on it is questions 9 to 13.
 - **Version 2's measurements not made:** every starred bound of section 10.6's version 2 table, which are starting values for work packages B3 and B6 of TODO-7650 to measure; the accuracy of a stream's `currentTime`, believed to be within about 100 milliseconds either way without a report from the sound helper (B7 would make it exact); whether Python's standard `http.server`, which channel authors use to try a channel, answers `Range` requests, believed not and unchecked (a stream then seeks by reading and discarding, within `MAX_STREAM_DISCARD_BYTES`); where the Hackaday podcast's stream files, about 2.4 GB at 16 kilobits a second, are hosted, since a typical static host's site limit is smaller (GitHub Pages' is believed to be about 1 GB); and whether the engine's receiver keeps a play for the whole service (`SERVICE_SCOPE`) across a page change, on which the channel context's stream rests (B3 confirms it).
