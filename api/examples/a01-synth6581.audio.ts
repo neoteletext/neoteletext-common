@@ -1,5 +1,5 @@
 // synth6581: ASID register writes, a 440 Hz sawtooth on voice 1 gated by Space (S6581-11; no notes, S6581-52).
-const chip = nt.sound.channels[0].start("synth6581");
+const chip = nt.sound.channels[0].start("synth6581", { clock: "pal" }); // the clock the frequencies below assume
 // By ASID register ID: voice 1's frequency 7,492 (0x1D44, 440 Hz on the PAL clock of 985,248 Hz), attack 0 and
 // decay 9, sustain 10 and release 9; the filter mode and volume register (ID 21) at volume 15.
 chip.write({ 0: 0x44, 1: 0x1d, 4: 0x09, 5: 0xa9, 21: 0x0f });

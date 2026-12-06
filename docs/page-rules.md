@@ -1193,8 +1193,9 @@ The server encodes each message for receivers as a record in the audio profile's
 | Operation | From | Fields |
 |---|---|---|
 | `LocalBank` | the decoder | audio channel; the sound (handle, generation); bank index 0 to 9; the bank image, at most 16,384 bytes (`MOST_BANK_BYTES`) |
-| `Local` | the decoder | audio channel; the sound; family code 13 to 18, 20 or 21, or an effect's 22 to 24; variant; the family's option byte; split; gain; fade; duck; the setup block, at most 1,005 bytes. Starts the instrument with the banks given for that channel and sound since the last `Local` |
+| `Local` | the decoder | audio channel; the sound; family code 12 to 18, 20 or 21, or an effect's 22 to 24; variant (for code 12 the chip: 0 synth6581, 1 synth8580); the family's option byte (for code 12 the clock: 0 PAL, 1 NTSC; RULE-60); split; gain; fade; duck; the setup block, at most 1,005 bytes. Starts the instrument with the banks given for that channel and sound since the last `Local` |
 | `LocalMidi` | the decoder | audio channel; status; data 1; data 2 — to the local sound on that channel |
+| `LocalSystemExclusive` | the decoder | audio channel; one system exclusive message from the page's script, the bytes after its `0xF0`, 1 to `MOST_SYSTEM_EXCLUSIVE_BYTES` (256), the last `0xF7` — to the local sound on that channel, checked by the trusted core's bounds and again by the family's interface (`watch::accepts`) in the instrument process (RULE-60) |
 | `Watch` | the trusted core alone | the watch list of RULE-33: a count 0 to 32 and that many slots of audio channel, kind and part |
 | `Cue` | the decoder | a cue mark of RULE-109: audio channel; the sound (handle, generation); the position, an unsigned 64-bit count of samples from the stream's start; the cue number 0 to 127 |
 | `Pause` | the trusted core alone | the view's local sounds are silenced with notes released, or resumed (RULE-111 case 4) |

@@ -149,6 +149,12 @@ interface Synth8StartOptions extends MidiStartOptions {
 }
 
 interface ChipStartOptions extends StartOptions {
+  /**
+   * The chip's clock (S6581-39): "pal", 985,248 Hz, or "ntsc", 1,022,727 Hz. The local start carries it as the
+   * family's option byte, CLOCK_PAL (0) or CLOCK_NTSC (1), as RULE-60 reads bit 1 of the OBJECT's chip byte; the
+   * same registers sound higher on the NTSC clock (S6581-28). Default "pal".
+   */
+  readonly clock?: "pal" | "ntsc";
   /** A full register update (S6581-50), applied before any sound. */
   readonly patch?: Uint8Array;
 }
@@ -227,7 +233,8 @@ interface MidiInstrument extends LocalSoundBase {
   /** The family's patch form (MIDI-54, MIDI-60) sent inline to the part. Checked by the family's own patch check first. */
   patch(bytes: Uint8Array, options?: MidiOptions): void;
   /** A system exclusive message the family's adopted interface defines and its receiver takes (synth7, the synth106
-   *  family and the synth53 family; a TypeError for the others), at most MOST_SYSTEM_EXCLUSIVE_BYTES, F0 to F7. */
+   *  family and the synth53 family; a TypeError for the others), given as the bytes after its 0xF0: 1 to
+   *  MOST_SYSTEM_EXCLUSIVE_BYTES of them, the last 0xF7 and every other 0 to 127, as the engine counts them. */
   systemExclusive(bytes: Uint8Array): void;
   watch(value: PartValue): Watched;
 }
