@@ -179,6 +179,18 @@
       "required": ["x", "y", "buttons", "inside"],
       "additionalProperties": false
     },
+    "NtUiGrid": {
+      "description": "The cell grid components are placed on by their `at`: the page's renderer's own text grid, teletext 40 columns by rows 1 to 23, NAPLPS 80 columns by rows 0 to 26 of cells of 12 by 20 dots (DEC-7716 items 4 and 13), ReGIS 60 columns by rows 0 to 26 of cells of 16 by 20 pixels (DEC-7792 item 9) (script-api.md section 8).",
+      "type": "object",
+      "properties": {
+        "columns": { "description": "The grid's columns, numbered from 0: 40 on teletext, 80 on NAPLPS, 60 on ReGIS (section 8).", "type": "integer", "minimum": 1 },
+        "rows": { "description": "The grid's rows, `lastRow` less `firstRow` plus 1: 23 on teletext, 27 on NAPLPS and ReGIS (section 8).", "type": "integer", "minimum": 1 },
+        "firstRow": { "description": "The first row a component may lie on: 1 on teletext, whose row 0 is the page's header, and 0 on NAPLPS and ReGIS (section 8).", "type": "integer", "minimum": 0 },
+        "lastRow": { "description": "The last row a component may lie on: 23 on teletext, whose row 24 is the prompts' row, and 26 on NAPLPS and ReGIS (section 8).", "type": "integer", "minimum": 0 }
+      },
+      "required": ["columns", "rows", "firstRow", "lastRow"],
+      "additionalProperties": false
+    },
     "NtEasing": {
       "description": "A CSS easing word (CSS Easing Functions Level 1), turned by the host into a table of 256 Q15 values (DEC-7732 version 5 item 2; script-api.md section 3.9).",
       "type": "string",

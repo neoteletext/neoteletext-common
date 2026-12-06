@@ -102,6 +102,21 @@ interface NtText {
   wrap(text: string, width: number, options?: NtTextOptions): Int32Array;
 }
 
+// ---------------------------------------------------------------- signatures: the components (section 8)
+
+/**
+ * The components, `nt.ui` (section 8). Only the grid they are placed on is declared here; the thirteen kinds and
+ * their options are section 8's, to be declared when the component vocabulary has a schema of its own.
+ */
+interface NtUi {
+  /**
+   * The page's renderer's own cell grid, frozen: what a component's `at: { row, column, columns, rows }` is
+   * counted on, so that a page lays out against its grid's size rather than a figure (section 8, "Placement").
+   * An `at` outside it is a RangeError.
+   */
+  readonly grid: NtUiGrid;
+}
+
 // ---------------------------------------------------------------- signatures: nt (section 3.3)
 
 interface Nt {
@@ -117,6 +132,8 @@ interface Nt {
   addEventListener<K extends keyof NtEventMap>(type: K, listener: (event: NtEventMap[K]) => void): void;
   /** The text tools (section 3.10). */
   readonly text: NtText;
+  /** The components (section 8). */
+  readonly ui: NtUi;
   /** The ReGIS API of a ReGIS page; a TypeError on any other (nt-regis.d.ts, section 6). */
   readonly regis: Regis;
   /** The NAPLPS API of a NAPLPS page; a TypeError on any other (nt-naplps.d.ts, section 7). */

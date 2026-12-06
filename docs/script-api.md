@@ -2081,7 +2081,15 @@ n.paint([
 
 One vocabulary, the same names, options and events on every renderer, each implemented on its renderer's own model (DEC-7205). It is the one place a retained, DOM-like tree belongs (DEC-7247 item 1): a component is created once, changed by its options, and reports events; its view state (a highlighted row, a scroll position, a field's text and caret) is the host's. Components are implemented in Rust in the script host, on the same tables and allocators as the script's own things, so the two cannot collide.
 
-**Placement.** Every component takes `at: { row, column, columns, rows }` on the 40 by 23 cell grid, on every renderer: a cell is 12 by 20 NAPLPS dots and 20 by 20 ReGIS pixels (the 800 by 460 pixels below the top 20 rows of pixels are the grid). There is no layout engine in version 1; rows and columns are the author's arithmetic, or a script library's.
+**Placement.** Every component takes `at: { row, column, columns, rows }` on its renderer's own cell grid, which is that renderer's text grid:
+
+| Renderer | Columns | Rows | A cell | Source |
+|---|---|---|---|---|
+| Teletext | 40, 0 to 39 | 23, rows 1 to 23 (row 0 is the page's header and row 24 its prompts) | one character cell | EN 300 706 clause 12.2 |
+| NAPLPS | 80, 0 to 79 | 27, rows 0 to 26 | 12 by 20 dots of the 960 by 540 raster | DEC-7716 items 4 and 13 (`naplps-raster.md` RAS-7 and RAS-8) |
+| ReGIS | 60, 0 to 59 | 27, rows 0 to 26 | 16 by 20 pixels of the 960 by 540 screen; column c is pixels 16c to 16c + 15 across and row r lines 20r to 20r + 19 down | DEC-7792 item 9 (`renderer-parity.md` PAR-42) |
+
+On NAPLPS and ReGIS the grid fills the picture exactly (80 × 12 = 60 × 16 = 960, 27 × 20 = 540), and the picture page's teletext rows 0 and 24 lie above and below it, outside it. **`nt.ui.grid`** is the page's renderer's grid as a frozen object, `{ columns, rows, firstRow, lastRow }` (`NtUiGrid` in `api/generated/nt-common.d.ts`): teletext `{ 40, 23, 1, 23 }`, NAPLPS `{ 80, 27, 0, 26 }`, ReGIS `{ 60, 27, 0, 26 }`. A page lays out against it rather than against a figure, so that one script places its components on any renderer. An `at` that does not lie wholly within the grid is a `RangeError`, both when the component is made and at `set`. There is no layout engine in version 1; rows and columns are the author's arithmetic on `nt.ui.grid`, or a script library's. (Until the 960 by 540 screens, every renderer had teletext's 40 by 23 grid, with NAPLPS cells of 12 by 20 dots on the old 480 by 460 canvas and ReGIS cells of 20 by 20 pixels on the VT340's 800 by 480; the browser built the per-renderer grid on its branch `screen-960-script`, 9367b75b.)
 
 **Common options:** `id` (a string at most `MAX_UI_ID_BYTES`, for the script), `label` (spoken by a screen reader), `disabled`, `ink`, `paper` (named colours or entries of the renderer), `language`. **Common members:** `set(options)` changes any option; `remove()`; `focus()`; the component is an `EventTarget`. At most `MAX_COMPONENTS` components and `MAX_UI_ITEMS` items in one.
 

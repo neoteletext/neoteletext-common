@@ -296,6 +296,28 @@ interface NtPointerState {
 }
 
 /**
+ * The cell grid components are placed on by their `at`: the page's renderer's own text grid, teletext 40 columns by
+ * rows 1 to 23, NAPLPS 80 columns by rows 0 to 26 of cells of 12 by 20 dots (DEC-7716 items 4 and 13), ReGIS 60 columns
+ * by rows 0 to 26 of cells of 16 by 20 pixels (DEC-7792 item 9) (script-api.md section 8).
+ */
+interface NtUiGrid {
+  /** The grid's columns, numbered from 0: 40 on teletext, 80 on NAPLPS, 60 on ReGIS (section 8). */
+  readonly columns: number;
+  /** The grid's rows, `lastRow` less `firstRow` plus 1: 23 on teletext, 27 on NAPLPS and ReGIS (section 8). */
+  readonly rows: number;
+  /**
+   * The first row a component may lie on: 1 on teletext, whose row 0 is the page's header, and 0 on NAPLPS and ReGIS
+   * (section 8).
+   */
+  readonly firstRow: number;
+  /**
+   * The last row a component may lie on: 23 on teletext, whose row 24 is the prompts' row, and 26 on NAPLPS and ReGIS
+   * (section 8).
+   */
+  readonly lastRow: number;
+}
+
+/**
  * A CSS easing word (CSS Easing Functions Level 1), turned by the host into a table of 256 Q15 values (DEC-7732 version
  * 5 item 2; script-api.md section 3.9).
  */
@@ -523,6 +545,21 @@ interface NtText {
   wrap(text: string, width: number, options?: NtTextOptions): Int32Array;
 }
 
+// ---------------------------------------------------------------- signatures: the components (section 8)
+
+/**
+ * The components, `nt.ui` (section 8). Only the grid they are placed on is declared here; the thirteen kinds and
+ * their options are section 8's, to be declared when the component vocabulary has a schema of its own.
+ */
+interface NtUi {
+  /**
+   * The page's renderer's own cell grid, frozen: what a component's `at: { row, column, columns, rows }` is
+   * counted on, so that a page lays out against its grid's size rather than a figure (section 8, "Placement").
+   * An `at` outside it is a RangeError.
+   */
+  readonly grid: NtUiGrid;
+}
+
 // ---------------------------------------------------------------- signatures: nt (section 3.3)
 
 interface Nt {
@@ -538,6 +575,8 @@ interface Nt {
   addEventListener<K extends keyof NtEventMap>(type: K, listener: (event: NtEventMap[K]) => void): void;
   /** The text tools (section 3.10). */
   readonly text: NtText;
+  /** The components (section 8). */
+  readonly ui: NtUi;
   /** The ReGIS API of a ReGIS page; a TypeError on any other (nt-regis.d.ts, section 6). */
   readonly regis: Regis;
   /** The NAPLPS API of a NAPLPS page; a TypeError on any other (nt-naplps.d.ts, section 7). */
