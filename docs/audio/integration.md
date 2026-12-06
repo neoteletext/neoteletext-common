@@ -96,7 +96,7 @@ The terms of `midi-architecture.md` section 2 hold here (synthesizer, family, va
 - **Lead.** How far ahead of the sample being heard the receiver has rendered a synthesizer's stream.
 - **Open page.** The page whose sounds play in a tab: the page zoomed on the wall, or else the page chosen by number or in the list (REQ-795). A tab has at most one.
 - **Armed play.** A CONTROL play naming a page, held by the receiver for that page and started whenever the page is opened (REQ-45).
-- **Event sound.** A sound of an event codec, 12 to 18.
+- **Event sound.** A sound of an event codec, 12 to 18, 20 or 21. An effect's codec, 22 to 24, has an event list too, its setup, but its sound is always a local sound (`effects.md`).
 - **Old browser, old receiver.** A browser, or an engine receiver, built before codes 12 to 19.
 
 Numbers written `0x…` are hexadecimal. "Byte" is eight bits.
@@ -176,13 +176,15 @@ The audio profile's records are unchanged in their frame, their types, their car
 | synth51, stored | 16 | none | the banks | 2 | none | none | the total |
 | synth8, stored | 17 | none | the banks | none | none | the key mode and the split key | the total |
 | synth80, stored | 18 | none | the banks | none | none | none | the total |
-| Any of codecs 13 to 18, live | as stored | none | the banks | as stored | none | as stored | none |
-| A bank for codec 13 to 18 | 19 | none | none | none | the family's codec, 13 to 18 | none | none |
+| synth303, stored | 20 | none | the banks | none | none | none | the total |
+| synth808, stored | 21 | none | the banks | none | none | none | the total |
+| Any of codecs 13 to 18, 20 and 21, live | as stored | none | the banks | as stored | none | as stored | none |
+| A bank for codec 13 to 18, 20 or 21 | 19 | none | none | none | the family's codec, 13 to 18, 20 or 21 | none | none |
 
 The label (tag 1) and the language tag (tag 2) MAY be written on any of them, as for every codec. The server MUST write tags 3 and 5 from the kind alone (MIDI-48), and MUST write tag 4 only with handles of banks it has sent the same connection (INT-11).
-- Reason: The table is MIDI-48's applied to each of the eleven kinds, so that the server's encoder, the receiver's reader and the documentation item agree on one table; a kind sets its variant (DEC-6461 item 3).
+- Reason: The table is MIDI-48's applied to each of the thirteen kinds, so that the server's encoder, the receiver's reader and the documentation item agree on one table; a kind sets its variant (DEC-6461 item 3).
 - Source: MIDI-40, MIDI-41, MIDI-48, MIDI-55, MIDI-57, MIDI-107; DEC-6461 item 3; `record.rs` (tags 1 to 7 as built).
-- Verification: A server test writes one sound of each of the eleven kinds, stored and live, and one bank of each family with banks, and checks every OBJECT byte for byte against this table; a receiver test reads each and checks the variant it plays.
+- Verification: A server test writes one sound of each of the twelve kinds, stored and live, and one bank of each family with banks, and checks every OBJECT byte for byte against this table; a receiver test reads each and checks the variant it plays.
 
 **INT-7. What the server writes in each DATA record.** For an event sound the server MUST write DATA records as MIDI-42 says (the handle, the generation, the first block's number, the 4-byte big-endian byte offset of the first block within the sound, 0 for a live sound, then whole blocks each with its 2-byte length) and pack them as MIDI-47 says; for a bank, DATA records of the existing layout (the handle, the generation, the first block's number, then the bank image's bytes), as MIDI-55 says. A stored event sound's records MUST cover every block from 0 to the blocks field less one exactly once, in ascending order of block number, and a bank's every piece of its image.
 - Reason: The receiver's store admits a stored sound by its total and finds each block by its offset (MIDI-41, MIDI-45); a record that left a gap or covered a block twice with different bytes would leave a sound incomplete or in conflict (MIDI-43, MIDI-44).
@@ -529,7 +531,7 @@ DOC-1857 (data channel 12) and DOC-1951 (the records) MUST NOT change for the sy
 - Source: DEC-2022; TODO-6450; DEVELOPMENT.md section 3.7.
 - Verification: `PROTOCOL.html` generated from the items lists codes 12 to 19, every tag, the event block's grammar and each family's messages; a review checks each item's byte layouts against the engine's encoder and reader and the server's schema; every item has its `documents` links.
 
-**INT-67. The wire vectors.** `wire-vectors.tsv` in neoteletext-common, and the engine's copy of it, MUST gain rows of kind `record`, each a 42-byte packet 4/31 with its record id, for: the OBJECT of a stored sound of each codec 12 to 18 with its tags, and of a bank of codec 19; the DATA record of a stored synth7 sound holding blocks of 0, 3 and 165 bytes, with its offset; the DATA record of a live synth80 sound, offset 0; the first DATA record of a bank; and a CONTROL play of a synth7 sound armed for page 0x106. A record longer than one packet MUST be given as its packets in order, one row each. The engine and the server MUST read and write every row, as they do every row today.
+**INT-67. The wire vectors.** `wire-vectors.tsv` in neoteletext-common, and the engine's copy of it, MUST gain rows of kind `record`, each a 42-byte packet 4/31 with its record id, for: the OBJECT of a stored sound of each codec 12 to 18, 20 and 21 with its tags, and of a bank of codec 19; the DATA record of a stored synth7 sound holding blocks of 0, 3 and 165 bytes, with its offset; the DATA record of a live synth80 sound, offset 0; the first DATA record of a bank; and a CONTROL play of a synth7 sound armed for page 0x106. A record longer than one packet MUST be given as its packets in order, one row each. The engine and the server MUST read and write every row, as they do every row today.
 - Reason: The wire vectors are the protocol's byte-level examples that every implementation runs (DOC-1963; DEC-1759 lesson 3).
 - Source: DOC-1963; `wire-vectors.tsv`.
 - Verification: The engine's and the server's existing tests over every row, passing with the new rows; the engine's commit gate comparing its copy.

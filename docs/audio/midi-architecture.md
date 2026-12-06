@@ -49,7 +49,7 @@ The seven family documents were written beside this one, on 18 November 2026, an
 
 | Document | What this document takes from it |
 |---|---|
-| `synthesizers.md` (this folder) | The eleven names and which instrument each models. |
+| `synthesizers.md` (this folder) | The thirteen names and which instrument each models. |
 | `synth6581-synth8580.md` | These two synthesizers take ASID register data messages (command 0x4E) only, accepting start and stop playback (0x4C and 0x4D) with no effect and passing over every other command (S6581-9); at most 20 register data messages to a block and at most 874 bytes a block, a family bound within MIDI-30 and MIDI-31 (S6581-42, S6581-43); no message longer than 41 bytes in block form, 39 after `0xF0` (S6581-6); no bank and no program change (S6581-51); a patch is a full register update of 37 bytes (S6581-50); the restatement is a full register update, at the interval of MIDI-96 (S6581-46). The document is complete (sections 1 to 9). |
 | `synth7.md` | synth7 takes the DX7's channel messages and system exclusive, with RPN 0 beside function parameter 65 (S7-9); the single-voice bulk dump of 163 bytes is its patch and the 32-voice bulk dump of 4,104 bytes its bank, travelling only as a bank (S7-42); programs 0 to 31 choose from bank index 0 and 32 to 63 from bank index 1, the cartridge (S7-50); the packed 128-byte voice is as the TX7 manual states it (section 10); synth7's volume law is MIDI-82's with a slower slew (S7-15); an edited voice is restated as one single-voice dump (S7-49). |
 | `synth106-synth60.md` | The Juno-106's 18 values are the whole programmable panel; a synth106 patch is the 24-byte patch message, a synth60 patch that message followed by the JU-06A's controllers 15, 28 and 93, 33 bytes (S106-31); the JU-06A chart gives no ranges or bands, so its scalings are NeoTeletext's own (S106-23, S106-24, S106-26); there is no bank select, so only bank index 0 is reachable (S106-10); a moved panel is restated as one patch message (S106-40). |
@@ -102,7 +102,7 @@ Where this document says "MIDI 1.0" it means MIDI 1.0 4.2 as filed. The filed im
 - **Variant.** One synthesizer of a family that has more than one: synth8580 is a variant of the synth6581 family.
 - **Kind.** What a program names when it sends a sound: each of the eleven names is a kind of its own (DEC-6461), with its stored sound, its live sound, its events message and, where the family has banks, its bank.
 - **Adopted interface.** The existing programming interface a family takes under DEC-6453, as its filed document states it: ASID; the DX7's MIDI and system exclusive; the Juno-106's MIDI and system exclusive with the JU-06A's control changes; the Voyager's MIDI; the Prophet-5/10's MIDI implementation 1.4; the JUPITER-08's chart; Deckard's Dream's MIDI specification.
-- **Family document.** The document of this set for one family: `synth6581-synth8580.md`, `synth7.md`, `synth106-synth60.md`, `synthd.md`, `synth53-synth52-synth51.md`, `synth8.md`, `synth80.md`.
+- **Family document.** The document of this set for one family: `synth6581-synth8580.md`, `synth7.md`, `synth106-synth60.md`, `synthd.md`, `synth53-synth52-synth51.md`, `synth8.md`, `synth80.md`, `synth303.md`, `synth808.md`.
 - **Message.** A MIDI 1.0 message: a status byte (top bit set) and its data bytes (top bit clear), or a system exclusive message `F0 … F7`.
 - **Channel.** A MIDI channel, numbered 1 to 16 in prose and 0 to 15 in the low four bits of a channel message's status byte. In this document "channel" always means a MIDI channel; the audio profile's four channels, on which a CONTROL record plays a sound, are called **audio channels**.
 - **Part.** What one MIDI channel addresses inside one sound: a set of voices playing one patch. How many parts a synthesizer has and which channels address them is its family document's (section 10).
@@ -498,11 +498,11 @@ Option B is specified by MIDI-39 to MIDI-49.
 | 1 | 0 to 64 | every codec | The sound's label, UTF-8, as today |
 | 2 | 0 to 16 | every codec | A language tag, as today |
 | 3 | 1 | 12 (the synth6581 family) | Bit 0: 0 synth6581, 1 synth8580; bit 1: 0 the PAL clock, 1 the NTSC clock; bits 2 to 7: 0. Without it: synth6581 on the PAL clock. As today, and as `synth6581-synth8580.md`, S6581-39, requires. |
-| 4 | 1 to 10 | 13 to 18 (every family with banks) | The handles of the sound's banks, in order: bank index 0 first (MIDI-57). Required on those codecs. |
+| 4 | 1 to 10 | 13 to 18, 20 and 21 (every family with banks) | The handles of the sound's banks, in order: bank index 0 first (MIDI-57). Required on those codecs. |
 | 5 | 1 | 14 (the synth106 family) and 16 (the synth53 family) | The variant: for codec 14, 0 synth106 and 1 synth60; for codec 16, 0 synth53, 1 synth52, 2 synth51. Without it: 0. |
-| 6 | 1 | 19 (the bank codec) | The family the bank is for: the code of that family's codec, 13 to 18. Required on that codec. |
+| 6 | 1 | 19 (the bank codec) | The family the bank is for: the code of that family's codec, 13 to 18, 20 or 21. Required on that codec. |
 | 7 | 2 | 17 (synth8) | synth8's key mode (one byte: 0 whole, 1 dual, 2 split) and split key (one byte), as today; the adopted interface has no message for either (`synth8.md`, S8-18). |
-| 8 | 4 | 12 to 18, stored sounds | The total bytes of the blocks (MIDI-41). |
+| 8 | 4 | 12 to 18 and 20 to 24, stored sounds (an effect's one setup block among them) | The total bytes of the blocks (MIDI-41). |
 
 The server MUST write tags 3 and 5 from the sound's kind, never from a field a program sets for the chip or the variant.
 - Reason: Each synthesizer's setting that never changes while it plays travels in the OBJECT, which a receiver that joins late already has; the kind sets the variant (DEC-6461 item 3). synth52 and synth51 are one model today but keep distinct values so that a later model can tell them apart without a new tag.
@@ -913,6 +913,11 @@ A viewer may start hearing a live sound at any block (DEC-611: a play joins at t
 | 17 | synth8 | Event lists |
 | 18 | synth80 | Event lists |
 | 19 | Bank, of any family (tag 6 names it) | Pieces of a bank image (MIDI-55) |
+| 20 | synth303 (`synth303.md`; added on 22 November 2026, DEC-7154) | Event lists |
+| 21 | synth808 (`synth808.md`; added on 5 December 2026, the engine's TODO-7785) | Event lists |
+| 22 | tapeecho, an effect (`tapeecho.md`, `effects.md`; added on 5 December 2026, DEC-7769 item 4), always a local sound | One event list, its setup |
+| 23 | hallreverb, an effect (`hallreverb.md`, `effects.md`; added on 5 December 2026), always a local sound | One event list, its setup |
+| 24 | bandvocoder, an effect (`bandvocoder.md`, `effects.md`; added on 5 December 2026), always a local sound | One event list, its setup |
 
 A receiver built without a family MUST read its code, and a bank for it, as unsupported and ignore the object, as today.
 - Reason: The content of every synthesizer block changes (decision A3) and so does every patch form (decision A4). Under the same codes a receiver of today would read an event list as four-byte slots and play wrong notes; under new codes it ignores what it cannot play, the profile's existing rule for an unknown codec. One bank codec replaces two (5 and 11) because a bank image says its own form.
