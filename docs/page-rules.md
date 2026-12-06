@@ -1875,8 +1875,6 @@ The second form as built (section 17.3) changed no record, message or figure of 
 
 The parameter number is the field's place in its family's table, from 0 (RULE-29). The tables below are the program protocol's parameter types at schema version 13, in schema order; a range written as a list is an enumeration, read as the ordinal of its value from 0.
 
-*Renamed on 6 December 2026, ahead of the tables:* synth303's field 5 and synth808's field 21 are `accent_level`, the ACCENT and ACCENT LEVEL knobs, no longer `accent`, so that the knob's name does not collide with the accent a step or a hit carries (DEC-7904 item 1; `script-api.md` section 3.5.7). The instruments' tables (ttxaudio's `PARAMETERS`) and the server's schema still say `accent`; they are renamed together with the generated declarations (TODO-7908), and until then the printout this appendix is compared with differs at these two rows.
-
 ### A.1 The synth6581 family (synth6581, synth8580): family code 12
 
 The index is the ASID register identifier (synth6581-synth8580.md S6581-11); every value is the register's last written byte, 0 to 255.
