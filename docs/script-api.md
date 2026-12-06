@@ -111,7 +111,7 @@ Version 2 adds two inputs, a sound file and a stream file (section 12.8), and on
 | `wheel` | boolean | Wheel events over things that declare `wheel` (section 4.3). | `false` |
 | `tick` | int 0 to `MAX_TICK_DIVISOR` | 0: no tick events. n: one tick event every n ticks. | 0 |
 | `language` | a language tag at most 16 bytes, from the engine's list (section 5.6) | The language text is encoded for. | the page's |
-| `network` | boolean | The script uses `fetch`, `EventSource` or `WebSocket`. When false these fail at once and no fetcher link is given. | `false` |
+| `network` | boolean | The script uses `fetch`, `EventSource` or `WebSocket`. When false, no fetcher link is given and the network's globals of section 9.1 are absent from the script's realm. | `false` |
 | `sounds` | array of at most `MAX_SOUND_FILES` sound-file names (section 12.2), none twice; version 2 | The only sound files `nt.sound.load` may load (section 3.5). The decoder asks the fetcher for each as the context opens, before any code runs (section 12.5), so that a load usually finds its bytes already fetched. A name that breaks section 12.2, or a name given twice, refuses the script. | `[]` |
 | `stream` | boolean; version 2 | The script may call `nt.sound.stream` (section 3.5). A stream file's name is not declared, because a channel may hold thousands (the Hackaday podcast has 6,223); any name of section 12.2's form in the channel's folder may be streamed. When false, `nt.sound.stream` throws `TypeError`. | `false` |
 
@@ -881,6 +881,8 @@ Components draw in the scene layers and count against the same budgets as the sc
 
 Each of these is a global of every context, with the names, arguments, results, errors and behaviour its standard gives, except for the numbered departures of 9.4. Nothing else of the web platform exists: there is no `window`, `document`, `navigator`, `location`, `XMLHttpRequest`, `localStorage`, `indexedDB`, `Worker`, `importScripts`, `eval` of fetched text as a module, `WebAssembly` or `Intl`.
 
+**The network's globals** are globals only of a context whose manifest says `network: true`; in any other context they are absent, so that `typeof fetch` is `"undefined"` there rather than a function that fails at once. They are `fetch`, `Request`, `Response`, `Headers`, `Blob`, `File`, `FormData`, `ReadableStream`, `ReadableStreamDefaultReader`, `ReadableStreamBYOBReader`, `ReadableStreamBYOBRequest`, `ReadableByteStreamController`, `ReadableStreamDefaultController`, `WritableStream`, `WritableStreamDefaultWriter`, `WritableStreamDefaultController`, `TransformStream`, `TransformStreamDefaultController`, `ByteLengthQueuingStrategy`, `CountQueuingStrategy`, `TextDecoderStream`, `TextEncoderStream`, `EventSource`, `WebSocket`, `MessageEvent` and `CloseEvent`. Every other global of this table is in every context, `URL`, `URLSearchParams`, `TextEncoder` and `TextDecoder` among them. Why (the browser's DEC-7699 item 8, TODO-7704 step 2): the streams, fetch and socket parts of the prelude are about half of what running the prelude costs, about 6 ms on a slow reference machine, and a context without the network has no use for them.
+
 | API | Standard | Built how (DEC-7260) |
 |---|---|---|
 | `fetch`, `Request`, `Response`, `Headers` | FETCH | Our JavaScript in the prelude over host operations 41 to 44; the network half in the partition's web client |
@@ -1494,7 +1496,7 @@ So every DATA record but the last has one framed length, **L = `RECORD_HEADER` +
 
 For the code sessions, the points the earlier sections imply:
 
-1. **Two realms, one runtime.** The shim creates a context for each level, runs the prelude in each, and never passes a value of one to the other. Ending a page context frees its realm and runs the collector.
+1. **Two realms, one runtime.** The shim creates a context for each level, runs the prelude in each, and never passes a value of one to the other. Ending a page context frees its realm and runs the collector. A container's first context is restored from a snapshot of the module's memory taken when the browser is built, after the prelude ran with every part; the host gives it its level and seeds its `Math.random` afresh before any page code runs, and the prelude reads nothing of its page at its top level (the browser's TODO-7704 step 3). The network's globals (section 9.1) are left out of the prelude a context without the network runs, and taken off a restored one.
 2. **Things belong to a context and a scope.** Every table entry records its context and scope; ending either removes its entries and stages their removal in the renderer.
 3. **ReGIS bytes are fed and forgotten.** The decoder feeds a batch's REGIS records to the page's `regis::Terminal` and keeps none of them; there is one stream generation for the life of the page context and no restart. The host keeps each drawing's attributes and the byte count of its contents, and its `Validator` keeps what the renderer keeps.
 4. **NAPLPS generations.** A page context's backdrop is one generation until `repaint`. A new generation is a new `naplps::Terminal` in the decoder, so the host sends the colour map, definitions and cast again.
