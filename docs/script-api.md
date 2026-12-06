@@ -1,4 +1,6 @@
-# The script API `nt`, version 2: specification and build plan
+# The script API `nt`, version 3: specification and build plan
+
+**Version 3, 6 December 2026: every audio device.** Version 3's sound (DEC-7830, a proposal that waits for the owner's confirmation; the work is TODO-7831) gives a page's JavaScript every instrument and effect of the audio profile: the mixer's four channels with their gains, fades and ducking; every synthesizer family and variant as a local sound, played by the MIDI messages of its adopted interface on every MIDI channel or, for synth6581 and synth8580, by ASID register writes; synth303 and synth808, which version 1 left out; the effects tapeecho, hallreverb and bandvocoder, routed by audio channel and set by their fields; patches and banks; and the values a page's rules read, which a script watches. It replaces version 1's `nt.synth` and version 2's `nt.sound.play` and `nt.sound.stop` with no compatibility path (DEC-7748), and keeps version 2's sound files and streams. The sections it changes are 2.3 (new), 3.5 (rewritten), 3.7, 10.2, 10.3, 10.5, 10.6, 11.2, 11.4, 12.8, 14, 15, 17 and 18. Version 3 also carries the graphics functions of DEC-7699 item 10 (TODO-7705) and the picture APIs of DEC-7732, written in their own sections; section 3.5.12 says where the two meet.
 
 **Version 2, 3 December 2026: sound for JavaScript pages.** Version 2 adds what DEC-7649 designed, so that a JavaScript page with no page file can play sampled sound of its own and stream long sound: sound files a script loads by name (`nt.sound.load`, `SoundFile`), streamed sound files it plays, pauses and seeks (`nt.sound.stream`, `SoundStream`), and the loop and after-current flags of `nt.sound.play`. The sections it changes are 2.2 (the security reasoning), 3.1 (the manifest members `sounds` and `stream`), 3.5, 3.7, 4.2, 9.4 (departure D28), 10.2, 10.3, 10.5, 10.6, 11.2, 11.4, 12.2, 12.5, 12.7, the new 12.8 (what sound files and stream files hold, and seeking by arithmetic), 14, 15, 17 and 18. Everything of version 1 stands unchanged, and a script whose manifest names `api: 1` sees exactly version 1 (DEC-7208 item 3). DEC-7649 is a proposal that waits for the owner's ruling on the five choices section 18 lists; until the owner rules, its choices are specified here in the form proposed. The design report it rests on, with the file paths of every finding, is `neoteletext-browser/tmp/script-sound-2026-12/design.md`; the work is TODO-7650.
 
@@ -92,6 +94,17 @@ Version 2 adds two inputs, a sound file and a stream file (section 12.8), and on
 5. **Unchanged.** Isolation by channel identity: one jar and one cache partition for each channel (P3, P4) apply to sound files as to scripts. A subverted script process can still only name files of its own channel's folder and send the typed operations of section 10.2; a subverted decoder, which already reads every sound a channel sends, gains nothing new.
 6. **Fuzz targets** (section 11.4): the decoder's sound-file loader with its rewrite, the stream feeder, the new messages in both directions, and the fetcher's handling of `Range`, `206` and `Content-Range`.
 
+### 2.3 Instruments, patches and effects, in this section's terms (version 3, DEC-7830)
+
+Version 3 adds one kind of input from a script to the sound path: the messages it sends a local sound it started, among them a setup block, patches and system exclusive messages whose bytes the script supplies. Each rule below names the boundary of principle 1 that holds it.
+
+1. **Messages, never samples.** Version 2's rule stands: no runtime path leads from samples a script computed to the sound output, and no record or block a script wrote reaches a receiver. A script sends MIDI 1.0 channel voice messages, one family's own system exclusive messages and ASID register writes, the same messages a channel's program sends through the server and a page's rules send by `LOCAL_MIDI`, to an instrument the browser made, which reads every one with the bounded readers it reads blocks with (MIDI-21, MIDI-63; the engine's instruments are integer-only and allocation-free, REQ-6412 item 7).
+2. **Checked three times.** The script host refuses at the call a message the family does not take (the family's `interface::accepts`) and a patch its own patch check refuses; the decoder checks both again, as the authority on sound, before anything leaves it; the instrument process reads them as it reads any block. A setup block is encoded by the host from typed values and is at most `MOST_BLOCK_BYTES`, and a system exclusive message at most `MOST_SYSTEM_EXCLUSIVE_BYTES`.
+3. **Bounded by the budgets that bound the rules.** Sound commands are held to the trusted core's `SOUND_COMMAND_BUDGET` a tick, local instruments to `MOST_LOCAL_SOUNDS`, effects' memory to `MOST_EFFECT_BYTES`, a local sound's queue to `MAX_QUEUED_MIDI`, and its processor time to RULE-62's overrun stop: the same bounds that hold a hostile rule table (`page-rules.md` section 12.4), so a script can cost the sound path no more than a page's rules can.
+4. **Watching reveals nothing new.** A watched value is one a page's rules read today (RULE-27, RULE-28), metered before the master volume and the mute and only for the page's own view (RULE-32, RULE-33), so a script learns nothing of the viewer's settings or of other tabs.
+5. **Effects hear only their own page's channels.** An effect reads the taps of its own view's lower channels (EFX-2), in the instrument process of its own channel identity (EFX-14, DEC-7773 item 2), so a script's effect cannot hear another tab's sound.
+6. **Fuzz targets** (section 11.4): the host's sound operations with arbitrary arguments and payloads, and the decoder's reading of the batch's version 3 sound section.
+
 ---
 
 ## 3. The shared core
@@ -179,25 +192,410 @@ A manifest whose `api` is 1 and that names `sounds` or `stream` is refused as na
 
 Only claimed keys are visible; an unclaimed key is never down.
 
-### 3.5 Sound and synthesizers
+### 3.5 Sound: the mixer, the instruments, the effects, sound files and streams (version 3)
 
-The same for every renderer (RPT section 8.5). At most `MAX_SOUND_OPERATIONS_PER_CALLBACK` operations a callback and `MAX_SOUND_OPERATIONS_PER_SECOND` a second; stops count as operations (the review's lead: sound stops are rate-limited, not only concurrent sounds). Every held note and playing sound of a context is released when it is paused or ends.
+**Version 3, 6 December 2026** (DEC-7830, built by TODO-7831). This section is the whole of the sound API; it replaces version 1's `nt.synth` and version 2's `nt.sound.play` and `nt.sound.stop`, which are deleted with no compatibility path (DEC-7748), and keeps version 2's sound files and streams with three small changes (3.5.8). It is the same for every renderer. TypeScript declarations of it are `neoteletext-browser/tmp/picture-api-research-2026-12/reference-7784/nt-audio.d.ts`, beside the picture APIs', with one example a device in the same folder (`a01-synth6581.audio.ts` to `a14-sound-files-and-streams.audio.ts`), all checked with that folder's `tsconfig.json`; the examples of 3.5.10 are those files.
+
+**Its shape is the audio profile's** (REQ-7784: an API matched to what it drives, common only where the devices really share something):
+- **The mixer is the profile's four audio channels** (`neoteletext_audio::CHANNELS`), each one voice of the view's mixer, played, stopped and ramped by the profile's `CONTROL` record. Every sound, instrument and effect plays on one of them, so the API is addressed by channel: `nt.sound.channels[n]`.
+- **An instrument is a local sound** (`page-rules.md` RULE-60): the family's instrument made in the browser's sound output stage and given messages as they arrive. Eight synthesizer families, eleven kinds with their variants, are programmed through an adopted interface that is MIDI 1.0 (`docs/audio/midi-architecture.md` MIDI-1; DEC-6453: "every instrument is programmed exactly as its most well-known existing interface does it"), so they share one MIDI surface, `MidiInstrument`. Each family's controllers, channel map, patch form, bank mapping and readable fields are its family document's and are linked from 3.5.3, never restated here.
+- **synth6581 and synth8580 are programmed by ASID register writes and have no notes** (`docs/audio/synth6581-synth8580.md` S6581-52), so their surface is `RegisterChip`, ASID's register data command. Version 1's `nt.synth.start(part, "sid")` and its notes could never sound: the engine makes no local sound of that family (`Local::instrument` answers `None` for code 12) and the family takes no note message.
+- **An effect is a local sound too** (`docs/audio/effects.md` EFX-1), set by control changes (EFX-8) and hearing the channels below its own (EFX-2): `Effect`.
+- **What a page's rules read of sound** (RULE-27, RULE-28) a script watches (3.5.7).
+
+**What version 3 replaces.**
+
+| Version 2 | Version 3 |
+|---|---|
+| `nt.sound.play(sound, { voice, gain, loop, after })` | `nt.sound.channels[voice].play(sound, { gain, loop, after, fade, duck })`, which also gives the object that plays a local sound |
+| `nt.sound.stop(voice)` | `nt.sound.channels[voice].stop({ fade })` |
+| `nt.synth.start(part, family, { variant, gain })` with `"sid"`, `"dx7"`, `"juno"`, `"synthd"`, `"synth53"`, `"synth8"`, `"synth80"` | `nt.sound.channels[n].start(kind, options)` with the program protocol's kind names (3.5.3) |
+| `nt.synth.note`, `noteOn`, `noteOff`, `control`, `program`, `bend` on `part`, always MIDI channel 1 | the same names on the `MidiInstrument` the start gave, on any MIDI channel 1 to 16 |
+| `nt.synth.stop(part)` | the instrument's `stop()`, or the channel's |
+| `nt.sound.stream(voice, …)` | `nt.sound.stream(channel, …)`, otherwise unchanged |
+| events `cue` and `ended` with `voice` | the same events with `channel` |
+
+#### 3.5.1 What every sound call shares
+
+- **Channels and MIDI channels.** An audio channel is 0 to `AUDIO_CHANNELS` − 1. A MIDI channel is 1 to `MIDI_CHANNELS` (16), as MIDI 1.0 and the program protocol (`server.md` SRV-7) number them; the host sends channel n as the low four bits n − 1 of the status byte. Which part of an instrument a MIDI channel addresses is the family's channel map (MIDI-67 to MIDI-70). A data byte is 0 to `MAX_MIDI_DATA` (127).
+- **Errors.** A value outside its range is a `RangeError` naming the bound; a wrong type, an unknown kind or field name, a message the family does not take (its document's list, checked with the engine's `interface::accepts` of the family), a patch that fails the family's own patch check (MIDI-63), and any call on a local sound that is no longer `live` are a `TypeError`. A refused call changes nothing and is not counted.
+- **Rate: one bound, the trusted core's.** Every message a call sends is one sound command. A step's sound commands from both contexts together are at most `SOUND_COMMAND_BUDGET`, the trusted core's own bound on sound commands a tick from one view (RULE-52 item 5), counted at the call before any work; the call that would pass it throws `RangeError SOUND_COMMAND_BUDGET` and sends nothing. A call that sends several messages (a `program` with bank select, a `bendRange`, an effect's `set` of the echo's time, a `patch` of a family whose patch is control changes) counts each. Version 1's three counts, `MAX_SOUND_OPERATIONS_PER_CALLBACK`, `_PER_STEP` and `_PER_SECOND`, are withdrawn (REQ-7743: one bound for one resource; the trusted core drops what passes its budget, so a lower count in the script host guarded nothing more).
+- **Sound needs the viewer** (DEC-7282 item 7, unchanged): until the viewer has pressed a key or the pointer in the tab, every call that would sound does nothing and is logged once; `nt.sound.allowed` says which, and the `allowed` event tells the script. Starts, loads and watches are recorded in that time and take effect when sound is allowed, so that a page can prepare its instruments before the first press.
+- **Pausing and the end.** A hidden or paused context's local sounds are silent and its held notes released, as RULE-60 makes a page's local sounds; a context's end ends every local sound it started, stops every channel it played on, stops its streams and releases its loads.
+
+#### 3.5.2 The mixer: `nt.sound.channels`
+
+`nt.sound.channels` is a frozen array of the four `AudioChannel`s.
+
+| Member | What it does | What it sends |
+|---|---|---|
+| `number` | 0 to `AUDIO_CHANNELS` − 1 | |
+| `play(sound, { gain = MAX_GAIN, fade = MIN_FADE_MS, duck = 0, loop = false, after = false }) => LocalSound or null` | Plays a sound by handle: one the channel announced in the page's file or `index.t42` (1 to `MAX_SOUND_NUMBER`), or one of a `SoundFile` this context loaded (3.5.8). A stored sound gives null. A local sound (a sound file's instrument or effect, started with the banks it names) gives the object that plays it, typed by its kind. A handle in `SCRIPT_SOUND_HANDLES` that this context does not hold, and `SCRIPT_STREAM_HANDLE`, are a `TypeError`. | A `CONTROL` play: gain 0 to `MAX_GAIN`; `fade` the ramp in milliseconds, `MIN_FADE_MS` to `MAX_FADE_MS`; `duck` the step of EN 300 708 Table 19 (the engine's `DUCK_PERCENT`), 0 to 6, by which the other channels are lowered while it plays; `loop` and `after` its flags `FLAG_LOOP` and `FLAG_AFTER_CURRENT` |
+| `start(kind, options) => MidiInstrument, RegisterChip or Effect` | Starts a local sound of `kind` with no bank: an instrument on its family's default patch (MIDI-61) unless `patches` gives one, or an effect. Options per kind in 3.5.4 to 3.5.6, and for every kind `gain`, `fade` and `duck` as for `play`. Whatever its `setup` holds is applied before any sound, as the setup block of RULE-60, at most `MOST_BLOCK_BYTES` encoded. At most `MOST_LOCAL_SOUNDS` instruments of this context play at once (`RangeError MOST_LOCAL_SOUNDS`); effects are not counted (EFX-9); their memory is bounded by `MOST_EFFECT_BYTES`, and a start the instrument process refuses for it leaves the channel silent and its sources dry (EFX-10), and is told by the `refused` event (3.5.9) | The local start, with the family's code, its variant, synth8's key mode and split key, the gain, the ramp, the ducking and the setup block |
+| `gain(gain, { fade = MIN_FADE_MS })` | Ramps the channel's gain to 0 to `MAX_GAIN` | A `CONTROL` gain |
+| `stop({ fade = MIN_FADE_MS })` | Fades the channel out and ends what plays on it; a local sound on it is released and is no longer `live`. On the channel of a playing stream it pauses the stream, which keeps its place (a `pause` event follows) | A `CONTROL` stop |
+| `watch(value) => Watched` | Watches one of RULE-27's values of the channel: `"playing"`, `"level"` (the channel's peak over the last tick, 0 to 255, metered by the sound helper, RULE-32), `"handle"`, `"gain"` or `"local"` (3.5.7) | Nothing; a metered value joins the page's watch list |
+
+The master volume and the mute are the viewer's and are never readable or settable by a page, as RULE-32 keeps them from the rules: a channel's level is measured before them.
+
+#### 3.5.3 The kinds
+
+A kind is named as the program protocol names its sound kinds (`docs/audio/server.md` SRV-3; DEC-6461's names); a variant is its own kind. `nt.sound.kinds` is a frozen record of every kind the host can start, each `{ kind, code, variant, fields, document }`: the family's codec code (the engine's `Codec::code`), the variant (the OBJECT's variant or chip tag), the readable fields of the family's `PARAMETERS` table in its order (RULE-29: each a name, a least and a greatest value, and an enumeration's values), and the family document's name. A demonstration page draws its controls from `fields`.
+
+| Kind | Code, variant | Surface | Programmed through (its controllers, channel map, patch form and banks) |
+|---|---|---|---|
+| `synth6581`, `synth8580` | 12, 0 and 1 | `RegisterChip` | ASID: [`audio/synth6581-synth8580.md`](audio/synth6581-synth8580.md) |
+| `synth7` | 13, 0 | `MidiInstrument`, sixteen parts | the DX7's MIDI and system exclusive: [`audio/synth7.md`](audio/synth7.md) |
+| `synth106`, `synth60` | 14, 0 and 1 | `MidiInstrument`, one part | the Juno-106's MIDI and system exclusive and the JU-06A's controllers: [`audio/synth106-synth60.md`](audio/synth106-synth60.md) |
+| `synthd` | 15, 0 | `MidiInstrument`, one part | the Voyager's controller map with NeoTeletext's own: [`audio/synthd.md`](audio/synthd.md) |
+| `synth53`, `synth52`, `synth51` | 16, 0 to 2 | `MidiInstrument`, one part | the Prophet-5's MIDI implementation, bank select on controller 32: [`audio/synth53-synth52-synth51.md`](audio/synth53-synth52-synth51.md) |
+| `synth8` | 17, 0 | `MidiInstrument`, two parts (MIDI channel 1 the upper patch, 2 the lower) | the JUPITER-08's chart: [`audio/synth8.md`](audio/synth8.md) |
+| `synth80` | 18, 0 | `MidiInstrument`, one part | Deckard's Dream's controllers, bank select on controller 0: [`audio/synth80.md`](audio/synth80.md) |
+| `synth303` | 20, 0 | `MidiInstrument`, one monophonic voice | its eight panel controllers; accent by velocity, slide by overlapping keys or controller 65: [`audio/synth303.md`](audio/synth303.md) |
+| `synth808` | 21, 0 | `MidiInstrument`, eleven struck circuits | the General MIDI drum keys and its 22 knobs' controllers: [`audio/synth808.md`](audio/synth808.md) |
+| `tapeecho` | 22, 0 | `Effect` | [`audio/tapeecho.md`](audio/tapeecho.md), with [`audio/effects.md`](audio/effects.md) |
+| `hallreverb` | 23, 0 | `Effect` | [`audio/hallreverb.md`](audio/hallreverb.md) |
+| `bandvocoder` | 24, 0 | `Vocoder`, an `Effect` whose own carrier plays notes | [`audio/bandvocoder.md`](audio/bandvocoder.md) |
+
+The common behaviour every synthesizer has for controllers 7, 64, 120, 121 and 123 to 127, the bend range and pitch bend is `midi-architecture.md` section 11.1 (MIDI-84 to MIDI-92), and the readable fields of every kind are `page-rules.md` appendix A. A kind the engine gains later is a new API version.
+
+#### 3.5.4 Instruments that speak MIDI: `MidiInstrument`
+
+Every member that sends takes `{ channel = 1 }`, the MIDI channel. Each sends exactly the MIDI 1.0 channel voice message its name says, which the family's instrument takes as its adopted interface defines; the API adds no meaning of its own to any message.
+
+| Member | Sends |
+|---|---|
+| `kind`, `channel` (its `AudioChannel`), `live` | |
+| `noteOn(key, velocity)` | note on `0x9n`; velocity 0 is a note off (MIDI-88). synth303 reads velocity 100 and above as an accent (S303-3); synth808 strikes the drum of the key's General MIDI name (S808-3) |
+| `noteOff(key, { velocity = 64 })` | note off `0x8n` |
+| `note(key, { velocity = 100, ticks = 15 })` | a note on now and its note off `ticks` later, 1 to `MAX_TIMER_TICKS`; at most `MAX_PENDING_NOTES` wait for their note off in a context. Version 1's `MAX_NOTE_TICKS` (600) is withdrawn: what a waiting note costs is its place among `MAX_PENDING_NOTES`, whatever its length |
+| `control(controller, value)` | control change `0xBn`: a controller the family document lists |
+| `program(program, { bank: { msb, lsb } })` | control changes 0 and 32 for whichever of `msb` and `lsb` is given, then program change `0xCn` (MIDI-64: bank select takes effect at the next program change); `bank` on a family without bank select is a `TypeError` |
+| `bend(value)` | pitch bend `0xEn`, 0 to 16,383, 8,192 at rest (MIDI-91) |
+| `bendRange(semitones, cents = 0)` | registered parameter 0 (MIDI-90): controllers 101 0, 100 0, 6 `semitones`, 38 `cents`, then 101 and 100 at 127, the null parameter |
+| `allSoundOff()`, `allNotesOff()`, `resetAllControllers()` | controllers 120, 123 and 121 (MIDI-84 to MIDI-86) |
+| `patch(bytes)` | the family's patch form (MIDI-54) inline to the part (MIDI-60), first checked by the family's own patch check: for synthD, synth8, synth80, synth303 and synth808 the control changes the patch stands for, in the family document's order; for synth7, the synth106 family and the synth53 family the patch's system exclusive message (needs N2, 3.5.11) |
+| `systemExclusive(bytes)` | one system exclusive message of the family's adopted interface that its receiver takes (synth7's voice and parameter messages, the synth106 family's patch and manual messages, the synth53 family's dumps), `F0` to `F7`, at most `MOST_SYSTEM_EXCLUSIVE_BYTES`; a `TypeError` on the other kinds, whose interfaces have none (needs N2) |
+| `watch(value) => Watched` | RULE-28's classes for the part (3.5.7) |
+| `stop({ fade })` | the local sound's end, with all notes released (RULE-60) |
+
+**Start options.** `patches`: patches in the family's patch form, each `{ bytes, channel }`, applied in order in the setup block (MIDI-60, which the engine applies today for every family); `controls`: control changes, each `{ controller, value, channel }`, applied after them. synth8 alone takes `keyMode` (`"whole"`, `"dual"` or `"split"`, the engine's `KEY_MODE_WHOLE`, `KEY_MODE_DUAL` and `KEY_MODE_SPLIT`; default `"whole"`) and `split` (the split key, 0 to 127; default 60), carried by the local start as the OBJECT's tag 7 carries them.
+
+**Banks.** An instrument started with `start` has no bank, so a program change gives the default patch (MIDI-59, MIDI-61). An instrument with banks is a sound file's local sound (3.5.8): `play` starts it with the banks its OBJECT names, and its `program` reaches them through the family's mapping (MIDI-59). A script never sends a bank image: banks reach the receiver only in sound files, through the decoder's checked loader (section 12.8).
+
+#### 3.5.5 synth6581 and synth8580: `RegisterChip`
+
+| Member | Sends |
+|---|---|
+| `write(registers)` | `registers` maps ASID register IDs, 0 to `REGISTER_IDS` − 1 (S6581-11), to bytes 0 to 255; the host sends one register data message (command `0x4E`, S6581-10) holding those IDs, which the chip writes in ID order as ASID does. IDs 25 to 27 are the control registers' second writes (S6581-11), which is how a tune restarts a voice's envelope within one message. At most one message a call |
+| `watch(value)` | `{ value: "register", id }`, the register's last written byte (RULE-28 class 4); `{ value: "envelopeStage" or "envelopeLevel" or "voices", voice }`, voice 1 to 3 (RULE-28 classes 5 to 7) |
+| `stop({ fade })` | the local sound's end |
+
+**Start options:** `patch`, a full register update (S6581-50), applied in the setup block. ASID's other commands are left out, each for the family document's reason: start and stop playback (`0x4C`, `0x4D`) change nothing (S6581-18); the display (`0x4F`) is not taken (S6581-19); further chips (`0x50` to `0x5F`) and the frequency-modulation chip (`0x60`) are refused, one sound being one chip (S6581-20, S6581-21); write order, speed and chip type (`0x30` to `0x32`, S6581-22 to S6581-24) describe a tune to a client, and a script has its own clock and chooses its chip by kind. The chip takes no note, controller or program change (S6581-26, S6581-52), and the API offers none. Everything in this subsection needs N1 (3.5.11).
+
+#### 3.5.6 Effects: `Effect`
+
+| Member | Sends |
+|---|---|
+| `input(from, level)` | controller 20 + `from`: how much of the lower channel `from` it hears, 0 to 127 (EFX-3) |
+| `take(channels)` | controller 24: the lower channels whose direct sound it takes, as an insert (EFX-4); `[]` makes it a send |
+| `set(field, value)` | one setting by its field name in the family's table (`nt.sound.kinds[kind].fields`; effects.md EFX-13), in the field's own scale: one control change, or for tapeecho's `time`, in milliseconds, the pair 27 and 59 (TE-3). `tape_length`, which only the setup block sets, is a `TypeError` after the start |
+| `control(controller, value)` | a control change the family document lists (7, 20 to 25, the family's own from 102, 120, 121, 123 to 127) |
+| `clear()` | controller 120: its memory emptied behind a 5 millisecond fade (EFX-3) |
+| `watch({ value: "field", field })` | a setting as it stands (RULE-28 class 4) |
+| `stop({ fade })` | the effect's end; the channels it took are heard dry again through its own ramp (EFX-4) |
+| `noteOn`, `noteOff`, `note`, `bend` (bandvocoder alone) | its own carrier's notes and bend (BV-2) |
+
+**Start options:** `inputs`, a record from lower channel to level; `take`, as above; `settings`, a record from field name to value. All three are put in the setup block, where a setting stands at once (EFX-3, BV-3) and where alone tapeecho reads `tape_length` (TE-3). A channel in `inputs` or `take` that is not below the effect's own is a `RangeError AUDIO_CHANNELS`, because the mixer would pass it over (EFX-2). **A chain is made by numbering**: an echo on channel 1 that hears channel 0, and a hall on channel 2 that hears channels 0 and 1 (3.5.10, `a13`).
+
+Settings are given in their field's own scale, which is what the page's rules and `watch` read back, and the family document gives the law from that scale to milliseconds, hertz or decibels. The host keeps no table of units and no presets: the engine has neither (DEC-7769 put presets in the authors' tools as lists of control values), and a script keeps its presets as records of field values for `start`'s `settings`.
+
+#### 3.5.7 Watching what the rules read
+
+`watch` on a channel, an instrument, a chip or an effect gives a `Watched`, `{ value, remove() }`. Its `value` is the signed integer the page's rules would read (RULE-27, RULE-28), refreshed by the browser before every step, the same for every callback of that step; 0 until it is first refreshed and whenever it cannot be read (nothing on the channel, another kind's sound), as for the rules.
+
+| Asked | Read as | Where it comes from |
+|---|---|---|
+| channel `"playing"`, `"handle"`, `"gain"`, `"local"` | RULE-27 | the decoder's own state of the channel |
+| channel `"level"` | RULE-27, RULE-32 | metered by the sound helper |
+| instrument `{ value: "program" or "notes" or "bend" }`, `{ value: "note" or "velocity", key }`, `{ value: "controller", controller }`, `{ value: "field", field }`, each with `channel` | RULE-28 classes 0 to 4, 8 and 9, the field by its name in `nt.sound.kinds` | the decoder's tracker of every message it sent the local sound (RULE-30), exact |
+| instrument `{ value: "envelopeStage" or "envelopeLevel" or "voices" }` | RULE-28 classes 5 to 7 (RULE-31) | metered by the sound helper |
+| chip and effect watches | 3.5.5 and 3.5.6 | as above by class |
+
+A context watches at most `MAX_WATCHED` values at once (`RangeError MAX_WATCHED`), the rule table's own bound on watched values (RULE-33), because metered values go to the sound helper in the page's one watch list, which carries the rule table's and the scripts' together and is held to that bound whole. A metered value is up to one device buffer and one tick old (RULE-33); a tracked one is exact as of the messages sent. `remove()` frees its place; a context's end removes all of its.
+
+#### 3.5.8 Sound files and streams
+
+As version 2 made them (DEC-7649), with three changes: `SoundFile.sounds` entries gain `kind` and `local`; `nt.sound.stream`'s first argument is the audio channel, named `channel` as everywhere in version 3; and a sound file may hold synth303 and synth808 sounds (codecs 20 and 21) and the effects' local sounds (22 to 24) as well (section 12.8 item 2). Loads and every stream control count as sound commands (3.5.1); a load is allowed before the viewer's first press, because loading makes no sound.
 
 | Member | Meaning and bounds |
 |---|---|
-| `nt.sound.play(sound, { voice = 0, gain = 100, loop = false, after = false })` | Plays one sound. `sound` is the handle, 1 to `MAX_SOUND_NUMBER`, of a sound the channel announced by the engine's OBJECT and DATA records in the page's own file or in the channel's `index.t42`, or of a sound this context loaded from a sound file (`SoundFile`, below; version 2); `voice` is one of the engine's four audio channels, 0 to `AUDIO_CHANNELS - 1`; `gain` 0 to 100. **Version 2:** `loop` repeats the sound until the voice is stopped, and `after` starts it when the voice's current sound ends rather than at once; they are the audio profile's CONTROL flags `FLAG_LOOP` and `FLAG_AFTER_CURRENT`. A handle in 192 to 254 that is not a sound this context loaded and still holds, and the stream's handle `SCRIPT_STREAM_HANDLE`, are a `TypeError`. The decoder plays the generation its receiver holds for the handle, never a fixed one (version 1's decoder played generation 1 always, so a sound of any other generation could not be played: DEC-7649 item 7). Playing a local sound (a sound file's instrument, announced with the audio profile's local tag) starts that instrument, with the banks it names, on `voice`, after which `nt.synth`'s MIDI calls on that part play it. At most `MAX_LOCAL_SOUNDS` local sounds play at once (the engine's profile). |
-| `nt.sound.stop(voice)` | Stops what the voice plays. On the voice of a playing stream it pauses the stream, which keeps its place (a `pause` event follows). |
-| `nt.sound.load(name) => Promise<SoundFile>` | **Version 2.** Loads a sound file the manifest's `sounds` names, from the channel's own folder, through the fetcher (section 12.5); its records go to the decoder's receiver, rewritten into the scripts' handles (section 12.8). The promise resolves when every sound in the file is complete in the receiver. It rejects with `TypeError` for a name the manifest does not declare or that breaks section 12.2, and for a file that failed to arrive or was refused (the reason goes to the developer log only, never to the script, as for `fetch`, section 9.2); with `RangeError` naming the bound when a bound of section 10.6 would be passed (`MAX_SOUND_FILES`, `SCRIPT_SOUND_HANDLES`, `MAX_LOADED_SOUND_SECONDS`, `MAX_SOUND_LOADS_IN_FLIGHT`, `MAX_SOUND_LOADS_PER_SECOND`); and with `AbortError` when the context ends first. A load is allowed before the viewer's first press, because loading makes no sound. A second load of a name this context holds returns the same `SoundFile`; a load after `release()` loads again. Loads count as sound operations (section 10.5). |
-| `SoundFile` | **Version 2.** A frozen object. `name`, the file's name. `sounds`, a frozen array, in file order, of `{ handle, label, duration }` for every sound the file holds that a script may play (stored sampled sounds, synthesizer event sounds and local instruments; a bank is not listed, because it is never played by itself): `handle` the int to give `nt.sound.play`, `label` the sound's label (every playable sound in a sound file has one, unique in its file), `duration` its length in whole milliseconds, 0 for a local instrument, which plays until stopped. `handle(label) => int or undefined`. `release()` stops every one of its sounds that is playing, frees its handles and its share of `MAX_LOADED_SOUND_SECONDS`, and makes its handles stale; it is also done for every load of a context when the context ends. |
-| `nt.sound.stream(voice, name, { from = 0, gain = 100, paused = false }) => SoundStream` | **Version 2.** Needs the manifest's `stream: true` (otherwise `TypeError`). Opens the stream file `name` (section 12.2's form, `TypeError` otherwise) of the channel's folder and plays it on `voice` from `from` milliseconds, unless `paused`. At most `MAX_STREAMS` streams a container are open at once (`RangeError MAX_STREAMS`); a stream is open from this call until its `stop()` or its context's end. In a page context the stream belongs to the page and ends with it; in the channel context it is bound to no page and lasts across pages until the tab leaves the channel, so that a radio or a player can play on while the viewer reads. Opens and every control of a stream count as sound operations (section 10.5). |
+| `nt.sound.load(name) => Promise<SoundFile>` | **Version 2.** Loads a sound file the manifest's `sounds` names, from the channel's own folder, through the fetcher (section 12.5); its records go to the decoder's receiver, rewritten into the scripts' handles (section 12.8). The promise resolves when every sound in the file is complete in the receiver. It rejects with `TypeError` for a name the manifest does not declare or that breaks section 12.2, and for a file that failed to arrive or was refused (the reason goes to the developer log only, never to the script, as for `fetch`, section 9.2); with `RangeError` naming the bound when a bound of section 10.6 would be passed (`MAX_SOUND_FILES`, `SCRIPT_SOUND_HANDLES`, `MAX_LOADED_SOUND_SECONDS`, `MAX_SOUND_LOADS_IN_FLIGHT`, `MAX_SOUND_LOADS_PER_SECOND`); and with `AbortError` when the context ends first. A load is allowed before the viewer's first press, because loading makes no sound. A second load of a name this context holds returns the same `SoundFile`; a load after `release()` loads again. Loads count as sound commands (3.5.1). |
+| `SoundFile` | **Version 2.** A frozen object. `name`, the file's name. `sounds`, a frozen array, in file order, of `{ handle, label, duration }` for every sound the file holds that a script may play (stored sampled sounds, synthesizer event sounds, local instruments and effects; a bank is not listed, because it is never played by itself): `handle` the int to give an `AudioChannel`'s `play`, `label` the sound's label (every playable sound in a sound file has one, unique in its file), `duration` its length in whole milliseconds, 0 for a local sound, which plays until stopped; **version 3:** `kind`, `"opus"` for a sampled sound and otherwise the synthesizer's or effect's kind (3.5.3), from its OBJECT's codec and variant; and `local`, whether it is a local sound, which `play` starts and answers with its object. `handle(label) => int or undefined`. `release()` stops every one of its sounds that is playing, frees its handles and its share of `MAX_LOADED_SOUND_SECONDS`, and makes its handles stale; it is also done for every load of a context when the context ends. |
+| `nt.sound.stream(channel, name, { from = 0, gain = MAX_GAIN, paused = false }) => SoundStream` | **Version 2.** Needs the manifest's `stream: true` (otherwise `TypeError`). Opens the stream file `name` (section 12.2's form, `TypeError` otherwise) of the channel's folder and plays it on audio channel `channel` from `from` milliseconds, unless `paused`. At most `MAX_STREAMS` streams a container are open at once (`RangeError MAX_STREAMS`); a stream is open from this call until its `stop()` or its context's end. In a page context the stream belongs to the page and ends with it; in the channel context it is bound to no page and lasts across pages until the tab leaves the channel, so that a radio or a player can play on while the viewer reads. Opens and every control of a stream count as sound commands (3.5.1). |
 | `SoundStream` | **Version 2.** An `EventTarget`. Properties: `name`; `label` (from the file's first record; `""` until `loadedmetadata`); `duration` (whole milliseconds, `NaN` until `loadedmetadata`); `currentTime` (whole milliseconds, the position as the decoder last reported it, given to the tick like every time, D12 to D14); `paused`; `ended`; `buffered` (whole milliseconds held ahead of `currentTime`); `gain` (0 to 100, writable: setting it changes the stream's gain). Methods: `play()`, `pause()`, `seek(milliseconds)` (clamped to 0 to `duration`; before `loadedmetadata` it is kept and applied when the duration is known), `stop()` (ends the stream: it stops sounding, its request is closed and it no longer counts toward `MAX_STREAMS`). After `stop()` or an `error`, `play`, `pause` and `seek` throw `InvalidStateError`. After `ended`, `play()` plays again from the start, and `seek` then `play` from elsewhere. Events, each a plain `Event`: `loadedmetadata`, `playing`, `waiting`, `pause`, `seeked`, `timeupdate` (every `STREAM_REPORT_TICKS` ticks while playing), `ended` and `error` (the reason goes to the developer log only). These are HTMLMediaElement's names where the meaning is the same; departure D28 lists every difference. A playback rate (`playbackRate`, 0.5 to 2) comes in a later version. |
 | Rules for streams | **Sound needs the viewer** (DEC-7282 item 7): before the viewer's first press in the tab, a stream that should play stays `waiting` and starts when sound is allowed. **A hidden tab** (DEC-7282 item 8): every stream of its container pauses and keeps its place, and one that was playing plays on from that place when the tab is shown again (DEC-7649 choice (c), section 18). **A context's end:** every stream of the context stops and every load of the context is released. **A network stall:** while the decoder has no blocks for the stream it is `waiting`, and it plays on, from where it stalled, when they come (section 12.8). |
-| `nt.synth.start(part, family, { variant = 0, gain = 100 })` | Starts a synthesizer on `part`, one of the same four audio channels (0 to `AUDIO_CHANNELS - 1`). `family` is one of the engine's instrument families by name, each the engine's codec of that number (`neoteletext-audio/src/codec.rs`): `"sid"` (12, 3 voices), `"dx7"` (13, 16 notes), `"juno"` (14, 6 voices), `"synthd"` (15, one voice), `"synth53"` (16, 5 voices), `"synth8"` (17, 8 voices), `"synth80"` (18, 8 voices). A family the engine gains later is a new API version. |
-| `nt.synth.note(part, note, { velocity = 100, ticks = 15 })` | A note 0 to 127 held for `ticks` (1 to `MAX_NOTE_TICKS`), released by the receiver on the clock. |
-| `nt.synth.noteOn(part, note, velocity)`, `noteOff(part, note)`, `control(part, controller, value)`, `program(part, number)`, `bend(part, value)` | MIDI channel messages 0x90, 0x80, 0xB0, 0xC0, 0xE0, values in MIDI's ranges. |
-| `nt.synth.stop(part)` | All notes off and the instrument released. |
-| events on `nt.sound` | `cue` (`{ voice, cue }`, a cue point in a playing sound) and `ended` (`{ voice }`), when the decoder reports them. |
-| `nt.sound.allowed`, event `allowed` on `nt.sound` | Whether the viewer has yet pressed a key or the pointer in this tab. Until then `nt.sound` and `nt.synth` calls do nothing and are logged once (DEC-7282 item 7, pending the owner). |
+
+#### 3.5.9 Events on `nt.sound`
+
+| Event | Fields | When |
+|---|---|---|
+| `allowed` | none | the viewer's first press in the tab (3.5.1) |
+| `cue` | `{ channel, cue }` | a cue point of a playing sound was heard (RULE-109) |
+| `ended` | `{ channel }` | what played on the channel ended by itself |
+| `refused` | `{ channel, reason }` | `reason` `"start"`: the instrument process refused a local sound's start (`MOST_LOCAL_SOUNDS`, or `MOST_EFFECT_BYTES` for an effect), which is then no longer `live`; `"queue"`: the sound helper dropped messages past `MAX_QUEUED_MIDI`; `"budget"`: the trusted core dropped commands past `SOUND_COMMAND_BUDGET` (event 25) |
+
+#### 3.5.10 One example a device
+
+Each block is the reference folder's file of the name given, unchanged, and every one type-checks with that folder's `tsconfig.json` against `nt-audio.d.ts` and `nt-common.d.ts`. Each file is a module of its own, so names repeat between them. A label looked up may be missing, and a played sound is narrowed by its `kind` before its own calls are used, as TypeScript requires.
+
+`a01-synth6581.audio.ts`:
+
+```ts
+// synth6581: ASID register writes, a 440 Hz sawtooth on voice 1 gated by Space (S6581-11; no notes, S6581-52).
+const chip = nt.sound.channels[0].start("synth6581");
+// By ASID register ID: voice 1's frequency 7,492 (0x1D44, 440 Hz on the PAL clock of 985,248 Hz), attack 0 and
+// decay 9, sustain 10 and release 9; the filter mode and volume register (ID 21) at volume 15.
+chip.write({ 0: 0x44, 1: 0x1d, 4: 0x09, 5: 0xa9, 21: 0x0f });
+const level = chip.watch({ value: "envelopeLevel", voice: 1 });
+nt.addEventListener("keydown", (event) => {
+  if (event.key === " ") chip.write({ 22: 0x21 }); // voice 1's control register (ID 22): sawtooth, gate on
+});
+nt.addEventListener("keyup", (event) => {
+  if (event.key === " ") chip.write({ 22: 0x20 }); // gate off: the release begins
+});
+nt.addEventListener("tick", () => nt.log(level.value));
+```
+
+`a02-synth7.audio.ts`:
+
+```ts
+// synth7: a loaded 32-voice bank, sixteen parts; part 2 (MIDI channel 2) plays a bass under part 1's chord.
+const file = await nt.sound.load("synth7-bank.ttau");
+const handle = file.handle("synth7");
+const played = handle === undefined ? null : nt.sound.channels[0].play(handle);
+if (played?.kind === "synth7") {
+  played.program(10, { channel: 1 }); // the bank's eleventh voice on part 1
+  played.program(3, { channel: 2 });
+  for (const key of [60, 64, 67]) played.note(key, { velocity: 90, ticks: 120, channel: 1 });
+  played.note(36, { velocity: 110, ticks: 120, channel: 2 });
+}
+```
+
+`a03-synth106.audio.ts`:
+
+```ts
+// synth106 and synth60: the default patch, the filter swept by the JU-06A's cutoff controller (synth106-synth60.md).
+const juno = nt.sound.channels[1].start("synth106", { gain: 80 });
+const sixty = nt.sound.channels[2].start("synth60", { gain: 80 });
+const CUTOFF = 74; // the JU-06A's VCF cutoff controller, as synth106-synth60.md lists it
+let cutoff = 0;
+nt.addEventListener("tick", () => {
+  cutoff = (cutoff + 1) % 128;
+  juno.control(CUTOFF, cutoff);
+});
+juno.noteOn(48, 100);
+sixty.note(60, { ticks: 240 });
+```
+
+`a04-synthd.audio.ts`:
+
+```ts
+// synthD: one monophonic voice played legato with glide (controller 65) and the bend wheel at two octaves.
+const voyager = nt.sound.channels[0].start("synthd", { controls: [{ controller: 65, value: 127 }] });
+voyager.bendRange(24);
+const stage = voyager.watch({ value: "envelopeStage" });
+nt.addEventListener("keydown", (event) => {
+  const key = "zxcvbnm".indexOf(event.key);
+  if (key >= 0 && !event.repeat) voyager.noteOn(36 + [0, 2, 4, 5, 7, 9, 11][key]!, 100);
+});
+nt.addEventListener("keyup", (event) => {
+  const key = "zxcvbnm".indexOf(event.key);
+  if (key >= 0) voyager.noteOff(36 + [0, 2, 4, 5, 7, 9, 11][key]!);
+});
+nt.addEventListener("pointermove", (event) => voyager.bend(Math.round((event.x / 960) * 16383)));
+nt.addEventListener("tick", () => nt.log(stage.value));
+```
+
+`a05-synth53.audio.ts`:
+
+```ts
+// synth53, synth52 and synth51: a factory group chosen by bank select (controller 32, MIDI-64), then a program.
+const file = await nt.sound.load("synth53-banks.ttau");
+const handle = file.handle("synth52");
+const prophet = handle === undefined ? null : nt.sound.channels[0].play(handle);
+if (prophet?.kind === "synth52") {
+  prophet.program(7, { bank: { lsb: 6 } }); // group 6, program 7 (Prophet-5 MIDI implementation, page 2)
+  for (const key of [57, 60, 64]) prophet.note(key, { ticks: 90 });
+}
+```
+
+`a06-synth8.audio.ts`:
+
+```ts
+// synth8: a split keyboard, the lower half (MIDI channel 2) a bass patch, the upper (channel 1) a lead.
+const jupiter = nt.sound.channels[0].start("synth8", { keyMode: "split", split: 55 });
+jupiter.note(40, { ticks: 60 }); // below the split: the lower patch
+jupiter.note(72, { ticks: 60 }); // above it: the upper patch
+jupiter.control(3, 30, { channel: 2 }); // VCF CUTOFF (controller 3, synth8.md); on channel 2 it moves the lower patch (MIDI-70)
+const voices = jupiter.watch({ value: "voices" });
+nt.addEventListener("tick", () => nt.log(voices.value));
+```
+
+`a07-synth80.audio.ts`:
+
+```ts
+// synth80: an inline patch (its 85 control values, MIDI-54) applied at the start, a chord, and its first field watched by name.
+const patch = new Uint8Array(85).fill(64);
+const cs = nt.sound.channels[0].start("synth80", { patches: [{ bytes: patch }] });
+for (const key of [48, 55, 60, 64]) cs.note(key, { velocity: 80, ticks: 180 });
+const field = nt.sound.kinds.synth80.fields[0];
+if (field !== undefined) {
+  const watched = cs.watch({ value: "field", field: field.name });
+  nt.addEventListener("tick", () => nt.log(field.name, watched.value));
+}
+```
+
+`a08-synth303.audio.ts`:
+
+```ts
+// synth303: a sixteen-step line, accents by velocity (S303-3), slides by overlapping keys (S303-13), the cutoff knob on 74.
+const bass = nt.sound.channels[0].start("synth303");
+const steps = [36, 36, 48, 36, 39, 36, 46, 36, 36, 36, 48, 36, 41, 39, 36, 34];
+const accent = [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0];
+const TICKS_A_STEP = 8; // a sixteenth at 112.5 beats a minute on the 60-tick clock
+let step = 0;
+let held = -1;
+nt.addEventListener("tick", (event) => {
+  if (event.tick % TICKS_A_STEP !== 0) return;
+  const key = steps[step]!;
+  bass.noteOn(key, accent[step] ? 127 : 80); // struck before the last is released: a slide
+  if (held >= 0 && held !== key) bass.noteOff(held);
+  held = key;
+  step = (step + 1) % steps.length;
+});
+nt.addEventListener("pointermove", (event) => bass.control(74, Math.round((event.y / 540) * 127)));
+```
+
+`a09-synth808.audio.ts`:
+
+```ts
+// synth808: the General MIDI drum keys (S808-3), accent by velocity, BD DECAY on its knob's controller 22.
+const drums = nt.sound.channels[3].start("synth808");
+const BASS = 36, SNARE = 38, CLOSED_HAT = 42;
+const pattern = [[BASS, CLOSED_HAT], [CLOSED_HAT], [SNARE, CLOSED_HAT], [CLOSED_HAT]];
+let step = 0;
+nt.addEventListener("tick", (event) => {
+  if (event.tick % 8 !== 0) return;
+  for (const key of pattern[step % pattern.length]!) drums.noteOn(key, step % 4 === 0 ? 127 : 90);
+  step++;
+});
+nt.addEventListener("keydown", (event) => {
+  if (event.key === "d") drums.control(22, 110);
+});
+```
+
+`a10-tapeecho.audio.ts`:
+
+```ts
+// tapeecho: an echo on channel 1 fed by channel 0's synth7 at full level, a 16.5-second tape, the spring in.
+const keys = nt.sound.channels[0].start("synth7");
+const echo = nt.sound.channels[1].start("tapeecho", {
+  inputs: { 0: 127 },
+  settings: { tape_length: 32, time: 375, feedback: 60, spring_level: 90 },
+});
+keys.note(60, { ticks: 20 });
+nt.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowUp") echo.set("time", 500);
+  if (event.key === "c") echo.clear();
+});
+```
+
+`a11-hallreverb.audio.ts`:
+
+```ts
+// hallreverb: an insert on a loaded sampled sound: channel 0 taken (EFX-4), mix at 64 so dry and wet are both full.
+const file = await nt.sound.load("voice.ttau");
+const handle = file.handle("hello");
+const hall = nt.sound.channels[2].start("hallreverb", { inputs: { 0: 127 }, take: [0], settings: { decay: 90, mix: 64 } });
+if (handle !== undefined) nt.sound.channels[0].play(handle, { loop: true });
+const decay = hall.watch({ value: "field", field: "decay" });
+nt.addEventListener("tick", () => nt.log(decay.value));
+```
+
+`a12-bandvocoder.audio.ts`:
+
+```ts
+// bandvocoder: a stream's speech on channel 0 as modulator, its own carrier played from the keys (BV-2, BV-3).
+const talk = nt.sound.stream(0, "talk.ttau", { gain: 100 });
+const robot = nt.sound.channels[1].start("bandvocoder", { inputs: { 0: 127 }, take: [0], settings: { modulator: 0, bands: 74 } });
+nt.addEventListener("keydown", (event) => {
+  const key = "asdfghjk".indexOf(event.key);
+  if (key >= 0 && !event.repeat) robot.noteOn(48 + [0, 2, 4, 5, 7, 9, 11, 12][key]!, 100);
+});
+nt.addEventListener("keyup", (event) => {
+  const key = "asdfghjk".indexOf(event.key);
+  if (key >= 0) robot.noteOff(48 + [0, 2, 4, 5, 7, 9, 11, 12][key]!);
+});
+talk.addEventListener("ended", () => robot.stop({ fade: 500 }));
+```
+
+`a13-chain-and-mixer.audio.ts`:
+
+```ts
+// A chain and the mixer: synth303 on 0 into the echo on 1 into the hall on 2 (an effect hears the channels below,
+// EFX-2); the bass ducks the rest by Table 19's step 2; channel 3's level is metered for a VU bar.
+const bass = nt.sound.channels[0].start("synth303", { duck: 2 });
+nt.sound.channels[1].start("tapeecho", { inputs: { 0: 100 } });
+nt.sound.channels[2].start("hallreverb", { inputs: { 0: 40, 1: 90 } });
+const level = nt.sound.channels[2].watch("level");
+bass.note(36, { velocity: 127, ticks: 30 });
+nt.sound.addEventListener("allowed", () => nt.sound.channels[2].gain(70, { fade: 2000 }));
+nt.addEventListener("tick", () => nt.log("hall", level.value));
+nt.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") for (const channel of nt.sound.channels) channel.stop({ fade: 300 });
+});
+```
+
+`a14-sound-files-and-streams.audio.ts`:
+
+```ts
+// Sound files and streams, as version 2 made them: a jingle from a loaded file, then a stream from the clock's place.
+const file = await nt.sound.load("jingles.ttau");
+for (const sound of file.sounds) nt.log(sound.label, sound.kind, sound.duration);
+const jingle = file.handle("start");
+if (jingle !== undefined) nt.sound.channels[0].play(jingle, { gain: 80 });
+const radio = nt.sound.stream(1, "radio.ttau", { paused: true });
+radio.addEventListener("loadedmetadata", () => {
+  radio.seek(Date.now() % radio.duration);
+  radio.play();
+});
+```
+
+#### 3.5.11 What version 3's sound needs that does not exist yet
+
+Each is a work package of TODO-7831; the calls that need one say so above.
+
+| # | Lacks | Where | Needed for |
+|---|---|---|---|
+| N1 | **A local sound of the synth6581 family.** `Local::instrument` makes none for code 12 (`neoteletext-audio-instruments/src/local.rs`), and RULE-60 admits only families that play notes. The engine needs a local synth6581 and synth8580 that takes ASID register data messages, RULE-60 revised to admit code 12, and the local start's family range widened in the browser's instrument link | engine and common (`page-rules.md`) | 3.5.5 whole |
+| N2 | **System exclusive to a local sound.** `LOCAL_MIDI` (record 28, RULE-21) and the browser's `Audio::LocalMidi` and instrument link carry one three-byte channel voice message; the instruments already take `Message::SystemExclusive` (`midi::Message`), as a setup block's events show. Needed: a carriage of one system exclusive message, at most `MOST_SYSTEM_EXCLUSIVE_BYTES`, checked by the family's `interface::accepts` before it is sent and by the receiver's reader as every block's is | engine, common (RULE-21), browser | `systemExclusive`, `patch` after the start on synth7 and the synth106 and synth53 families, `RegisterChip.write` |
+| N3 | **The local start from a script carries no setup, key mode or split.** The decoder starts a script's instrument with handle 0, option 0, split 0, ducking off and an empty setup (`decoder/src/engine/script.rs`, `script_sound`); the engine's `LocalStart` already carries all of them | browser | start options, `fade`, `duck` |
+| N4 | **An effect's field-to-controller table is private.** `effects::interface` knows each field's controller (`Setting.source`) but publishes only the fields; `Effect.set` needs it public, once, beside `PARAMETERS` | engine | `Effect.set` |
+| N5 | **Tracked values of a script's local sounds.** The decoder keeps RULE-30's trackers for the sounds a rule table plays; it must keep them for every local sound a script starts and send the watched values with each STEP | browser | 3.5.7 |
+| N6 | **The kind of a loaded sound.** SOUND_LOADED (event 23) carries handle, duration and label; it must carry each sound's codec, variant and whether it is local | browser | `SoundFile.sounds[i].kind`, `play`'s result |
+| N7 | **The effects and the two newest families in the browser's build.** The engine's branch `effects` is not merged into livedevelopment, and the browser builds neither synth808 nor the effects (TODO-7785, TODO-7796; synth303's build, TODO-7155) | engine, browser | `synth808`, every `Effect` |
+
+**Not in version 3, for want of the engine's support:** a time stamp on a local message. A local sound acts on each message as it arrives, in the sound helper's pulled blocks of 128 samples (RULE-62), so a script's notes fall on the 60-tick clock with the pipes' jitter, which is fine for the patterns of pages 119 and 120 (a sixteenth at 112.5 beats a minute is exactly 8 ticks) and not sample-exact. Scheduling ahead would need a time field in the local message, and is a later version's.
+
+#### 3.5.12 Where the sound sections meet the picture sections
+
+Version 3 also carries DEC-7699 item 10's graphics functions (TODO-7705) and the picture APIs of DEC-7732 (REQ-7784), written in their own sections by their own work. They meet the sound in these places, and nowhere else:
+1. **One version number,** 3, in `api` and `nt.version`, and one rule for what the host does with a manifest naming 1 or 2: with DEC-7748 there is no old-version path, and every caller moves to 3 in the same work.
+2. **The worked examples of sections 5.8, 6.4 and 7.6** use version 1's sound: `nt.synth.start(0, "sid")` with notes (section 5.8), which never sounded; `nt.sound.play(1)` (6.4); `nt.synth.start(0, "juno")` (6.4) and `nt.synth.start(0, "synth8")` (7.6), with `nt.synth.note`. They are converted with the picture sections: `const sound = nt.sound.channels[0].start("synth7")` and `sound.note(36, { ticks: 30 })` for 5.8; `nt.sound.channels[0].play(1)`; `nt.sound.channels[0].start("synth106")`; `nt.sound.channels[0].start("synth8")`.
+3. **The host boundary:** sound takes operations 22 to 24 and event 25, beside the shared core's and below the renderers' ranges (10.2, 10.3); the fuzz targets 29 and 30 (11.4) follow version 2's.
+4. **The budget report** (3.7) and the bounds table (10.6) are shared tables in which the sound rows alone are this section's.
+5. **The reference folder:** `nt-audio.d.ts` adds `sound` to `nt-common.d.ts`'s `interface Nt` by declaration merging and changes no picture file.
 
 ### 3.6 State shared by the two levels
 
@@ -218,7 +616,7 @@ Values cross as JSON text through the host, so no object is shared between realm
 
 | Group | Entries |
 |---|---|
-| Always | `scriptBytes`, `heapBytes`, `timers`, `listeners`, `requests`, `sockets`, `soundOperations`, `callbackPercent` (the share of `CALLBACK_TIME_LIMIT` the last callback used, a whole percentage so that it is no fine clock), `callbackPercentMax`, `stepPercentMax`, `secondPercent`, `batchBytes`, `hostBytes`, `failures`; version 2 adds `soundFiles`, `scriptSoundHandles`, `loadedSoundSeconds` and `streams` |
+| Always | `scriptBytes`, `heapBytes`, `timers`, `listeners`, `requests`, `sockets`, `soundCommands` (version 3, against `SOUND_COMMAND_BUDGET` for the step), `watchedValues`, `localSounds`, `callbackPercent` (the share of `CALLBACK_TIME_LIMIT` the last callback used, a whole percentage so that it is no fine clock), `callbackPercentMax`, `stepPercentMax`, `secondPercent`, `batchBytes`, `hostBytes`, `failures`; version 2 adds `soundFiles`, `scriptSoundHandles`, `loadedSoundSeconds` and `streams` |
 | Teletext | `triplets`, `sprites`, `spriteFrames`, `colours`, `bitmapCellsLossy` (cells of the last `present` that lost a colour) |
 | ReGIS | `drawings`, `contentBytes`, `stagedBytes`, `animated`, `cycling`, `watched`, `macrographBytes`, `colours`, `rebuildWork` (from the host's `Validator`) |
 | NAPLPS | `symbols`, `symbolBytes`, `drcs`, `textures`, `actors`, `blinks`, `appendedBytesThisSecond`, `waitTicks`, `colours` |
@@ -991,15 +1389,18 @@ The numbers of 10.2 to 10.4 are defined once, in Rust (`native/script/src/ops.rs
 | 19 | CLOCK | | | text: milliseconds since the epoch, to the tick | |
 | 20 | ZONE | | | minutes east of UTC | |
 | 21 | LISTEN | h, event kind, on | | | tells the host a thing has a listener: watches `painted`, asks for `pointermove` |
-| 30 | SOUND_PLAY | sound, voice, gain; version 2 adds a fourth, flags: loop 1, after-current 2, other bits 0 | | | `MAX_SOUND_OPERATIONS_*`; a handle of 192 to 255 only as section 3.5 allows |
-| 31 | SOUND_STOP | voice | | | |
-| 32 | SYNTH_START | part, family, variant, gain | | | |
-| 33 | SYNTH_MIDI | part, status, data1, data2 | | | status 0x80, 0x90, 0xB0, 0xC0, 0xE0 only |
-| 34 | SYNTH_NOTE | part, note, velocity, ticks | | | `MAX_NOTE_TICKS` |
-| 35 | SYNTH_STOP | part | | | |
+| 22 | SOUND_GAIN (version 3) | channel, gain, fade (milliseconds) | | | `AUDIO_CHANNELS`, `MAX_GAIN`, `MIN_FADE_MS` to `MAX_FADE_MS`; one sound command |
+| 23 | SYNTH_SYSEX (version 3) | local id | one system exclusive message, `F0` to `F7` | | at most `MOST_SYSTEM_EXCLUSIVE_BYTES`; a message the family's `interface::accepts` takes (for a chip, one ASID register data message, which `RegisterChip.write` encodes); one sound command; needs N2 of section 3.5.11 |
+| 24 | SOUND_WATCH (version 3) | | the context's whole watch list: for each, a target (0 a channel, 1 a local id), its number, and RULE-44's space, `a`, `b`, `c` and `d` for the value | | at most `MAX_WATCHED`; replaces the context's list; the values come in each STEP (section 11.2) |
+| 30 | SOUND_PLAY | channel, sound, gain, flags (loop 1, after-current 2, other bits 0), fade (milliseconds), duck (0 to 6) | | local id of the local sound started, or 0 | `SOUND_COMMAND_BUDGET`; a handle of 192 to 255 only as section 3.5.2 allows; version 3 adds fade and duck and the result |
+| 31 | SOUND_STOP | channel, fade | | | version 3 adds fade |
+| 32 | SYNTH_START | channel, code, variant, gain, fade, duck, option (synth8's key mode), split | the setup block, an event list of MIDI-23 at tick 0, which the host encodes from the start's options | local id | the codes and variants of section 3.5.3; at most `MOST_BLOCK_BYTES`; `MOST_LOCAL_SOUNDS` instruments a context; version 3 adds every field after gain and the payload |
+| 33 | SYNTH_MIDI | local id, status, data1, data2 | | | status `0x8n`, `0x9n`, `0xBn`, `0xCn` or `0xEn` with any MIDI channel n (version 3; version 1 took n = 0 alone); a message the family takes |
+| 34 | SYNTH_NOTE | local id, status's MIDI channel, key, velocity, ticks | | | ticks 1 to `MAX_TIMER_TICKS`; `MAX_PENDING_NOTES` (version 3 withdraws `MAX_NOTE_TICKS`) |
+| 35 | SYNTH_STOP | local id, fade | | | |
 | 36 | SOUND_LOAD (version 2) | | the sound file's name, ASCII | load id | the name declared in the manifest and of section 12.2's form; `MAX_SOUND_FILES`, `MAX_SOUND_LOADS_IN_FLIGHT`, `MAX_SOUND_LOADS_PER_SECOND`, `MAX_SOUND_OPERATIONS_*`. The result arrives as event 23 |
 | 37 | SOUND_RELEASE (version 2) | load id | | | a load id of this context; releasing one still loading cancels it, and its promise rejects with `AbortError` |
-| 38 | STREAM_OPEN (version 2) | voice, from (milliseconds, 0 or more), gain, flags (paused 1, other bits 0) | the stream file's name, ASCII | stream id | manifest `stream: true`; section 12.2's form; `MAX_STREAMS`, `MAX_STREAM_REQUESTS_PER_SECOND`, `MAX_SOUND_OPERATIONS_*`. States arrive as event 24 |
+| 38 | STREAM_OPEN (version 2) | channel, from (milliseconds, 0 or more), gain, flags (paused 1, other bits 0) | the stream file's name, ASCII | stream id | manifest `stream: true`; section 12.2's form; `MAX_STREAMS`, `MAX_STREAM_REQUESTS_PER_SECOND`, `MAX_SOUND_OPERATIONS_*`. States arrive as event 24 |
 | 39 | STREAM_CONTROL (version 2) | stream id, operation (1 play, 2 pause, 3 seek, 4 stop, 5 gain), value (milliseconds for seek, 0 to 100 for gain, otherwise 0) | | | a stream id of this context that is not stopped; `MAX_SOUND_OPERATIONS_*`, and a play after a pause and a seek also `MAX_STREAM_REQUESTS_PER_SECOND` |
 | 40 | URL_PARSE | | input, NUL, base | text: the serialised URL and its component offsets, or undefined | `MAX_URL_BYTES` |
 | 41 | FETCH | flags (kind: fetch or event stream; mode, credentials, cache, redirect, referrer policy, keepalive, body follows), head length | UTF-8: method, NUL, URL, NUL, referrer, NUL, integrity, NUL, header lines; then the first body bytes | request id | D8's bounds |
@@ -1098,13 +1499,14 @@ The shim's entry `nt_event(context, kind, a, b, c, d, payload)` returns an int w
 | 15 | SHARED | | key |
 | 16 | PAINTED | h | |
 | 17 | CYCLE_END | h | |
-| 18 | SOUND_CUE | voice, cue | |
-| 19 | SOUND_ENDED | voice | |
+| 18 | SOUND_CUE | channel, cue | |
+| 19 | SOUND_ENDED | channel | |
 | 20 | FAULT | code | bound name |
 | 21 | UI | h, what | value as JSON |
 | 22 | SOUND_ALLOWED | | none: the `allowed` event of section 3.5, numbered so in `ops.rs` |
-| 23 | SOUND_LOADED (version 2) | load id; result (0 loaded, 1 failed, 2 refused, 3 a bound passed, 4 cancelled); the number of playable sounds | for a load: for each playable sound, in file order, its handle (u8), its duration in milliseconds (u32), its label's length (u8) and its label; for result 3: the bound's name; otherwise none |
+| 23 | SOUND_LOADED (version 2) | load id; result (0 loaded, 1 failed, 2 refused, 3 a bound passed, 4 cancelled); the number of playable sounds | for a load: for each playable sound, in file order, its handle (u8), its duration in milliseconds (u32), **version 3:** its codec (u8), its variant (u8) and whether it is local (u8), then its label's length (u8) and its label; for result 3: the bound's name; otherwise none |
 | 24 | STREAM_STATE (version 2) | stream id + 256 × state (1 metadata known, 2 playing, 3 waiting, 4 paused, 5 seeked, 6 progress, 7 ended, 8 failed, 9 stopped); position in milliseconds; duration in milliseconds (−1 while unknown); milliseconds buffered ahead | the stream's label, with state 1 only |
+| 25 | SOUND_REFUSED (version 3) | channel, local id, what (1 the instrument process refused the start for `MOST_EFFECT_BYTES` or `MOST_LOCAL_SOUNDS`, 2 the sound helper dropped messages past `MAX_QUEUED_MIDI`, 3 the trusted core dropped commands past `SOUND_COMMAND_BUDGET`) | | none; it becomes the local sound's `live` false for 1, and a log line for each |
 | 30 | FETCH_HEAD | id, status, flags | final URL, NUL, status text, NUL, header lines |
 | 31 | FETCH_CHUNK | id | bytes |
 | 32 | FETCH_END | id | |
@@ -1131,7 +1533,7 @@ Held by the host, which throws or defers at the call so the author is told, and 
 | `MAX_REQUESTS_PER_STEP`, `MAX_REQUESTS_PER_SECOND` | Requests started (`fetch`, `EventSource` connections and reconnections), aborted or not | queued, then `TypeError` (D8) |
 | `MAX_EVENT_STREAM_OPENS_PER_STEP`, `MAX_EVENT_STREAMS` | `EventSource` opens | `error` and close (D22) |
 | `MAX_SOCKET_OPENS_PER_STEP`, `MAX_SOCKET_OPENS_PER_MINUTE` | `WebSocket` opens | `error` and close (D22) |
-| `MAX_SOUND_OPERATIONS_PER_CALLBACK`, `MAX_SOUND_OPERATIONS_PER_STEP`, `MAX_SOUND_OPERATIONS_PER_SECOND` | Plays, stops, notes, MIDI; version 2 adds loads, releases, stream opens and every stream control (play, pause, seek, stop, gain) | `RangeError`; for a load, the promise rejects with it |
+| `SOUND_COMMAND_BUDGET` (version 3, replacing version 1's `MAX_SOUND_OPERATIONS_PER_CALLBACK`, `_PER_STEP` and `_PER_SECOND`) | Every message a sound call sends, in one step of both contexts together: plays, stops, gains, starts, MIDI messages, system exclusive messages, a note's note on and its note off when it falls due, loads, releases, stream opens and every stream control (section 3.5.1) | `RangeError`; for a load, the promise rejects with it |
 | `MAX_SOUND_LOADS_IN_FLIGHT`, `MAX_SOUND_LOADS_PER_SECOND` (version 2) | Sound-file loads, counted when the call is made, whether or not the file then arrives, is refused or is released before it arrives; the decoder's requests for the manifest's files as a context opens are held to the in-flight bound too, the rest waiting | the promise rejects with `RangeError` |
 | `MAX_STREAMS`, `MAX_STREAM_REQUESTS_PER_SECOND` (version 2) | Streams open in a container; for the request rate, every open, every play after a pause and every seek, counted at the call whether or not the decoder then needs a new request (it does not when its buffer already holds the place) | `RangeError` at `nt.sound.stream`, `play()` or `seek()`, and the stream keeps its state |
 | `MAX_BATCH_BYTES` a step; `MAX_SCRIPT_OUTPUT_BYTES_PER_SECOND` for a channel's tab, held by the decoder | Renderer output of every kind | `RangeError` at the call; the decoder stops the script past the second bound |
@@ -1163,8 +1565,14 @@ Values marked * are starting values to be confirmed by measurement in the build 
 | `MAX_LOG_LINES`, `MAX_LOG_CHARS` | 64, 400 | SPIKE |
 | `MAX_TITLE_BYTES`, `MAX_LABEL_BYTES` | 64, 64 | the renderers' limits |
 | `MAX_NAVIGATIONS_PER_SECOND` | 2 * | this document |
-| `AUDIO_CHANNELS`, `MAX_LOCAL_SOUNDS`, `MAX_SOUND_NUMBER` | 4, 2, 255 | `neoteletext-audio` |
-| `MAX_SOUND_OPERATIONS_PER_CALLBACK`, `_PER_STEP`, `_PER_SECOND`, `MAX_NOTE_TICKS` | 64, 64, 256 *, 600 | SPIKE; this document |
+| `AUDIO_CHANNELS`, `MOST_LOCAL_SOUNDS`, `MAX_SOUND_NUMBER`, `MAX_GAIN`, `MIN_FADE_MS`, `MAX_FADE_MS`, `DUCK_PERCENT` | 4 (`CHANNELS`), 2, 255, 100, 5, 10,000, seven steps 0 to 6 (EN 300 708 Table 19) | `neoteletext-audio` (`profile.rs`, `codec.rs`) |
+| `SOUND_COMMAND_BUDGET` (version 3) | 512 | the browser's `protocol::rules`, the trusted core's bound on sound commands a tick from one view (RULE-52 item 5); the batch's section SOUND is held to it, asserted where the batch is defined. Version 1's `MAX_SOUND_OPERATIONS_PER_CALLBACK`, `_PER_STEP` (64) and `_PER_SECOND` (256 *), and `MAX_NOTE_TICKS` (600), are withdrawn (REQ-7743: one bound for one resource; a note's length costs nothing but its place among `MAX_PENDING_NOTES`) |
+| `MAX_PENDING_NOTES` | 256 | the script host (`host.rs`): notes of `note` waiting for their note off, each a few bytes of the host's memory; to be moved to `limits.rs` with its derivation |
+| `MIDI_CHANNELS`, `MAX_MIDI_DATA`, `MOST_SYSTEM_EXCLUSIVE_BYTES`, `MOST_BLOCK_BYTES` (version 3) | 16, 127, 256, 1,005 | `neoteletext-audio-instruments` (`midi::CHANNELS`, `midi::DATA_MAX`, `midi::MOST_SYSTEM_EXCLUSIVE_BYTES`, `midi::MOST_BLOCK_BYTES`): MIDI 1.0's channels and data bytes; the longest system exclusive event and the longest event block, which a local start's setup is (RULE-60) |
+| `REGISTER_IDS` (version 3) | 28 | `neoteletext-audio-instruments` (`synth6581::interface::REGISTER_IDS`): ASID's register IDs (S6581-11) |
+| `MOST_EFFECT_BYTES` (version 3) | 33,554,432 | `neoteletext-audio-instruments` (`effects::MOST_EFFECT_BYTES`), effects.md EFX-10 |
+| `MAX_WATCHED` (version 3) | 32 | `neoteletext-rules` (`limits::MAX_WATCHED`, RULE-33): values a context watches, and the page's one watch list to the sound helper whole |
+| `MAX_QUEUED_MIDI` | 256 | the browser's `protocol::instruments` (RULE-62, REQ-6535 item 2): messages waiting for one local sound's next block; past it the sound helper drops and counts them, and the script is told by event 25 |
 | `MAX_SCRIPT_HOSTS`, `MAX_SCRIPT_MEMORY_BYTES` (browser-wide) | 64 (`MAX_TABS`), 536,870,912 * | DEC-7282 item 8; this document |
 | `MAX_BATCH_BYTES`, `MAX_SCRIPT_OUTPUT_BYTES_PER_SECOND`, `MAX_HOST_STATE_BYTES`, `SCRIPT_PROCESS_MEMORY_BYTES` | 262,144 (the engine's `MAX_FRAME_BYTES`), 1,048,576 *, 8,388,608 *, 134,217,728 * | TODO-7267; this document |
 | Host state by table: teletext (plane, overlay, sprites, controls, bitmap buffers) fixed; `REGIS_MAX_TOTAL_CONTENTS_BYTES` and the drawings table; NAPLPS macros `MAX_ALL_MACRO_BYTES` and the cast; components `MAX_UI_STATE_BYTES`; network buffers `MAX_NETWORK_BUFFER_BYTES` | fixed; 1,048,576 * and 2,048 records; 65,536 and 64 records; 262,144 *; 4,194,304 (the fetcher's `MAX_ROOM`) | this document |
@@ -1244,7 +1652,7 @@ Framing is the browser's own (`native/protocol/src/framing.rs`): a kind byte, a 
 | HELLO | `link_version: u16` |
 | CONTEXT_OPEN | `context: u8` (1 channel, 2 page); `api: u16`; `renderer: u8`; `level: u8`; `page: u16`; `subcode: u16`; `flags: u8` (pointer press, pointer move, wheel, text, network, from disk); `tick_divisor: u8`; `language` ≤ 16; `channel_url`, `page_url`, `script_url` each ≤ `MAX_URL_BYTES`; `channel_title` ≤ 64; `seed: [u8; 32]`; `epoch_seconds: u64`; `zone_minutes: i16`; `keys`: ≤ `MAX_KEY_ASKS` names; `sounds`: ≤ 255 handles; `source_bytes: u32` ≤ `MAX_SCRIPT_BYTES` |
 | SOURCE | `context`; `offset: u32`; `bytes` ≤ 131,072. The context starts when `offset + length = source_bytes` |
-| STEP | `sequence: u32`; `tick: u64`; `missed: u16`; `flags: u8` (a tick, pausing, resumed, closing); `events`: ≤ `MAX_EVENTS_PER_TICK + MAX_KEYS_DOWN`, each a kind of 10.3 numbered 1 to 21 with its four ints and a payload ≤ 4,096; `painted`: ≤ 32 handles; `cycle_ended`: ≤ 16 handles; `bounds`: ≤ `MAX_TRACKED_DRAWINGS` of (handle, x, y, width, height); `sound`: ≤ `MAX_SOUND_REPORTS` reports (version 1: ≤ 8), each a cue or an end of a voice and, in version 2, a load's result (`Loaded`: load id, result, and for a load its sounds as event 23 carries them, at most `MAX_SOUNDS_PER_FILE`; for a bound, the bound's name ≤ 64 bytes) or a stream's state (`StreamState`: stream id, state, position, duration, buffered, and the label ≤ `MAX_LABEL_BYTES` with the first report only); `faults`: ≤ 8 |
+| STEP | `sequence: u32`; `tick: u64`; `missed: u16`; `flags: u8` (a tick, pausing, resumed, closing); `events`: ≤ `MAX_EVENTS_PER_TICK + MAX_KEYS_DOWN`, each a kind of 10.3 numbered 1 to 21 with its four ints and a payload ≤ 4,096; `painted`: ≤ 32 handles; `cycle_ended`: ≤ 16 handles; `bounds`: ≤ `MAX_TRACKED_DRAWINGS` of (handle, x, y, width, height); `sound`: ≤ `MAX_SOUND_REPORTS` reports (version 1: ≤ 8), each a cue or an end of a channel, in version 3 a refusal of event 25, and, in version 2, a load's result (`Loaded`: load id, result, and for a load its sounds as event 23 carries them, at most `MAX_SOUNDS_PER_FILE`; for a bound, the bound's name ≤ 64 bytes) or a stream's state (`StreamState`: stream id, state, position, duration, buffered, and the label ≤ `MAX_LABEL_BYTES` with the first report only); `audio_values` (version 3): the context's watched values, ≤ `MAX_WATCHED` signed 32-bit integers in the order of its watch list, sent whenever one changed; `faults`: ≤ 8 |
 | CONTEXT_CLOSE | `context` |
 | SHUTDOWN | none |
 
@@ -1264,7 +1672,7 @@ Framing is the browser's own (`native/protocol/src/framing.rs`): a kind byte, a 
 | section REGIS | ≤ `MAX_BATCH_BYTES` of ReGIS text to append to the open page's one stream |
 | section NAPLPS | `new_generation: bool`, then ≤ `MAX_BATCH_BYTES` of NAPLPS bytes to append |
 | section NAPLPS_OBJECTS | `one: bool`, a title ≤ 64, and ≤ `MAX_OBJECTS` objects, each the per-object fields of the engine's `NAPLPS_OBJECTS` record |
-| section SOUND | ≤ `MAX_SOUND_OPERATIONS_PER_STEP` of: play (voice, sound, gain), stop (voice), synth start (part, family, variant, gain), MIDI (part, status, data 1, data 2), synth stop (part). **Version 2:** play gains its flags (u8: loop 1, after-current 2); load (load id u16, name ≤ 69 bytes, a sound-file name of section 12.2); release (load id); stream open (stream id u8, voice u8, from u32 milliseconds, gain u8, flags u8, name ≤ 69 bytes); stream control (stream id u8, operation u8 as operation 39 numbers them, value u32). The decoder refuses, and ends the link for, a load of a name the context's manifest does not declare, a stream open from a context whose manifest lacks `stream: true`, and an id it did not give this context |
+| section SOUND | ≤ `SOUND_COMMAND_BUDGET` of: play (channel, sound, gain, flags, fade, duck), stop (channel, fade), gain (channel, gain, fade), local start (local id, channel, code, variant, gain, fade, duck, option, split, setup ≤ `MOST_BLOCK_BYTES`), MIDI (local id, status, data 1, data 2), system exclusive (local id, ≤ `MOST_SYSTEM_EXCLUSIVE_BYTES`), local stop (local id, fade), watch list (≤ `MAX_WATCHED` of target, number and RULE-44 value) (version 3). **Version 2:** play gains its flags (u8: loop 1, after-current 2); load (load id u16, name ≤ 69 bytes, a sound-file name of section 12.2); release (load id); stream open (stream id u8, channel u8, from u32 milliseconds, gain u8, flags u8, name ≤ 69 bytes); stream control (stream id u8, operation u8 as operation 39 numbers them, value u32). The decoder refuses, and ends the link for, a load of a name the context's manifest does not declare, a stream open from a context whose manifest lacks `stream: true`, and an id it did not give this context |
 | section WATCH | the painted watch list (≤ 32), the tracked drawings (≤ 64), the wheel things (≤ 16): each sent whole when it changed |
 | section LABELS | ≤ 128 of (handle, label ≤ 64) for things whose record carries no label (teletext sprites and controls) |
 | section TITLE | ≤ 64 bytes |
@@ -1278,6 +1686,8 @@ Framing is the browser's own (`native/protocol/src/framing.rs`): a kind byte, a 
 The decoder, for its part: reads manifests (it is the process that parses outside input); reports each context's claims to the trusted core in its existing key-ask message, extended to say that a script holds them and whether it has the network; makes STEPs on its own presentation clock and for input between ticks; turns a BATCH into the open page's packets and records and applies them inside one frame; tells the trusted core each event's verdict so that defaults are taken or not; and maps what the pointer hit to the host's handle (a ReGIS drawing's handle is its number; sprites, controls and actors by the numbers the host's records gave them).
 
 **Sound, version 2.** The decoder is the authority on sound. For a load it validates the sound file whole, rewrites it into the scripts' handles and pushes it into its receiver (section 12.8); it keeps, for each context, its loads and their handles, a generation counter of its own for each handle, and the decoded seconds loaded, and it frees a load's handles on release and at the context's end. For a stream it runs the stream feeder of section 12.8 and reports the stream's state in STEP. It counts the rates of section 10.5 again, as the authority, and ends the link of a script host that exceeds them. A sound file's or a stream file's bytes never reach the script host: only the results of event 23 and the states of event 24 do.
+
+**Sound, version 3** (section 3.5). The decoder gives each local sound a script starts a local id of its own, scoped to the context, and keeps for it its channel, its kind, its generation on the channel and a tracker of every message it sends it (RULE-30), so that it refuses, and ends the link for, a message to a local id it did not give this context or that has ended. It encodes nothing from the script's bytes without reading them: a setup block, a patch and a system exclusive message are read by the family's own interface check (`interface::accepts`, the patch check of MIDI-63) before any is sent on, as the script host already did, and the receiver reads them again as it reads every block. It merges the context's watch list with the rule table's into the page's one list for the sound helper (RULE-33), refusing a list that would pass `MAX_WATCHED` whole, and sends the values in each STEP. It reports to the context, as event 25, a start the instrument process refused, the sound helper's dropped messages (fault 7's and the queue's count) and the trusted core's fault 10, each for the context's own channels.
 
 ### 11.3 Scripts and the web client
 
@@ -1352,6 +1762,8 @@ The security review's list (its analysis, section 6), each attached to the work 
 | 26 | `sound_messages_to_fetcher`, `sound_messages_from_fetcher` | The messages of section 12.5 for sound files and streams, both ways (version 2) | B1 of TODO-7650 |
 | 27 | `stream_ranged_response` | Arbitrary answers to a ranged request (status, `Content-Range`, `Content-Length`, body) in the fetcher: only a `206` starting at the place asked, or a `200` read and discarded within `MAX_STREAM_DISCARD_BYTES`, is passed on (version 2) | B4 of TODO-7650 |
 | 28 | `script_raw_escape` | Arbitrary raw fragments, a selector choosing ReGIS or NAPLPS and, for NAPLPS, the backdrop, a symbol or a definition, through the painter: an accepted fragment leaves the drawing well-framed, as the renderer's own reader reads the whole result back, and a refused one changes nothing (REQ-7711) | TODO-7712 |
+| 29 | `script_sound_operations` | Arbitrary calls of operations 22 to 24 and 30 to 35 with arbitrary ints and payloads, interleaved with starts and stops: nothing is sent that the family's `interface::accepts` or patch check refuses, no setup block passes `MOST_BLOCK_BYTES`, no message names a local id the context does not hold, and a refused call changes nothing (version 3) | TODO-7831 |
+| 30 | `batch_sound_section` | Arbitrary bytes of the batch's section SOUND to the decoder's reader, with arbitrary watch lists merged with a rule table's: no fault, nothing past `SOUND_COMMAND_BUDGET` or `MAX_WATCHED`, and a link ended for a foreign local id (version 3) | TODO-7831 |
 
 ---
 
@@ -1440,7 +1852,7 @@ Both are `.ttau` files: the audio profile's records back to back, with nothing b
 
 **A sound file** holds the stored sounds a script loads, and nothing that plays.
 1. Only OBJECT (type 1) and DATA (type 2) records. A CONTROL, a PAGE_MUSIC or any other record refuses the file, so a sound file plays nothing by itself.
-2. Every OBJECT is a stored sound the build plays: an Opus sound (mono, 48 kilohertz, every block the same length, 1 to `OPUS_MAX_PACKET` bytes: constant-rate Opus); a synthesizer event sound (codecs 12 to 18); a local instrument (the local tag, `TAG_LOCAL`, on a codec that plays notes, with its one setup block and a banks tag, `TAG_BANKS`, naming its banks); or a bank (codec 19). A live sound (sample count 0), a codec the build has compiled out (PCM16 and IMA ADPCM on desktop builds, the engine's DEC-655) and the stream-length tag (tag 10, below) each refuse the file.
+2. Every OBJECT is a stored sound the build plays: an Opus sound (mono, 48 kilohertz, every block the same length, 1 to `OPUS_MAX_PACKET` bytes: constant-rate Opus); a synthesizer event sound (codecs 12 to 18, and in version 3 also 20 and 21, synth303 and synth808); a local instrument (the local tag, `TAG_LOCAL`, on a codec that plays notes, with its one setup block and a banks tag, `TAG_BANKS`, naming its banks), and in version 3 a local synth6581 or synth8580 once the engine has one (section 3.5.11, N1); an effect (version 3: the local tag on codec 22, 23 or 24, one setup block and no banks tag, effects.md EFX-6); or a bank (codec 19). A live sound (sample count 0), a codec the build has compiled out (PCM16 and IMA ADPCM on desktop builds, the engine's DEC-655) and the stream-length tag (tag 10, below) each refuse the file.
 3. The handles in the file are the file's own names for its sounds, 1 to 255, each announced by one OBJECT. Every DATA record follows the OBJECT of its handle and generation, and by the file's end every sound has every block. A block given twice with different bytes refuses the file.
 4. Every sound a script may play has a label (`TAG_LABEL`, at most `MAX_LABEL_BYTES` of UTF-8 with no control character), unique among the file's labels. A bank's label is optional.
 5. A banks tag names only banks announced in the same file.
@@ -1550,6 +1962,12 @@ New requirements are written at integration from sections 2 to 12 of this docume
 
 ---
 
+**What version 3's sound changes** (DEC-7830), each revised in rdm when the work that needs it is built (TODO-7831), on the owner's confirmation of the decision:
+- **RULE-60** (the local sound; REQ-6527 and REQ-6535): it admits the synth6581 family, codec 12, as a local sound played by ASID register data messages (section 3.5.11, N1).
+- **RULE-21** (`LOCAL_MIDI`; REQ-6612): a local sound is also given one system exclusive message of its family's interface, at most `MOST_SYSTEM_EXCLUSIVE_BYTES`, by a new carriage beside record 28 (N2).
+- **RULE-33** (metering; REQ-6534): the page's one watch list carries the rule table's values and its scripts' together, at most `MAX_WATCHED` whole.
+- **effects.md EFX-15** (`nt.effect`; REQ-7815): replaced by section 3.5.6. There is no `nt.effect` namespace, no table of units and no presets in the host; an effect is started on its channel, set by field name in the field's own scale or by controller, and its settings are listed by `nt.sound.kinds`. EFX-15 lives on neoteletext-common's branch `effects` and is rewritten to point here when that branch and this one meet.
+
 ## 15. The build plan
 
 Each work package is one code session's work (architecture and code by Fable sessions; every test, measurement and review by Opus sessions, DEC-7021), is an rdm to-do, and is built in rapid iteration on a branch beside the present system (DEC-7262 item 2). Nothing merges to a working branch for release before the security review is done (DEC-7262 item 3). Branch `reqresp` in each repository unless another is named; the browser's script work is on `reqresp-script`, cut from `livedevelopment`, taking the spike's crate `native/script` from `spike-qjs` as its starting point, and the web client's on `reqresp-fetcher`.
@@ -1590,6 +2008,8 @@ Each work package is one code session's work (architecture and code by Fable ses
 **Version 2's sound work** is one rdm to-do, TODO-7650, under DEC-7649, with work packages of its own; its letters are its own, so its C1 is not the table's C1. In the engine: E1, sound-file names, addresses, the media type and the agent's sound fetch (sections 12.2 and 12.5 item 4); E2, the handles reserved for scripts in the receiver (`Receiver::reserve` and `push_reserved_record`, section 12.8); E3, ending a live sound at its last block (`Receiver::end_live`); E4, tag 10 and `neottx sound pack`, `stream` and `check`; later, E5, time stretching in the mixer. In the browser: B1, the messages of section 11.2 and of the fetcher; B2, the script host's operations 36 to 39, the `play` flags, `SoundFile`, `SoundStream`, the manifest members and API version 2; B3, the decoder's loader with its rewrite and the stream feeder of section 12.8; B4, the fetcher's sound loads and ranged streams and the trusted core's relay; B5, the three faults found (a script's play always using generation 1, a stored sound over the browser's bound ending the decoder, and no total bound on decoded sound in the sound helper), each with a regression test that fails on the old code; B6, the standalone runner reading sound files and streams, with kept WAVE results; later, B7, speed and an exact position report. In neoteletext-common: C1, this version of this document and the revisions of section 14. In the component library and the channels, after TODO-7648's foundation: L1, the build step for `sounds.ttau`; L2, the audio player on `SoundStream`; L3, the Hackaday podcast's stream files and pages. **Order:** E1 to E4 with B1, B5 and C1; then B2, B3 and B4; then B6; then L1 to L3; E5 and B7 later. The engine pin moves in the browser after E1 to E4. The design report, with every finding behind this version, is `neoteletext-browser/tmp/script-sound-2026-12/design.md`.
 
 ---
+
+**Version 3's sound work** is one rdm to-do, TODO-7831, under DEC-7830, after the browser's builds of synth303, synth808 and the effects (TODO-7155, TODO-7785, TODO-7796). Its packages close section 3.5.11's gaps N1 to N7: in the engine, the local synth6581 (N1), the carriage of a system exclusive message to a local sound (N2) and the effects' public field-to-controller table (N4); in the browser, the script host's operations 22 to 24 and 30 to 35, the decoder's local ids, trackers, merged watch list and event 25 (N3, N5, N6), the batch's section SOUND, the fuzz targets 29 and 30 and the standalone runner; and every caller of versions 1 and 2's sound moved to version 3 in the same work (DEC-7748). The demonstration pages are a to-do of their own, TODO-7832.
 
 ## 16. The standalone runner
 
@@ -1635,6 +2055,8 @@ Recorded in rdm as one decision that waits for the owner's confirmation. Each wa
 
 Version 2's choices are not on this list and are not DEC-7287's: they are DEC-7649's (sound files and stream files, their names, their checks, the handles they take, the stream's rules, departure D28 and the starred bounds of section 10.6's version 2 table), which also waits for the owner's ruling. Its five choices that only the owner can make are questions 9 to 13 of section 18.
 
+
+Version 3's sound choices are DEC-7830's, not DEC-7287's, and wait for the owner's confirmation of that record: the object model by audio channel in place of `nt.synth`; the program protocol's kind names in place of `"sid"`, `"dx7"` and `"juno"`; one MIDI surface on every MIDI channel, with controllers by number as each adopted interface defines them; synth6581 and synth8580 by register writes only; effects set by field name in the field's own scale, with no units and no presets; watching through the page's one watch list; the mixer's fades and ducking, without the master volume; one rate bound, the trusted core's `SOUND_COMMAND_BUDGET`; and the operation and event numbers.
 ---
 
 ## 18. Questions for the owner, and what is not settled
@@ -1658,6 +2080,10 @@ Questions 9 to 13 are version 2's, the choices DEC-7649 made for the owner's rul
 12. **The Hackaday podcast's clips re-encoded** (DEC-7649 choice (d)): the clips exist only as variable-rate Opus, and a stream file needs constant-rate packets so that a position is found by arithmetic (section 12.8), so the build re-encodes them to constant-rate Opus at 16 kilobits a second, mono, 48 kHz, with some loss of quality from the second encoding.
 13. **The script API's version becomes 2** (DEC-7649 choice (e)), with a script whose manifest names `api: 1` seeing exactly version 1 and refused if it names `sounds` or `stream` (section 3.1).
 14. **Sound files and stream files of a page opened from disk** (section 12.7): whether they are read by the broker from the page file's folder as its script is; until question 1 is answered and this one with it, a page from disk has none.
+
+Question 15 is version 3's sound's, which the owner answers by ruling on DEC-7830.
+
+15. **Version 3's sound** (section 3.5; DEC-7830): the shape as a whole, and in particular that an effect is set in its field's own scale with no units table and no presets in the host, which differs from the sketch of effects.md EFX-15.
 
 **Not settled by this document:**
 
