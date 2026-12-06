@@ -1,0 +1,835 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nt-teletext.schema.json",
+  "description": "The teletext API `nt.teletext`, version 3: teletext as ETSI EN 300 706 V1.2.1 defines it, Levels 1 to 3.5, as NeoTeletext's engine presents it, with NeoTeletext's sprites, controls and sixel bitmap (REQ-7784, REQ-7791; DEC-7732 version 5 item 5; script-api.md section 5). Clauses and tables below are EN 300 706's.\nThree planes, as the standard builds a page (clause 12):\n- the Level 1 page (clause 12.2): rows of character and spacing attribute codes (`page`), with cell programs (DEC-7699 item 10's G1) and mosaic surfaces (G2) writing the same rows;\n- the local enhancement data, packets X/26 (clause 12.3): a program of triplets, each a function of Tables 27 to 29 by its own name (`enhancement.program`), with `put`, `fill`, `fullRowColour` and `fullScreenColour` as convenience encoders that return the triplets they wrote, and the triplet-cost report;\n- objects (clause 13): Active, Adaptive and Passive, defined (`defineObject`, a Local Object after the page's local enhancement data) apart from their invocation (an invocation triplet, from the local enhancement data or from an Active or Adaptive object, or a sprite), from local, public (POP) and global (GPOP) sources.\nNeoTeletext's own parts keep their names in American spelling and are labelled: sprites (objects invoked by the SPRITES record, ANIM-7), controls (the engine's decision E.127), the sixel bitmap (DEC-7245), cell programs and mosaic surfaces (DEC-7699 item 10).\nUnits are cells: column 0 to 39, row 1 to 23; rows 0 and 24 are the receiver's (the header and the navigation row), so Address Display Row 0 (row mode 00111) and row 24 are not offered. Side panels are columns 40 to 71 (clause 12.5.3), reached through objects only. Colours are Colour Map entries 0 to 31 (CLUT n entry m is 8n + m, Table 30); Level 1 has the eight of CLUT 0.\nLeft out, each with its reason (DEC-7732 version 5 item 9): DRCS of every kind (REQ-2196 and DEC-7800: DRCS Mode, row mode 11000, and DRCS Character Invocation, column mode 01101, have no form here, and a page that carries them shows the Level 1 characters beneath); Font Style (column mode 01110, Level 3.5: the engine draws no font style but underline, its decision E.96); the PDC triplets (row modes 01000 to 01101, column mode 00110: programme delivery control, which presents nothing); Address Display Row 0 and row 24; the header's control bits (clause 9.3.1), which are the receiver's.",
+  "$defs": {
+    "TeletextLevel": {
+      "description": "A Presentation Level by the standard's own numbers (clauses 10.1 and 10.2): 1, 1.5, 2.5 or 3.5. Level 2 and Level 3 are not levels of the standard's.",
+      "enum": [1, 1.5, 2.5, 3.5]
+    },
+    "TeletextRow": {
+      "description": "A display row a script writes, 1 to 23 (clause 9.3 and section 5 of script-api.md): row 0 is the receiver's header and row 24 its navigation row.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 23
+    },
+    "TeletextColumn": {
+      "description": "A column of the page, 0 to 39 (clause 12.2); in an object, relative to the object's origin (clause 13.7). Columns 40 to 71 are the side panels', reached through the Origin Modifier only (clause 12.5.3, Table 28).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 39
+    },
+    "TeletextCharacterCode": {
+      "description": "A character's seven-bit code in its set, 2/0 to 7/15 (clause 15, Tables 35 to 48): the data field of a character triplet (Table 29).",
+      "type": "integer",
+      "minimum": 32,
+      "maximum": 127
+    },
+    "TeletextHexDigit": {
+      "description": "A hexadecimal digit of a Colour Map value (clause 9.4.2.2, Colour Map Entry Coding).",
+      "enum": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f", "A", "B", "C", "D", "E", "F"]
+    },
+    "TeletextColourValue": {
+      "description": "A Colour Map entry's value (clause 9.4.2.2, Colour Map Entry Coding): the 12-bit word of 4 bits for each primary, red, green and blue, written as its three hexadecimal digits in that order. Nothing finer exists, so \"#rrggbb\" is refused.",
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{3}$",
+      "x-typescript": "`#${TeletextHexDigit}${TeletextHexDigit}${TeletextHexDigit}`"
+    },
+    "TeletextColourName": {
+      "description": "The names of CLUT 0's eight colours, entries 0 to 7 in this order (Table 30; the colours of Table 26's spacing attributes).",
+      "enum": ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
+    },
+    "TeletextLevel1Colour": {
+      "description": "One of the eight colours of CLUT 0, by entry 0 to 7 or by name (Table 26, Table 30): the only colours a spacing attribute names.",
+      "enum": [0, 1, 2, 3, 4, 5, 6, 7, "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
+    },
+    "TeletextColour": {
+      "description": "A Colour Map entry 0 to 31 (CLUT n entry m is 8n + m, Table 30), or a CLUT 0 colour's name. Entry 8, CLUT 1 entry 0, is \"Transparent ... (fixed)\" at Levels 2.5 and 3.5 (Table 30; Table 10: \"CLUT 1, entry 0 is always transparent\"): it may be selected, to let what is beneath show, but `colourMap` never allocates or writes it.",
+      "anyOf": [
+        { "type": "integer", "minimum": 0, "maximum": 31 },
+        { "$ref": "#/$defs/TeletextColourName" }
+      ]
+    },
+    "TeletextSize": {
+      "description": "The character sizes of Table 26's spacing attributes (Normal Size 0/12, Double Height 0/13, Double Width 0/14, Double Size 0/15) and of Table 29's Display Attributes. Double width and double size are Levels 2.5 and 3.5 only: a Level 1 or 1.5 receiver gives 0/14 and 0/15 no response (Table 26).",
+      "enum": ["normal", "double-height", "double-width", "double-size"]
+    },
+    "TeletextMosaicForm": {
+      "description": "The mosaic form of Table 26: no mosaics (the foreground as an Alpha colour), Contiguous Mosaics (1/9) or Separated Mosaics (1/10).",
+      "enum": [false, "contiguous", "separated"]
+    },
+    "TeletextSpacingStyle": {
+      "description": "Spacing attributes (clause 12.2, Table 26), placed by the host in the cells immediately before the text in a fixed order, one cell each, as script-api.md section 5.1 states with its column rules. Every attribute so placed is in force at the text's first character and runs to the end of the row or until another changes it.",
+      "type": "object",
+      "properties": {
+        "foreground": {
+          "description": "The foreground: an Alpha colour (0/0 to 0/7, set-after), or with `mosaic` a Mosaic colour (1/0 to 1/7, set-after). \"black\" (Alpha Black 0/0, Mosaics Black 1/0) has no response at Levels 1 and 1.5 (Table 26), so below Level 2.5 the characters keep the colour before it.",
+          "$ref": "#/$defs/TeletextLevel1Colour"
+        },
+        "background": {
+          "description": "The background (Table 26): Black Background (1/12, set-at) for black, one cell; otherwise the colour as an Alpha colour then New Background (1/13, set-at), which takes the foreground as the background, then the foreground again: three cells, or two when `foreground` is given.",
+          "$ref": "#/$defs/TeletextLevel1Colour"
+        },
+        "size": {
+          "description": "Normal Size (0/12, set-at), Double Height (0/13), Double Width (0/14) or Double Size (0/15), each set-after (Table 26); the footprints are script-api.md section 5.1's.",
+          "$ref": "#/$defs/TeletextSize"
+        },
+        "flash": {
+          "description": "Flash (0/8, set-after) or Steady (0/9, set-at), Table 26.",
+          "type": "boolean"
+        },
+        "conceal": {
+          "description": "Conceal (1/8, set-at), Table 26; written last, since a colour code ends it.",
+          "type": "boolean"
+        },
+        "box": {
+          "description": "Start Box (0/11) or End Box (0/10), each set-after, written as a pair of two codes (Table 26; clause 12.2: a box starts at the second of two Start Box codes).",
+          "type": "boolean"
+        },
+        "mosaic": {
+          "description": "Mosaics, contiguous (1/9, set-at) or separated (1/10, set-at), Table 26; the foreground is then written as a Mosaic colour.",
+          "$ref": "#/$defs/TeletextMosaicForm"
+        },
+        "holdMosaics": {
+          "description": "Hold Mosaics (1/14, set-at) or Release Mosaics (1/15, set-after), Table 26.",
+          "type": "boolean"
+        },
+        "language": {
+          "description": "One run in another language, a BCP 47 tag of the engine's list: the encoder switches to the second G0 set with ESC (1/11, set-after; clause 15.3) or writes X/26 characters (script-api.md section 5.8).",
+          "type": "string",
+          "maxLength": 16
+        }
+      },
+      "additionalProperties": false
+    },
+    "TeletextFlash": {
+      "description": "Additional Flash Functions (Table 29, column mode 00111, Level 2.5): the mode (data bits D1 D0) and the rate and phase (D4 D3 D2). It acts on the foreground only.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "description": "D1 D0 (Table 29): 00 steady; 01 normal flash to background colour; 10 invert phase of flash to background colour; 11 flash to the corresponding colour in the adjacent CLUT (0 and 1, 2 and 3).",
+          "enum": ["steady", "normal", "invert", "adjacent-clut"]
+        },
+        "rate": {
+          "description": "D4 D3 D2 (Table 29): 000 slow (1 Hz); 001 to 011 fast (2 Hz) phases 1 to 3; 100 incremental (apparent movement to the right); 101 decremental (to the left). Slow when left out.",
+          "enum": ["slow", "fast-phase-1", "fast-phase-2", "fast-phase-3", "incremental", "decremental"]
+        }
+      },
+      "required": ["mode"],
+      "additionalProperties": false
+    },
+    "TeletextDisplayAttributes": {
+      "description": "Display Attributes (Table 29, column mode 01100, Level 2.5), each data bit by its name; a bit left out is written 0, which cancels it. They hold to the end of the row or until cancelled. Double size is D0 and D6 together.",
+      "type": "object",
+      "properties": {
+        "doubleHeight": { "description": "D0, double height (Table 29).", "type": "boolean" },
+        "boxingWindow": {
+          "description": "D1, Boxing/Window (Table 29): boxing on a page whose header sets C5 or C6 (newsflash, subtitle; clause 9.3.1); elsewhere \"the start of an area where the full row colour becomes transparent\", a window.",
+          "type": "boolean"
+        },
+        "conceal": { "description": "D2, conceal (Table 29).", "type": "boolean" },
+        "invertColour": { "description": "D4, invert colour: foreground and background exchanged (Table 29).", "type": "boolean" },
+        "underlineSeparatedMosaics": {
+          "description": "D5, Underline/Separated Mosaics (Table 29): alphanumerics underlined, block mosaics separated.",
+          "type": "boolean"
+        },
+        "doubleWidth": { "description": "D6, double width (Table 29).", "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "TeletextColourTableRemapping": {
+      "description": "Colour Table Re-mapping for use with Spacing Attributes (packet X/28/0 Format 1, Table 4, triplet 13 bits 16 to 18): the CLUTs the Level 1 page's spacing colours take their entry from, foreground then background. Three bits, so only Table 4's eight pairs: 000 0/0, 001 0/1, 010 0/2, 011 1/1, 100 1/2, 101 2/1, 110 2/2, 111 2/3.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "foregroundClut": { "description": "Code 000 (Table 4): foreground CLUT 0.", "const": 0 },
+            "backgroundClut": { "description": "Code 000 (Table 4): background CLUT 0.", "const": 0 }
+          },
+          "required": ["foregroundClut", "backgroundClut"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "foregroundClut": { "description": "Code 001 (Table 4): foreground CLUT 0.", "const": 0 },
+            "backgroundClut": { "description": "Code 001 (Table 4): background CLUT 1.", "const": 1 }
+          },
+          "required": ["foregroundClut", "backgroundClut"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "foregroundClut": { "description": "Code 010 (Table 4): foreground CLUT 0.", "const": 0 },
+            "backgroundClut": { "description": "Code 010 (Table 4): background CLUT 2.", "const": 2 }
+          },
+          "required": ["foregroundClut", "backgroundClut"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "foregroundClut": { "description": "Code 011 (Table 4): foreground CLUT 1.", "const": 1 },
+            "backgroundClut": { "description": "Code 011 (Table 4): background CLUT 1.", "const": 1 }
+          },
+          "required": ["foregroundClut", "backgroundClut"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "foregroundClut": { "description": "Code 100 (Table 4): foreground CLUT 1.", "const": 1 },
+            "backgroundClut": { "description": "Code 100 (Table 4): background CLUT 2.", "const": 2 }
+          },
+          "required": ["foregroundClut", "backgroundClut"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "foregroundClut": { "description": "Code 101 (Table 4): foreground CLUT 2.", "const": 2 },
+            "backgroundClut": { "description": "Code 101 (Table 4): background CLUT 1.", "const": 1 }
+          },
+          "required": ["foregroundClut", "backgroundClut"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "foregroundClut": { "description": "Code 110 (Table 4): foreground CLUT 2.", "const": 2 },
+            "backgroundClut": { "description": "Code 110 (Table 4): background CLUT 2.", "const": 2 }
+          },
+          "required": ["foregroundClut", "backgroundClut"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "foregroundClut": { "description": "Code 111 (Table 4): foreground CLUT 2.", "const": 2 },
+            "backgroundClut": { "description": "Code 111 (Table 4): background CLUT 3.", "const": 3 }
+          },
+          "required": ["foregroundClut", "backgroundClut"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "TeletextSidePanels": {
+      "description": "The side panels of packet X/28/0 Format 1 (Table 4, triplet 2 bits 4 to 10; clause 12.5). Their content is \"transmitted via objects only\" (clause 12.5): an object invoked after an Origin Modifier whose column offset reaches columns 40 to 71 (Table 28).",
+      "type": "object",
+      "properties": {
+        "leftSidePanel": { "description": "Left Side Panel, bit 4 (Table 4): columns 56 to 71 (clause 12.5.3).", "type": "boolean" },
+        "rightSidePanel": { "description": "Right Side Panel, bit 5 (Table 4): columns 40 to 55 (clause 12.5.3).", "type": "boolean" },
+        "sidePanelStatusFlag": {
+          "description": "Side Panel Status Flag, bit 6 (Table 4): 0, the panels are \"required at Level 3.5 only\"; 1, \"required at Levels 2.5 & 3.5\".",
+          "enum": ["level-3.5-only", "levels-2.5-and-3.5"]
+        },
+        "numberOfColumnsInSidePanels": {
+          "description": "Number of Columns in Side Panels, bits 7 to 10 (Table 4): the left panel's width, 0 to 15; the right panel is 16 minus it. With one panel, 0 means 16 columns.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        }
+      },
+      "required": ["leftSidePanel", "rightSidePanel", "sidePanelStatusFlag", "numberOfColumnsInSidePanels"],
+      "additionalProperties": false
+    },
+    "TeletextPageSettings": {
+      "description": "The page's packet X/28/0 Format 1 (clause 9.4.2.2, Table 4), each field by its own name. It applies at Levels 2.5 and 3.5; a Level 1 or 1.5 receiver ignores it. A field left out keeps the value it has.",
+      "type": "object",
+      "properties": {
+        "defaultScreenColour": {
+          "description": "Triplet 13 bits 5 to 9 (Table 4): the screen area above row 0 and below row 23; X/26's Full Screen Colour takes priority.",
+          "$ref": "#/$defs/TeletextColour"
+        },
+        "defaultRowColour": {
+          "description": "Triplet 13 bits 10 to 14 (Table 4): rows 0 to 23; X/26's Full Row Colour takes priority.",
+          "$ref": "#/$defs/TeletextColour"
+        },
+        "blackBackgroundColourSubstitution": {
+          "description": "Triplet 13 bit 15 (Table 4): on a row where the Level 1 page shows a black background from the start-of-row default or Black Background (1/12), the row's full row colour shows instead (not after Alpha or Mosaics Black then New Background).",
+          "type": "boolean"
+        },
+        "colourTableRemapping": {
+          "description": "Triplet 13 bits 16 to 18 (Table 4): one of the eight pairs.",
+          "$ref": "#/$defs/TeletextColourTableRemapping"
+        },
+        "sidePanels": {
+          "description": "Triplet 2 bits 4 to 10 (Table 4; clause 12.5).",
+          "$ref": "#/$defs/TeletextSidePanels"
+        }
+      },
+      "additionalProperties": false
+    },
+    "TeletextCellRun": {
+      "description": "One run of a cell program's RUNS (DEC-7699 item 10's G1; script-api.md section 5.9): text at a column with its spacing attributes, placed as `page.put` places them (clause 12.2, Table 26).",
+      "type": "object",
+      "properties": {
+        "column": { "description": "The text's first column (clause 12.2); the attributes lie before it.", "$ref": "#/$defs/TeletextColumn" },
+        "text": { "description": "At most `MAX_TEXT_CHARS` characters, encoded by the engine's encoder (script-api.md section 5.8).", "type": "string" },
+        "style": { "description": "Its spacing attributes (Table 26).", "$ref": "#/$defs/TeletextSpacingStyle" }
+      },
+      "required": ["column", "text"],
+      "additionalProperties": false
+    },
+    "TeletextColumnTriplet": {
+      "description": "A triplet of the column address group (clause 12.3.1, Table 29): the address field is the column, 0 to 39, which also sets the Active Position's column. In an object the column is relative to the object's origin (clause 13.7). Each function's level is the standard's; a receiver below it ignores the triplet. DRCS Character Invocation (01101), Font Style (01110) and the PDC function (00110) have no form (REQ-2196, DEC-7800, DEC-7732).",
+      "oneOf": [
+        {
+          "description": "Column mode 00000, Foreground Colour (Table 29; Level 2.5): to the end of the row unless a spacing or non-spacing colour overrides it.",
+          "type": "object",
+          "properties": {
+            "function": { "description": "Table 27's function: Foreground Colour.", "const": "foregroundColour" },
+            "column": { "description": "The address field (Table 29).", "$ref": "#/$defs/TeletextColumn" },
+            "colour": { "description": "The data field: a Colour Map entry (Table 29, Table 30).", "$ref": "#/$defs/TeletextColour" }
+          },
+          "required": ["function", "column", "colour"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Column mode 00001, Block Mosaic Character from the G1 Set (Table 29; Level 2.5): a code of Table 47.",
+          "type": "object",
+          "properties": {
+            "function": { "description": "Table 27's function: Block Mosaic Character from the G1 Set.", "const": "blockMosaicCharacterFromG1Set" },
+            "column": { "description": "The address field (Table 29).", "$ref": "#/$defs/TeletextColumn" },
+            "code": { "description": "The data field: the G1 code (Table 47).", "$ref": "#/$defs/TeletextCharacterCode" }
+          },
+          "required": ["function", "column", "code"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Column mode 00010, Line Drawing or Smoothed Mosaic Character from the G3 Set at Level 1.5 (Table 29, Table 48); Note 1: also read at Levels 2.5 and 3.5.",
+          "type": "object",
+          "properties": {
+            "function": { "description": "Table 27's function: G3 Character at Level 1.5.", "const": "g3CharacterAtLevel15" },
+            "column": { "description": "The address field (Table 29).", "$ref": "#/$defs/TeletextColumn" },
+            "code": { "description": "The data field: the G3 code (Table 48).", "$ref": "#/$defs/TeletextCharacterCode" }
+          },
+          "required": ["function", "column", "code"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Column mode 00011, Background Colour (Table 29; Level 2.5): to the end of the row unless overridden.",
+          "type": "object",
+          "properties": {
+            "function": { "description": "Table 27's function: Background Colour.", "const": "backgroundColour" },
+            "column": { "description": "The address field (Table 29).", "$ref": "#/$defs/TeletextColumn" },
+            "colour": { "description": "The data field: a Colour Map entry (Table 29, Table 30).", "$ref": "#/$defs/TeletextColour" }
+          },
+          "required": ["function", "column", "colour"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Column mode 00111, Additional Flash Functions (Table 29; Level 2.5): the foreground only.",
+          "type": "object",
+          "properties": {
+            "function": { "description": "Table 27's function: Additional Flash Functions.", "const": "additionalFlashFunctions" },
+            "column": { "description": "The address field (Table 29).", "$ref": "#/$defs/TeletextColumn" },
+            "flash": { "description": "The data field's mode, rate and phase (Table 29).", "$ref": "#/$defs/TeletextFlash" }
+          },
+          "required": ["function", "column", "flash"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Column mode 01000, Modified G0 and G2 Character Set Designation (Table 29; Level 2.5 two pairs a page, Level 3.5 any): a pair of Table 34, to the end of the row, for X/26 and object characters only.",
+          "type": "object",
+          "properties": {
+            "function": { "description": "Table 27's function: Modified G0 and G2 Character Set Designation.", "const": "modifiedG0AndG2CharacterSetDesignation" },
+            "column": { "description": "The address field (Table 29).", "$ref": "#/$defs/TeletextColumn" },
+            "designation": { "description": "The data field: the seven bits of a designation of Tables 33 and 34.", "type": "integer", "minimum": 0, "maximum": 127 }
+          },
+          "required": ["function", "column", "designation"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Column mode 01001, Character from the G0 Set at Levels 2.5 and 3.5 (Table 29).",
+          "type": "object",
+          "properties": {
+            "function": { "description": "Table 27's function: G0 Character at Levels 2.5 and 3.5.", "const": "g0Character" },
+            "column": { "description": "The address field (Table 29).", "$ref": "#/$defs/TeletextColumn" },
+            "code": { "description": "The data field: the code in the G0 set in force (clause 15.2).", "$ref": "#/$defs/TeletextCharacterCode" }
+          },
+          "required": ["function", "column", "code"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Column mode 01011, Line Drawing and Smoothed Mosaic Character from the G3 Set at Levels 2.5 and 3.5 (Table 29, Table 48); Note 3: Level 1.5 decoders ignore it.",
+          "type": "object",
+          "properties": {
+            "function": { "description": "Table 27's function: G3 Character at Levels 2.5 and 3.5.", "const": "g3Character" },
+            "column": { "description": "The address field (Table 29).", "$ref": "#/$defs/TeletextColumn" },
+            "code": { "description": "The data field: the G3 code (Table 48).", "$ref": "#/$defs/TeletextCharacterCode" }
+          },
+          "required": ["function", "column", "code"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Column mode 01100, Display Attributes (Table 29; Level 2.5): to the end of the row, or until cancelled.",
+          "type": "object",
+          "properties": {
+            "function": { "description": "Table 27's function: Display Attributes.", "const": "displayAttributes" },
+            "column": { "description": "The address field (Table 29).", "$ref": "#/$defs/TeletextColumn" },
+            "attributes": { "description": "The data field's bits by name (Table 29).", "$ref": "#/$defs/TeletextDisplayAttributes" }
+          },
+          "required": ["function", "column", "attributes"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Column mode 01111, Character from the G2 Supplementary Set (Table 29; Level 1.5).",
+          "type": "object",
+          "properties": {
+            "function": { "description": "Table 27's function: G2 Character.", "const": "g2Character" },
+            "column": { "description": "The address field (Table 29).", "$ref": "#/$defs/TeletextColumn" },
+            "code": { "description": "The data field: the code in the G2 set in force (clause 15.4).", "$ref": "#/$defs/TeletextCharacterCode" }
+          },
+          "required": ["function", "column", "code"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Column modes 10000 to 11111, G0 Character with or without a diacritical mark (Table 29; Level 1.5): the mode's four low bits select the mark from column 4 of the G2 set, 0 none; code 2/10 with no mark shows \"@\".",
+          "type": "object",
+          "properties": {
+            "function": { "description": "Table 27's function: G0 Character with Diacritical Mark.", "const": "g0CharacterWithDiacriticalMark" },
+            "column": { "description": "The address field (Table 29).", "$ref": "#/$defs/TeletextColumn" },
+            "code": { "description": "The data field: the G0 code (Table 29).", "$ref": "#/$defs/TeletextCharacterCode" },
+            "diacriticalMark": { "description": "The mode's four low bits: the mark, 0 none to 15, column 4 of the G2 set (Table 29, clause 15.4).", "type": "integer", "minimum": 0, "maximum": 15 }
+          },
+          "required": ["function", "column", "code", "diacriticalMark"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "TeletextSetActivePosition": {
+      "description": "Set Active Position (row mode 00100, Table 28): the row (address field, Level 1.5) and the column (data field, Level 2.5), in that order. In an object both are relative to its origin (clause 13.7).",
+      "type": "object",
+      "properties": {
+        "function": { "description": "Table 27's function: Set Active Position.", "const": "setActivePosition" },
+        "row": { "description": "The address field: the row (Table 28).", "$ref": "#/$defs/TeletextRow" },
+        "column": { "description": "The data field: the column (Table 28), read at Levels 2.5 and 3.5 and ignored at Level 1.5; the host writes 0 when it is left out.", "$ref": "#/$defs/TeletextColumn" }
+      },
+      "required": ["function", "row"],
+      "additionalProperties": false
+    },
+    "TeletextFullRowColour": {
+      "description": "Full Row Colour (row mode 00001, Table 28; Level 2.5): the row and its colour; with `toBottom` (data bits S1 S0 = 11) every row below too, until another Full Row Colour. It sets the Active Position's column to 0 itself, so it takes no column. Local enhancement data and Active Objects only (Table 28).",
+      "type": "object",
+      "properties": {
+        "function": { "description": "Table 27's function: Full Row Colour.", "const": "fullRowColour" },
+        "row": { "description": "The address field: the row (Table 28).", "$ref": "#/$defs/TeletextRow" },
+        "colour": { "description": "The data field's colour (Table 28, Table 30).", "$ref": "#/$defs/TeletextColour" },
+        "toBottom": { "description": "S1 S0 = 11: this row and every row below; left out, 00: this row only (Table 28).", "type": "boolean" }
+      },
+      "required": ["function", "row", "colour"],
+      "additionalProperties": false
+    },
+    "TeletextFullScreenColour": {
+      "description": "Full Screen Colour (row mode 00000, Table 28; Level 2.5): the screen area above row 0 and below row 23. Local enhancement data and Active Objects only (Table 28).",
+      "type": "object",
+      "properties": {
+        "function": { "description": "Table 27's function: Full Screen Colour.", "const": "fullScreenColour" },
+        "colour": { "description": "The data field's colour (Table 28, Table 30).", "$ref": "#/$defs/TeletextColour" }
+      },
+      "required": ["function", "colour"],
+      "additionalProperties": false
+    },
+    "TeletextOriginModifier": {
+      "description": "Origin Modifier (row mode 10000, Table 28; Level 2.5): temporary offsets added to the Active Position for \"the object whose invocation triplet immediately follows it\", \"allowing access to the side-panels\". A program in which it is not followed at once by an invocation is refused.",
+      "type": "object",
+      "properties": {
+        "function": { "description": "Table 27's function: Origin Modifier.", "const": "originModifier" },
+        "rowOffset": { "description": "The address field less 40: rows 0 to 23 (Table 28).", "type": "integer", "minimum": 0, "maximum": 23 },
+        "columnOffset": { "description": "The data field: columns 0 to 71 (Table 28; clause 12.5.3's side panels are 40 to 71).", "type": "integer", "minimum": 0, "maximum": 71 }
+      },
+      "required": ["function", "rowOffset", "columnOffset"],
+      "additionalProperties": false
+    },
+    "TeletextObjectReference": {
+      "description": "Where an invoked object's definition is (Table 28, Object Invocation, source bits S1 S0; clause 13.1): local, by the id `defineObject` gave it (the host writes its packet designation code and triplet number); public, in a Public Object Page (POP); or global, in a Global Public Object Page (GPOP), by the 9-bit object number N8 to N0 (Table 28), as the channel's object pages define it. \"A Local Object may not be invoked by a global or public object\" (clause 13.6).",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "source": { "description": "S1 S0 = 01, local (Table 28).", "const": "local" },
+            "id": { "description": "The Local Object's id (script-api.md section 3.9).", "$ref": "nt-common.schema.json#/$defs/NtId" }
+          },
+          "required": ["source", "id"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "source": { "description": "S1 S0 = 10, public (POP), or 11, global (GPOP) (Table 28).", "enum": ["public", "global"] },
+            "objectNumber": { "description": "N8 to N0, 0 to 511 (Table 28; clause 13.6).", "type": "integer", "minimum": 0, "maximum": 511 }
+          },
+          "required": ["source", "objectNumber"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "TeletextActiveObjectInvocation": {
+      "description": "Active Object Invocation (row mode 10001, Table 28): the object's origin is the Active Position (clause 13.7). Local enhancement data only: an object may not invoke an Active Object (clauses 13.3 to 13.5).",
+      "type": "object",
+      "properties": {
+        "function": { "description": "Table 27's function: Active Object Invocation.", "const": "activeObjectInvocation" },
+        "object": { "description": "The definition invoked (Table 28).", "$ref": "#/$defs/TeletextObjectReference" }
+      },
+      "required": ["function", "object"],
+      "additionalProperties": false
+    },
+    "TeletextAdaptiveObjectInvocation": {
+      "description": "Adaptive Object Invocation (row mode 10010, Table 28): from the local enhancement data or an Active Object (clause 13.3).",
+      "type": "object",
+      "properties": {
+        "function": { "description": "Table 27's function: Adaptive Object Invocation.", "const": "adaptiveObjectInvocation" },
+        "object": { "description": "The definition invoked (Table 28).", "$ref": "#/$defs/TeletextObjectReference" }
+      },
+      "required": ["function", "object"],
+      "additionalProperties": false
+    },
+    "TeletextPassiveObjectInvocation": {
+      "description": "Passive Object Invocation (row mode 10011, Table 28): from the local enhancement data, an Active or an Adaptive Object (clauses 13.3 and 13.4).",
+      "type": "object",
+      "properties": {
+        "function": { "description": "Table 27's function: Passive Object Invocation.", "const": "passiveObjectInvocation" },
+        "object": { "description": "The definition invoked (Table 28).", "$ref": "#/$defs/TeletextObjectReference" }
+      },
+      "required": ["function", "object"],
+      "additionalProperties": false
+    },
+    "TeletextPassiveObjectTriplet": {
+      "description": "What a Passive Object may hold (clause 13.5): characters and attributes, never an invocation (\"Passive Object cannot invoke objects of any type\").",
+      "oneOf": [
+        { "$ref": "#/$defs/TeletextColumnTriplet" },
+        { "$ref": "#/$defs/TeletextSetActivePosition" }
+      ]
+    },
+    "TeletextAdaptiveObjectTriplet": {
+      "description": "What an Adaptive Object may hold (clause 13.4): also Passive invocations, each after an optional Origin Modifier (\"Adaptive Objects may invoke Passive Objects only\").",
+      "oneOf": [
+        { "$ref": "#/$defs/TeletextPassiveObjectTriplet" },
+        { "$ref": "#/$defs/TeletextOriginModifier" },
+        { "$ref": "#/$defs/TeletextPassiveObjectInvocation" }
+      ]
+    },
+    "TeletextActiveObjectTriplet": {
+      "description": "What an Active Object may hold (clause 13.3, Table 28): also Adaptive invocations and the full row and full screen colours.",
+      "oneOf": [
+        { "$ref": "#/$defs/TeletextAdaptiveObjectTriplet" },
+        { "$ref": "#/$defs/TeletextAdaptiveObjectInvocation" },
+        { "$ref": "#/$defs/TeletextFullRowColour" },
+        { "$ref": "#/$defs/TeletextFullScreenColour" }
+      ]
+    },
+    "TeletextTriplet": {
+      "description": "A triplet of the page's local enhancement data (clause 12.3), by Table 27's function names: everything an Active Object may hold, and Active Object invocations. The host writes the Termination Marker (row mode 11111) after the data and the Local Object definitions as clause 13.1 places them; a script writes neither.",
+      "oneOf": [
+        { "$ref": "#/$defs/TeletextActiveObjectTriplet" },
+        { "$ref": "#/$defs/TeletextActiveObjectInvocation" }
+      ]
+    },
+    "TeletextTripletProgram": {
+      "description": "Triplets appended to the local enhancement data, in order (clause 12.3.2): at most `LOCAL_TRIPLETS` (208, clause 12.3.1) less the Termination Marker, and the whole page's data, markers and Local Objects together within `LOCAL_TRIPLETS`, which the host checks.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/TeletextTriplet" },
+      "maxItems": 207
+    },
+    "TeletextObjectUsage": {
+      "description": "The levels the object is for, address bits S1 S0 of its Object Definition triplet (Table 28): 01 Level 2.5, 10 Level 3.5, 11 both; both when left out.",
+      "enum": ["2.5", "3.5", "2.5-and-3.5"]
+    },
+    "TeletextObjectDefinition": {
+      "description": "An object definition (clause 13; Object Definition row modes 10101 to 10111, Table 28). The type fixes how its attributes act (clauses 13.3 to 13.5): Active, as if its triplets were the page's own, to the end of the row, over the page's characters too; Adaptive, from the page's attributes, between its first and last cell on a row; Passive, from white on black at normal size, only where it defines a character. Active Position (0, 0) is the object's origin (clause 13.7). As a Local Object it lies in the page's `LOCAL_TRIPLETS` (208) with its Object Definition triplet, so its triplets are at most 206: 208 less the Termination Marker and the definition triplet; clause 13.1's `OBJECT_BODY_TRIPLETS` (507) bounds objects on object pages, which a script references but does not write.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": { "description": "Active Object Definition, row mode 10101 (Table 28; clause 13.3).", "const": "active" },
+            "usage": { "description": "The levels it is for (Table 28).", "$ref": "#/$defs/TeletextObjectUsage" },
+            "triplets": {
+              "description": "Its triplets (clause 13.3).",
+              "type": "array",
+              "items": { "$ref": "#/$defs/TeletextActiveObjectTriplet" },
+              "maxItems": 206
+            }
+          },
+          "required": ["type", "triplets"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "description": "Adaptive Object Definition, row mode 10110 (Table 28; clause 13.4).", "const": "adaptive" },
+            "usage": { "description": "The levels it is for (Table 28).", "$ref": "#/$defs/TeletextObjectUsage" },
+            "triplets": {
+              "description": "Its triplets (clause 13.4).",
+              "type": "array",
+              "items": { "$ref": "#/$defs/TeletextAdaptiveObjectTriplet" },
+              "maxItems": 206
+            }
+          },
+          "required": ["type", "triplets"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "description": "Passive Object Definition, row mode 10111 (Table 28; clause 13.5).", "const": "passive" },
+            "usage": { "description": "The levels it is for (Table 28).", "$ref": "#/$defs/TeletextObjectUsage" },
+            "triplets": {
+              "description": "Its triplets (clause 13.5).",
+              "type": "array",
+              "items": { "$ref": "#/$defs/TeletextPassiveObjectTriplet" },
+              "maxItems": 206
+            }
+          },
+          "required": ["type", "triplets"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "TeletextTripletCost": {
+      "description": "The triplet-cost report (script-api.md section 5.3): what the local enhancement data spends of `LOCAL_TRIPLETS`, kept incrementally by the host (DEC-7699 item 10's G0) and equal to a full re-encoding's count.",
+      "type": "object",
+      "properties": {
+        "limit": {
+          "description": "`LOCAL_TRIPLETS`, 208: 16 packets X/26 (designation codes 0 to 15, clause 9.4.1) of 13 triplets each (clause 12.3.1). Some Level 1.5 decoders read only designation codes 0 to 14 (clause 10.1), so a page meant for them keeps to 195.",
+          "const": 208
+        },
+        "used": { "description": "Triplets used, Termination Markers and Local Objects included (clause 12.3.1).", "type": "integer", "minimum": 0 },
+        "packets": { "description": "Packets X/26 the data fills, 13 triplets each (clause 12.3.1).", "type": "integer", "minimum": 0, "maximum": 16 },
+        "byFunction": {
+          "description": "Triplets by Table 27 function name, the host's Termination Markers (\"terminationMarker\") and the Object Definition triplets included.",
+          "type": "object",
+          "additionalProperties": { "type": "integer" }
+        },
+        "byObject": {
+          "description": "Triplets of each Local Object definition by id, its Object Definition triplet included (clause 13.1).",
+          "type": "object",
+          "additionalProperties": { "type": "integer" }
+        }
+      },
+      "required": ["limit", "used", "packets", "byFunction", "byObject"],
+      "additionalProperties": false
+    },
+    "TeletextNonSpacingStyle": {
+      "description": "Non-spacing attributes for `enhancement.put` (Table 29), written as column triplets that take no cell (clause 12.3).",
+      "type": "object",
+      "properties": {
+        "foreground": { "description": "Foreground Colour, column mode 00000 (Table 29).", "$ref": "#/$defs/TeletextColour" },
+        "background": { "description": "Background Colour, column mode 00011 (Table 29).", "$ref": "#/$defs/TeletextColour" },
+        "flash": {
+          "description": "Additional Flash Functions, column mode 00111 (Table 29); true is normal flash at the slow rate.",
+          "anyOf": [{ "$ref": "#/$defs/TeletextFlash" }, { "type": "boolean" }]
+        },
+        "size": { "description": "Display Attributes D0 and D6, column mode 01100 (Table 29).", "$ref": "#/$defs/TeletextSize" },
+        "underline": { "description": "Display Attributes D5, Underline/Separated Mosaics (Table 29).", "type": "boolean" },
+        "invert": { "description": "Display Attributes D4, invert colour (Table 29).", "type": "boolean" },
+        "conceal": { "description": "Display Attributes D2, conceal (Table 29).", "type": "boolean" },
+        "boxingWindow": { "description": "Display Attributes D1, Boxing/Window (Table 29).", "type": "boolean" },
+        "language": { "description": "The run's language, a BCP 47 tag: the encoder writes G0 characters with their marks and G2 characters (Table 29; script-api.md section 5.8).", "type": "string", "maxLength": 16 },
+        "fallback": {
+          "description": "Level 1 characters for the same cells, written on the page plane, which a Level 1 receiver shows: \"a suitable fall back character should be transmitted\" (Table 25; Table 1: X/26 \"has the action of overwriting the character defined for this location on the Level 1 page\").",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "TeletextFillStyle": {
+      "description": "The colours `enhancement.fill` writes over a rectangle: Foreground Colour and Background Colour triplets (Table 29, column modes 00000 and 00011).",
+      "type": "object",
+      "properties": {
+        "foreground": { "description": "Foreground Colour (Table 29).", "$ref": "#/$defs/TeletextColour" },
+        "background": { "description": "Background Colour (Table 29).", "$ref": "#/$defs/TeletextColour" }
+      },
+      "additionalProperties": false
+    },
+    "TeletextFullRowColourOptions": {
+      "description": "The options of `enhancement.fullRowColour` (Table 28, row mode 00001).",
+      "type": "object",
+      "properties": {
+        "toBottom": { "description": "S1 S0 = 11: this row and every row below (Table 28).", "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "TeletextBlockCell": {
+      "description": "One cell of a block (script-api.md section 5.4): a character or a G1 mosaic, with its colours, written into an object definition as Set Active Position, Foreground and Background Colour, and a Block Mosaic Character from the G1 Set or a G0 Character triplet (Table 29). A cell never set is not written, so what is beneath shows.",
+      "type": "object",
+      "properties": {
+        "char": { "description": "One character of the page's G0 set (clause 15.2).", "type": "string", "minLength": 1, "maxLength": 2 },
+        "sixels": { "description": "A mosaic as six bits, bit 0 top left to bit 5 bottom right (clause 15.6.1).", "type": "integer", "minimum": 0, "maximum": 63 },
+        "foreground": { "description": "Foreground Colour (Table 29).", "$ref": "#/$defs/TeletextColour" },
+        "background": { "description": "Background Colour (Table 29).", "$ref": "#/$defs/TeletextColour" },
+        "separated": { "description": "Separated mosaics, Display Attributes D5 (Table 29).", "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "TeletextBlockStyle": {
+      "description": "Colours and form for `block.sixels` (Table 29; clause 15.6.1).",
+      "type": "object",
+      "properties": {
+        "foreground": { "description": "Foreground Colour (Table 29).", "$ref": "#/$defs/TeletextColour" },
+        "background": { "description": "Background Colour (Table 29).", "$ref": "#/$defs/TeletextColour" },
+        "separated": { "description": "Separated mosaics, Display Attributes D5 (Table 29).", "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "TeletextTextColours": {
+      "description": "A text's colours as Colour Map entries (Table 29 for a block's or the bitmap's characters; script-api.md sections 5.4 and 5.11).",
+      "type": "object",
+      "properties": {
+        "foreground": { "description": "Foreground Colour (Table 29).", "$ref": "#/$defs/TeletextColour" },
+        "background": { "description": "Background Colour (Table 29).", "$ref": "#/$defs/TeletextColour" }
+      },
+      "additionalProperties": false
+    },
+    "TeletextBlockType": {
+      "description": "The object type a block is defined as (clauses 13.4 and 13.5): Passive by default, or Adaptive.",
+      "enum": ["passive", "adaptive"]
+    },
+    "TeletextLayer": {
+      "description": "A sprite's layer, 1 to 3 (DEC-7732 version 5 item 2; ANIM-8), below clause 13.2's order of object types.",
+      "enum": [1, 2, 3]
+    },
+    "TeletextSprite": {
+      "description": "A sprite: NeoTeletext's SPRITES record invoking an object at a position (ANIM-7; script-api.md section 5.7). Its frames are objects, the frame in force invoked as an Object Invocation at the sprite's origin would invoke it (ANIM-8). Stacking: clause 13.2's order holds, \"Passive Objects, Adaptive Objects, Local enhancement data, Active Objects, Level 1 page\" from highest, so a sprite whose frame is Passive lies over one whose frame is Adaptive, and both over the page, whatever their layers; `layer`, then `order`, then the sprite's number decide among sprites whose frames are of one type, the later invoked on top (ANIM-8). A sprite's type is its object definition's. Drawn at Levels 2.5 and 3.5 only.",
+      "type": "object",
+      "properties": {
+        "frames": {
+          "description": "1 to `MAX_OBJECT_FRAMES` (16) objects: Local Object ids or public and global references (ANIM-7; Table 28).",
+          "type": "array",
+          "items": { "anyOf": [{ "$ref": "nt-common.schema.json#/$defs/NtId" }, { "$ref": "#/$defs/TeletextObjectReference" }] },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "row": { "description": "The row of the sprite's origin, -24 to 24; no cell outside rows 1 to 23 is drawn (ANIM-7).", "type": "integer", "minimum": -24, "maximum": 24 },
+        "column": { "description": "The column of the sprite's origin, -39 to 39 (ANIM-7).", "type": "integer", "minimum": -39, "maximum": 39 },
+        "rows": { "description": "Rows the sprite may write from its origin, 1 to 23: its rectangle for `hits`, `overlaps` and picking (ANIM-13).", "type": "integer", "minimum": 1, "maximum": 23 },
+        "columns": { "description": "Columns the sprite may write from its origin, 1 to 40 (ANIM-13).", "type": "integer", "minimum": 1, "maximum": 40 },
+        "layer": { "description": "Its layer; 2 when left out (ANIM-8).", "$ref": "#/$defs/TeletextLayer" },
+        "order": { "description": "Its order within the layer; 0 when left out (ANIM-6 operation 16).", "$ref": "nt-common.schema.json#/$defs/NtOrder" },
+        "shown": { "description": "Whether it is drawn; true when left out (ANIM-6 operations 5 and 6).", "type": "boolean" },
+        "detectable": { "description": "Whether pointer events find it (script-api.md section 4.4).", "type": "boolean" },
+        "wheel": { "description": "Whether wheel events are delivered over it (section 4.2; DEC-7732 version 5 item 2).", "type": "boolean" },
+        "label": { "description": "Its accessible label, plain text of at most `MAX_LABEL_BYTES` (section 10.6).", "type": "string" },
+        "class": { "description": "Its classes (section 3.9).", "$ref": "nt-common.schema.json#/$defs/NtClassList" }
+      },
+      "required": ["frames", "row", "column", "rows", "columns"],
+      "additionalProperties": false
+    },
+    "TeletextKeyframe": {
+      "description": "The values a host-run teletext animation changes (script-api.md section 5.7; DEC-7732 version 5 item 6): row and column by ANIMATE moves (operation 15), shown (5 and 6), frame (17). The host sends only those operations, each tick, with no script running.",
+      "type": "object",
+      "properties": {
+        "offset": { "description": "Where in the iteration, 0 to 1 (section 3.9).", "type": "number", "minimum": 0, "maximum": 1 },
+        "row": { "description": "The origin's row (ANIM-6 operation 15).", "type": "integer", "minimum": -24, "maximum": 24 },
+        "column": { "description": "The origin's column (ANIM-6 operation 15).", "type": "integer", "minimum": -39, "maximum": 39 },
+        "shown": { "description": "Shown or hidden (ANIM-6 operations 5 and 6).", "type": "boolean" },
+        "frame": { "description": "The frame in force, 0 to 15 (ANIM-6 operation 17).", "type": "integer", "minimum": 0, "maximum": 15 },
+        "easing": { "description": "The easing to the next keyframe (section 3.9).", "$ref": "nt-common.schema.json#/$defs/NtEasing" }
+      },
+      "additionalProperties": false
+    },
+    "TeletextMove": {
+      "description": "ANIMATE operation 15 on a teletext sprite as strict JSON (ANIM-6; script-api.md section 10.2): to a row and a column, in that order, as every teletext call takes them. Only sprites move; a control takes show, hide, look and reset (`NtAnimateOperation`).",
+      "type": "object",
+      "properties": {
+        "operation": { "description": "Move (ANIM-6 operation 15).", "const": "move" },
+        "id": { "description": "The sprite (section 3.9).", "$ref": "nt-common.schema.json#/$defs/NtId" },
+        "row": { "description": "The origin's row, -24 to 24 (ANIM-7).", "type": "integer", "minimum": -24, "maximum": 24 },
+        "column": { "description": "The origin's column, -39 to 39 (ANIM-7).", "type": "integer", "minimum": -39, "maximum": 39 }
+      },
+      "required": ["operation", "id", "row", "column"],
+      "additionalProperties": false
+    },
+    "TeletextControlOptions": {
+      "description": "The options of a control, cells the page answers itself (the engine's decision E.127; script-api.md section 5.7).",
+      "type": "object",
+      "properties": {
+        "joined": { "description": "Whether this row continues the control that ends on the row above at the same column and width, as one more row of one target (the engine's decision E.127; script-api.md section 5.7).", "type": "boolean" },
+        "label": { "description": "Its accessible label, plain text of at most `MAX_LABEL_BYTES` (section 10.6).", "type": "string" },
+        "class": { "description": "Its classes (section 3.9).", "$ref": "nt-common.schema.json#/$defs/NtClassList" }
+      },
+      "additionalProperties": false
+    },
+    "TeletextColourMapOptions": {
+      "description": "Where `colourMap.define` allocates (clause 12.4, Table 30): CLUTs 2 and 3 by X/28/0 Format 1 at Level 2.5; with `level35`, CLUTs 0 and 1 by X/28/4 too (Level 3.5), never entry 8.",
+      "type": "object",
+      "properties": {
+        "level35": { "description": "Also allocate in CLUTs 0 and 1, which only Level 3.5 redefines (clause 12.4; Table 25).", "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "TeletextMosaicStyle": {
+      "description": "A mosaic surface's look (DEC-7699 item 10's G2; script-api.md section 5.10): one Mosaic colour (Table 26, 1/1 to 1/7) for the whole surface, an optional background, and the form.",
+      "type": "object",
+      "properties": {
+        "foreground": { "description": "The Mosaic colour code placed before each row (Table 26).", "$ref": "#/$defs/TeletextLevel1Colour" },
+        "background": { "description": "New Background or Black Background before each row, two cells or one (Table 26).", "$ref": "#/$defs/TeletextLevel1Colour" },
+        "separated": { "description": "Separated Mosaics (1/10) rather than contiguous (Table 26).", "type": "boolean" }
+      },
+      "required": ["foreground"],
+      "additionalProperties": false
+    },
+    "TeletextRectangleOptions": {
+      "description": "Whether a rectangle drawn on a surface or the bitmap is filled or an outline (script-api.md sections 5.10 and 5.11; DEC-7245).",
+      "type": "object",
+      "properties": {
+        "fill": { "description": "Filled; an outline when false (section 5.11).", "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "TeletextBitmapBlitOptions": {
+      "description": "The options of `bitmap.blit` (script-api.md section 5.11; DEC-7245).",
+      "type": "object",
+      "properties": {
+        "transparent": { "description": "The byte that leaves a sixel as it is, 0 to 255; 255 when left out (section 5.11).", "type": "integer", "minimum": 0, "maximum": 255 }
+      },
+      "additionalProperties": false
+    },
+    "TeletextPresented": {
+      "description": "What `bitmap.present()` returns (script-api.md section 5.11; DEC-7245; the engine's DEC-7355).",
+      "type": "object",
+      "properties": {
+        "cells": { "description": "Cells that look different from the frame shown before (section 5.11).", "type": "integer", "minimum": 0 },
+        "lossy": {
+          "description": "Cells of the owned rows that do not show exactly what was asked: a sixel drawn in another colour than its own, or a reserved character not shown. At Levels 1 and 1.5 what is asked is each sixel's colour as the nearest of CLUT 0's eight (section 5.11).",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["cells", "lossy"],
+      "additionalProperties": false
+    },
+    "TeletextBounds": {
+      "description": "A sprite's or control's cells at this tick (script-api.md section 3.9): x the column, y the row, both in cells (section 4.4).",
+      "type": "object",
+      "properties": {
+        "x": { "description": "The first column (section 4.4).", "type": "integer" },
+        "y": { "description": "The first row (section 4.4).", "type": "integer" },
+        "width": { "description": "Columns (section 4.4).", "type": "integer" },
+        "height": { "description": "Rows (section 4.4).", "type": "integer" }
+      },
+      "required": ["x", "y", "width", "height"],
+      "additionalProperties": false
+    },
+    "TeletextLanguageOptions": {
+      "description": "A language for one call (script-api.md section 5.8): a BCP 47 tag from the engine's list; the manifest's when left out.",
+      "type": "object",
+      "properties": {
+        "language": { "description": "The tag (section 5.8).", "type": "string", "maxLength": 16 }
+      },
+      "additionalProperties": false
+    },
+    "TeletextLanguage": {
+      "description": "One language the engine's encoder writes (script-api.md section 5.8; `neoteletext_formats::languages()`).",
+      "type": "object",
+      "properties": {
+        "tag": { "description": "Its BCP 47 tag (section 5.8).", "type": "string" },
+        "name": { "description": "Its English name (section 5.8).", "type": "string" },
+        "direction": { "description": "Its writing direction (section 5.8).", "enum": ["ltr", "rtl"] }
+      },
+      "required": ["tag", "name", "direction"],
+      "additionalProperties": false
+    }
+  }
+}

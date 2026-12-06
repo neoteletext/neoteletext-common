@@ -1,0 +1,1518 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://neoteletext.com/script-api/3/nt-regis.schema.json",
+  "title": "The ReGIS API nt.regis, version 3: the data shapes",
+  "description": "The ReGIS API `nt.regis`, version 3: ReGIS as the VT330/VT340 Programmer Reference Manual, Volume 2 (\"the manual\") defines it, with NeoTeletext's numbered drawings (ReGIS v2, regis-v2.md; DEC-7748) and the ANIMATE record (ANIM-6). Chapters, sections and tables are the manual's own, and every name is the manual's own term (REQ-7791; DEC-7732 version 5 item 3; script-api.md section 6).\nThe shape is ReGIS's: commands as typed data, one object a command, keyed by the command's name (position P, vector V, curve C, text T, write W, fill F, a macrograph call @) with the command's own options; or ReGIS's own text, written with the tagged template `regis` and checked at the call by the renderer's own reader (DEC-7818). Both forms produce the same commands and may be mixed in one array.\nTwo places to draw, as ReGIS v2 has two (regis-v2.md section \"Model\"):\n- `screen`, the base: ReGIS as the VT340 runs it, appended in order to one stream whose state (position, write controls, text controls, screen addressing) persists from call to call, drawn at once on the base bitmap and never replayed;\n- `drawing` and `define`: numbered drawings, each replayed by the receiver from a fresh drawing context (regis-v2.md section \"Rules for contents\" rule 1).\nThe composition rule (DEC-7732 version 5 item 3): the screen is the base with the numbered drawings drawn over it, layer by layer and then by order, each from a fresh context; the base and the drawings of layer 0 make the background raster; a base command's complement writing, erase writing and plane select act on the base bitmap's own stored locations, never on a drawing's pixels, and the drawings over the area it changed are drawn again over the new base; a drawing's act on the locations beneath it as composed, the base and every drawing drawn before it (regis-v2.md rule 2); S(E) and scroll act on the base only; the output map is one for both (rule 4).\nCoordinates (chapter 2, section 2.1; chapter 4): a drawing always uses the default screen addressing, one unit a pixel of NeoTeletext's 960 by 540 screen, origin top left, y down (DEC-7789); the base uses the addressing its last S(A) set. A number is an absolute coordinate and must be 0 or more: \"There is no valid way to specify an absolute negative address\" (section 2.1.2), so a negative number is a RangeError naming that section. \"+n\" and \"-n\" are relative to the current position, which may go negative.\nColours are the manual's two colour systems (section 2.4): hue, lightness and saturation with hue 0 blue, 120 red and 240 green, or the RGB system's eight letters, and nothing else (REQ-7791).\nNot offered: L, the loadable character sets (chapter 8), by the owner's DEC-7800; S(T), S(P), P(P), S(C), S(H) and R, as DEC-7732 version 5 item 3 records. The departures that stand (DEC-7732 version 5 item 9): the 960 by 540 screen (DEC-7789); S, L, R and D with no effect inside a numbered drawing (regis-v2.md rule 3, DEC-7748); NeoTeletext's numbered drawings, ANIMATE and calls (DEC-7748); L withdrawn (DEC-7800). NeoTeletext's receiver behaviours beyond the manual (the even-odd fill of any outline, 4,096 fill vertices) are labelled as such where they apply.",
+  "$defs": {
+    "RegisCoordinate": {
+      "description": "A coordinate (chapter 4): a number, 0 to `MAX_COORDINATE` (32,767; regis::limits::MAX_COORDINATE), is absolute (section 4.1.1), never negative (section 2.1.2: \"There is no valid way to specify an absolute negative address\"; a negative number is a RangeError naming that section); \"+n\" or \"-n\" is relative to the current position (section 4.1.2), and may reach a negative address as the manual allows. Numbers are whole: \"The VT300 is an integer-oriented device\" (section 1.3.3); a fraction is a RangeError naming that section.",
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32767
+        },
+        {
+          "type": "string",
+          "pattern": "^[+-][0-9]+$"
+        }
+      ],
+      "x-typescript": "number | `+${number}` | `-${number}`"
+    },
+    "RegisExtent": {
+      "description": "An extent [x, y] (sections 1.3.2.2 and 4.1). null leaves that part where it is (section 4.1.3): [null, 200] is ReGIS's [,200]; [null, null] is [], which V draws as a dot (section 5.2).",
+      "type": "array",
+      "prefixItems": [
+        {
+          "title": "x",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RegisCoordinate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        {
+          "title": "y",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RegisCoordinate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "RegisPixelVectors": {
+      "description": "Pixel vectors (section 1.11; section 4.1.4): digits 0 to 7, each one step of the PV multiplication (section 1.11.1); 0 right, 2 up, 4 left, 6 down, whatever the addressing (section 2.1).",
+      "type": "object",
+      "properties": {
+        "pixelVectors": {
+          "description": "The digits, written <…> as section 4.1.4 writes them.",
+          "type": "string",
+          "pattern": "^[0-7]+$"
+        }
+      },
+      "required": [
+        "pixelVectors"
+      ],
+      "additionalProperties": false
+    },
+    "RegisStackOption": {
+      "description": "The position stack (P(B), P(S), V(B), V(S) and (E); sections 4.2 and 5.4), `MAX_POSITION_STACK` deep (16; regis::limits::MAX_POSITION_STACK), shared by P and V. \"bounded\" (B, section 4.2.1): at the matching end, V draws back to the saved position and P returns to it. \"unbounded\" (S, section 4.2.2): a placeholder; the end moves and draws nothing. The host refuses a stack left unbalanced at the end of a command array.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "begin": {
+              "description": "(B) or (S) (section 4.2).",
+              "enum": [
+                "bounded",
+                "unbounded"
+              ]
+            }
+          },
+          "required": [
+            "begin"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "end": {
+              "description": "(E) (section 4.2).",
+              "const": true
+            }
+          },
+          "required": [
+            "end"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RegisStep": {
+      "description": "One item of a P or V command (chapters 4 and 5): an extent, pixel vectors, or a stack option.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RegisExtent"
+        },
+        {
+          "$ref": "#/$defs/RegisPixelVectors"
+        },
+        {
+          "$ref": "#/$defs/RegisStackOption"
+        }
+      ]
+    },
+    "RegisColorLetter": {
+      "description": "The RGB system's letters (section 2.4.4.1): D dark (black), R red, G green, B blue, C cyan, Y yellow, M magenta, W white. A letter names a colour, not a location: the receiver matches it to the closest location (sections 2.5 and 3.3).",
+      "enum": [
+        "D",
+        "R",
+        "G",
+        "B",
+        "C",
+        "Y",
+        "M",
+        "W"
+      ]
+    },
+    "RegisHls": {
+      "description": "The HLS system (section 2.4.4.2): hue 0 to 360 with 0 blue, 120 red and 240 green, lightness and saturation 0 to 100 per cent; S(M n(Hh Ll Ss)).",
+      "type": "object",
+      "properties": {
+        "h": {
+          "description": "Hue, degrees 0 to 360; 0 blue, 120 red, 240 green (section 2.4.4.2).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 360
+        },
+        "l": {
+          "description": "Lightness, per cent 0 to 100 (section 2.4.4.2).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "s": {
+          "description": "Saturation, per cent 0 to 100 (section 2.4.4.2).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "h",
+        "l",
+        "s"
+      ],
+      "additionalProperties": false
+    },
+    "RegisColorSpecifier": {
+      "description": "The colour specifiers W(I(…)) and S(I(…)) take (sections 3.3 and 2.5): an RGB letter or an HLS value, matched by the receiver to the closest location.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RegisHls"
+        },
+        {
+          "$ref": "#/$defs/RegisColorLetter"
+        }
+      ]
+    },
+    "RegisColor": {
+      "description": "A colour for an output map location, S(M n(…)) (section 2.4): an HLS value, an RGB letter, or lightness alone, a monochrome shade, S(M n(L l)) (section 2.4.3), which the VT340 uses for both its monochrome and colour values.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RegisHls"
+        },
+        {
+          "$ref": "#/$defs/RegisColorLetter"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "l": {
+              "description": "Lightness alone, per cent 0 to 100 (section 2.4.3).",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "l"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RegisLocation": {
+      "description": "An output map location, 0 to 15 (section 2.4; table 2-3). Location numbers matter in ReGIS: complement writing and plane select act on their bits (sections 3.4 and 3.5.3).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 15
+    },
+    "RegisForegroundIntensity": {
+      "description": "W(I …), Foreground Intensity (section 3.3): an output map location, written W(I n); or a colour specifier, written as given, W(I(R)) or W(I(H180L50S100)), with which \"the VT300 compares your color to the colors stored in the output map and uses the closest match\"; the manual warns that a colour far from every location gives an unpredictable result. NeoTeletext's renderer takes the location nearest by the sum of the squared differences of red, green and blue in per cent, the lowest-numbered on a tie, and the host's bounds and reports name the location it chose. In the default output map (table 2-3) the letters match D 0, B 1, R 2, G 3, M 4, C 5, Y 6 and W 15 (grey 75 per cent: table 2-3 has no white).",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RegisLocation"
+        },
+        {
+          "$ref": "#/$defs/RegisColorSpecifier"
+        }
+      ]
+    },
+    "RegisBit": {
+      "description": "One bit of a binary pattern (section 3.2.2).",
+      "enum": [
+        "0",
+        "1"
+      ]
+    },
+    "RegisBits2": {
+      "description": "Two bits of a binary pattern (section 3.2.2), as a building block of `RegisBinaryPattern`.",
+      "type": "string",
+      "pattern": "^[01]{2}$",
+      "x-typescript": "`${RegisBit}${RegisBit}`"
+    },
+    "RegisBits4": {
+      "description": "Four bits of a binary pattern (section 3.2.2), as a building block of `RegisBinaryPattern`.",
+      "type": "string",
+      "pattern": "^[01]{4}$",
+      "x-typescript": "`${RegisBits2}${RegisBits2}`"
+    },
+    "RegisBinaryPattern": {
+      "description": "A binary pattern (section 3.2.2): \"a pattern of 1 and 0 bits, from 2 to 8 bits long\". The manual's receiver keeps only the last 8 of a longer one; the type takes 2 to 8, so nothing written is dropped.",
+      "type": "string",
+      "pattern": "^[01]{2,8}$",
+      "x-typescript": "\n  | RegisBits2\n  | `${RegisBits2}${RegisBit}`\n  | RegisBits4\n  | `${RegisBits4}${RegisBit}`\n  | `${RegisBits4}${RegisBits2}`\n  | `${RegisBits4}${RegisBits2}${RegisBit}`\n  | `${RegisBits4}${RegisBits4}`"
+    },
+    "RegisPattern": {
+      "description": "Pattern Control, W(P …) (section 3.2): a standard pattern 0 to 9 (section 3.2.1, table 3-1), or a binary pattern (section 3.2.2).",
+      "oneOf": [
+        {
+          "enum": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "$ref": "#/$defs/RegisBinaryPattern"
+        }
+      ]
+    },
+    "RegisShading": {
+      "description": "Shading Control, W(S…) (section 3.7). true is W(S1), shading to the row of the current position; false W(S0) (section 3.7.1). A reference line (section 3.7.2, table 3-6), absolute or relative: `toY` W(S1[,y]), `toX` W(S1(X)[x]). A shading character (section 3.7.3), W(S'c'), alone or with a reference line, W(S'c'[,y]) or W(S'c'(X)[x]); the top 8 by 8 of the character's cell is tiled. The manual prints the character's horizontal form as `[<Y position>]`; the host writes `[,y]`, the form every other horizontal reference line has, since `[y]` would be read as an x (section 4.1.3).",
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "toY": {
+              "description": "A horizontal reference line at this y, W(S1[,y]) (section 3.7.2).",
+              "$ref": "#/$defs/RegisCoordinate"
+            },
+            "character": {
+              "description": "The shading character, W(S'c'[,y]) (section 3.7.3).",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1
+            }
+          },
+          "required": [
+            "toY"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "toX": {
+              "description": "A vertical reference line at this x, W(S1(X)[x]) (section 3.7.2).",
+              "$ref": "#/$defs/RegisCoordinate"
+            },
+            "character": {
+              "description": "The shading character, W(S'c'(X)[x]) (section 3.7.3).",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1
+            }
+          },
+          "required": [
+            "toX"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "character": {
+              "description": "The shading character alone, W(S'c') (section 3.7.3), shading to the row of the current position.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1
+            }
+          },
+          "required": [
+            "character"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RegisWritingStyle": {
+      "description": "Writing Styles (section 3.5): W(V) overlay (3.5.1), W(R) replace (3.5.2), W(C) complement (3.5.3), W(E) erase (3.5.4). Complement changes \"the binary code for that pixel to its opposite value\" in the planes plane select allows, ignoring the foreground intensity.",
+      "enum": [
+        "overlay",
+        "replace",
+        "complement",
+        "erase"
+      ]
+    },
+    "RegisWriteControls": {
+      "description": "W(…), the write controls (chapter 3, table 3-6). As a command they last until changed; as the `write` option of another command, until its end (sections 5.5, 6.5 and 7.12). In F only the last W has an effect (section 11.4).",
+      "type": "object",
+      "properties": {
+        "pvMultiplication": {
+          "description": "PV Multiplication, W(M n) (section 3.1): pixels moved for each pixel-vector digit.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32767
+        },
+        "pattern": {
+          "description": "Pattern Control, W(P n) (section 3.2).",
+          "$ref": "#/$defs/RegisPattern"
+        },
+        "patternMultiplication": {
+          "description": "Pattern Multiplication, W(P n(M m)) (section 3.2.3): pixels drawn for each pattern bit, 1 to `MAX_PATTERN_MULTIPLIER` (16; regis::limits::MAX_PATTERN_MULTIPLIER), default 2.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "planeSelect": {
+          "description": "Plane Select Control, W(F n) (section 3.4, table 3-3): a 4-bit write mask, one bit a plane; only these bits of a pixel's location change.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "foregroundIntensity": {
+          "description": "Foreground Intensity, W(I …) (section 3.3).",
+          "$ref": "#/$defs/RegisForegroundIntensity"
+        },
+        "writingStyle": {
+          "description": "Writing Styles, W(V), W(R), W(C), W(E) (section 3.5).",
+          "$ref": "#/$defs/RegisWritingStyle"
+        },
+        "negativePattern": {
+          "description": "Negative Pattern Control, W(N1), W(N0) (section 3.6): swaps the pattern's 1-bits and 0-bits.",
+          "type": "boolean"
+        },
+        "shading": {
+          "description": "Shading Control, W(S…) (section 3.7).",
+          "$ref": "#/$defs/RegisShading"
+        }
+      },
+      "additionalProperties": false
+    },
+    "RegisCircle": {
+      "description": "The two circles of C (section 6.2). The position is unchanged after either.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "through": {
+              "description": "C[x,y] (section 6.2.1): a circle about the current position, through the point.",
+              "$ref": "#/$defs/RegisExtent"
+            }
+          },
+          "required": [
+            "through"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "center": {
+              "description": "C(C)[x,y] (section 6.2.2): a circle about the point, through the current position.",
+              "$ref": "#/$defs/RegisExtent"
+            }
+          },
+          "required": [
+            "center"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RegisCurve": {
+      "description": "The forms of C, each as the manual gives it (chapter 6, table 6-1). Angles count counterclockwise when positive and clockwise when negative (section 6.3).",
+      "oneOf": [
+        {
+          "description": "C[x,y] or C(C)[x,y] (section 6.2).",
+          "type": "object",
+          "properties": {
+            "circle": {
+              "description": "Which circle (section 6.2).",
+              "$ref": "#/$defs/RegisCircle"
+            }
+          },
+          "required": [
+            "circle"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "C(A d)[x,y] (section 6.3.1): an arc of `arc` degrees about the current position, starting at the point; the position returns to the centre.",
+          "type": "object",
+          "properties": {
+            "arc": {
+              "description": "Degrees, -360 to 360; positive counterclockwise (section 6.3).",
+              "type": "integer",
+              "minimum": -360,
+              "maximum": 360
+            },
+            "start": {
+              "description": "Where the arc starts (section 6.3.1).",
+              "$ref": "#/$defs/RegisExtent"
+            }
+          },
+          "required": [
+            "arc",
+            "start"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "C(A d C)[x,y] (section 6.3.2): an arc of `arc` degrees about the point, starting at the current position; the position ends at the arc's end.",
+          "type": "object",
+          "properties": {
+            "arc": {
+              "description": "Degrees, -360 to 360; positive counterclockwise (section 6.3).",
+              "type": "integer",
+              "minimum": -360,
+              "maximum": 360
+            },
+            "center": {
+              "description": "The arc's centre (section 6.3.2).",
+              "$ref": "#/$defs/RegisExtent"
+            }
+          },
+          "required": [
+            "arc",
+            "center"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "C(S) … (E) (section 6.4.3): an open interpolated curve through the positions.",
+          "type": "object",
+          "properties": {
+            "open": {
+              "description": "The positions (section 6.4.3).",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RegisExtent"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "open"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "C(B) … (E) (section 6.4.2): a closed interpolated curve.",
+          "type": "object",
+          "properties": {
+            "closed": {
+              "description": "The positions (section 6.4.2).",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RegisExtent"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "closed"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RegisCurves": {
+      "description": "One curve, or several in one C command (table 6-1: \"that command can include several curves\").",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RegisCurve"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RegisCurve"
+          },
+          "minItems": 1
+        }
+      ]
+    },
+    "RegisSevenBitDesignator": {
+      "description": "The 7-bit designator NeoTeletext provides for GL or GR (section 7.3, table 7-1): (B, ASCII. The manual's other designators (DEC Special Graphics, DEC Technical, the national replacement sets) name sets NeoTeletext does not provide, and no page may bring its own (DEC-6669 item 1, DEC-7800).",
+      "enum": [
+        "(B"
+      ]
+    },
+    "RegisEightBitDesignator": {
+      "description": "The 8-bit designator NeoTeletext provides for GR (section 7.3.2, table 7-2): )%5, DEC Supplemental Graphic, the right half of DEC Multinational (DEC-6669 item 1). ISO Latin-1 supplemental is not provided (DEC-7800).",
+      "enum": [
+        ")%5"
+      ]
+    },
+    "RegisCharacterSet": {
+      "description": "Character Set Option with alphabet 0 (section 7.3): T(A0(L\"(B\")) designates ASCII into GL (section 7.3.1), T(A0(R\")%5\")) DEC Supplemental Graphic into GR (section 7.3.2): the provided sets the designators of tables 7-1 and 7-2 can name. NeoTeletext's renderer reads and skips designators today; the encoder work (TODO-7734) makes them select these sets.",
+      "type": "object",
+      "properties": {
+        "gl": {
+          "description": "T(A0(L\"…\")) (section 7.3.1, table 7-1).",
+          "$ref": "#/$defs/RegisSevenBitDesignator"
+        },
+        "gr": {
+          "description": "T(A0(R\"…\")) (section 7.3.2, tables 7-1 and 7-2).",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RegisSevenBitDesignator"
+            },
+            {
+              "$ref": "#/$defs/RegisEightBitDesignator"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "RegisItalic": {
+      "description": "Italics, T(I a) (section 7.9): 0, ±22 or ±45 degrees, the values the manual maps every argument to; positive \"the slant is up and to left\".",
+      "enum": [
+        0,
+        22,
+        -22,
+        45,
+        -45
+      ]
+    },
+    "RegisTextOptions": {
+      "description": "ReGIS's text options (chapter 7, table 7-4), each by the manual's own name. As a text command's `options` they last until its end (section 7.10); as a `textOptions` command, until changed.",
+      "type": "object",
+      "properties": {
+        "size": {
+          "description": "T(S n): standard size 0 to 16 (section 7.5.1, table 7-3): sets the display cell, unit cell and character positioning.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16
+        },
+        "displayCell": {
+          "description": "T(S[w,h]): the display cell, the area each character takes (section 7.5.2); each side 0 to `MAX_CELL_SIDE` (2,560; regis::limits::MAX_CELL_SIDE).",
+          "type": "array",
+          "prefixItems": [
+            {
+              "title": "width",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2560
+            },
+            {
+              "title": "height",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2560
+            }
+          ],
+          "items": false
+        },
+        "unitCell": {
+          "description": "T(U[w,h]): the unit cell, the size of the character's shape (section 7.5.3); each side 0 to `MAX_CELL_SIDE`.",
+          "type": "array",
+          "prefixItems": [
+            {
+              "title": "width",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2560
+            },
+            {
+              "title": "height",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2560
+            }
+          ],
+          "items": false
+        },
+        "height": {
+          "description": "T(H n): height multiplier 1 to 256 (section 7.6).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "sizeMultiplier": {
+          "description": "T(M[w,h]): size multiplier (section 7.7).",
+          "type": "array",
+          "prefixItems": [
+            {
+              "title": "width",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            {
+              "title": "height",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            }
+          ],
+          "items": false
+        },
+        "characterPositioning": {
+          "description": "Character positioning, T[dx,dy] (section 7.4; tables 7-4 and 1-2): the relative move after each character.",
+          "type": "array",
+          "prefixItems": [
+            {
+              "title": "dx",
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32767
+            },
+            {
+              "title": "dy",
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32767
+            }
+          ],
+          "items": false
+        },
+        "stringTilt": {
+          "description": "String Tilt, T(D a) (section 7.8.3): turns the string and its characters, to the nearest 45 degrees.",
+          "type": "integer",
+          "minimum": -360,
+          "maximum": 360
+        },
+        "characterTilt": {
+          "description": "String/Character Tilt, the second T(D a) of T(D a,S n,D a) (section 7.8.4): turns the characters only.",
+          "type": "integer",
+          "minimum": -360,
+          "maximum": 360
+        },
+        "italic": {
+          "description": "Italics, T(I a) (section 7.9).",
+          "$ref": "#/$defs/RegisItalic"
+        },
+        "pvSpacing": {
+          "description": "PV Spacing, T<pv> (section 7.11): half-cell moves before the string, for subscripts, superscripts and overstrikes; not multiplied by PV Multiplication.",
+          "type": "string",
+          "pattern": "^[0-7]+$"
+        },
+        "characterSet": {
+          "description": "GL and GR with alphabet 0 (section 7.3).",
+          "$ref": "#/$defs/RegisCharacterSet"
+        },
+        "language": {
+          "description": "NeoTeletext's provided sets for other scripts (DEC-6669 items 1 and 4): a BCP 47 tag from the engine's list (script-api.md section 5.8). The host selects T(A n), alphabet `FIRST_PROVIDED_ALPHABET` (100) to 154, set n - 100 of the `PROVIDED_SETS` (55) provided sets, drawn from glyphs the caller gives the renderer, never loaded by the page (regis-v2.md section \"Provided character sets\"). Left out, alphabet 0. The loadable alphabets 1 to 3 (section 7.3.3) are not offered (DEC-7800).",
+          "type": "string",
+          "maxLength": 16
+        }
+      },
+      "additionalProperties": false
+    },
+    "RegisPositionWrite": {
+      "description": "A temporary write control on P: only PV Multiplication affects a move (section 1.3.2.1: \"P(W(M100)) This is a pixel vector (PV) multiplication temporary write option to the P position command\").",
+      "type": "object",
+      "properties": {
+        "pvMultiplication": {
+          "description": "W(M n) for this P only (sections 1.3.2.1 and 3.1).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32767
+        }
+      },
+      "additionalProperties": false
+    },
+    "RegisFillCommand": {
+      "description": "The commands allowed inside F(…) (chapter 11): V (section 11.1), C (section 11.2), P (section 11.3) and W (section 11.4), and a macrograph call, as section 11.5's \"F(@A)\" fills the outline a macrograph draws (figure 11-5: F(W(I1),@X)). Only the last W in F has an effect (section 11.4).",
+      "oneOf": [
+        {
+          "description": "P inside F (section 11.3).",
+          "type": "object",
+          "properties": {
+            "position": {
+              "description": "The steps (chapter 4).",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RegisStep"
+              },
+              "minItems": 1
+            },
+            "write": {
+              "description": "PV Multiplication for this P (section 1.3.2.1).",
+              "$ref": "#/$defs/RegisPositionWrite"
+            }
+          },
+          "required": [
+            "position"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "V inside F (section 11.1).",
+          "type": "object",
+          "properties": {
+            "vector": {
+              "description": "The steps (chapter 5).",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RegisStep"
+              },
+              "minItems": 1
+            },
+            "write": {
+              "description": "Temporary write controls (section 5.5).",
+              "$ref": "#/$defs/RegisWriteControls"
+            }
+          },
+          "required": [
+            "vector"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "C inside F (section 11.2).",
+          "type": "object",
+          "properties": {
+            "curve": {
+              "description": "The curve or curves (chapter 6).",
+              "$ref": "#/$defs/RegisCurves"
+            },
+            "write": {
+              "description": "Temporary write controls (section 6.5).",
+              "$ref": "#/$defs/RegisWriteControls"
+            }
+          },
+          "required": [
+            "curve"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "@x inside F (section 11.5, figure 11-5).",
+          "type": "object",
+          "properties": {
+            "call": {
+              "description": "The macrograph's id (section 9.3).",
+              "$ref": "nt-common.schema.json#/$defs/NtId"
+            }
+          },
+          "required": [
+            "call"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "W inside F (section 11.4).",
+          "type": "object",
+          "properties": {
+            "write": {
+              "description": "The write controls (chapter 3).",
+              "$ref": "#/$defs/RegisWriteControls"
+            }
+          },
+          "required": [
+            "write"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RegisCommand": {
+      "description": "One ReGIS command of a drawing's contents or the base (table 1-1). S, L, R and D have no effect inside a drawing (regis-v2.md section \"Rules for contents\" rule 3), so they are not offered here; S is offered on the base (`RegisScreenCommand`), and L is withdrawn (DEC-7800).",
+      "oneOf": [
+        {
+          "description": "P, Position (chapter 4): move without drawing.",
+          "type": "object",
+          "properties": {
+            "position": {
+              "description": "The steps: extents, pixel vectors and stack options (sections 4.1 and 4.2).",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RegisStep"
+              },
+              "minItems": 1
+            },
+            "write": {
+              "description": "PV Multiplication for this P (section 1.3.2.1).",
+              "$ref": "#/$defs/RegisPositionWrite"
+            }
+          },
+          "required": [
+            "position"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "V, Vector (chapter 5): a line to each extent in turn; [null, null] draws the pixel at the current position, V[] (section 5.2).",
+          "type": "object",
+          "properties": {
+            "vector": {
+              "description": "The steps (sections 5.3 and 5.4).",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RegisStep"
+              },
+              "minItems": 1
+            },
+            "write": {
+              "description": "Temporary write controls (section 5.5).",
+              "$ref": "#/$defs/RegisWriteControls"
+            }
+          },
+          "required": [
+            "vector"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "C, Curve (chapter 6): one curve, or several in one command (table 6-1).",
+          "type": "object",
+          "properties": {
+            "curve": {
+              "description": "The curve or curves (chapter 6).",
+              "$ref": "#/$defs/RegisCurves"
+            },
+            "write": {
+              "description": "Temporary write controls (section 6.5).",
+              "$ref": "#/$defs/RegisWriteControls"
+            }
+          },
+          "required": [
+            "curve"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "T'…', Text (chapter 7): the string, its character cell's top left at the current position (section 7.1). At most `MAX_STRING_BYTES` bytes after encoding (1,024; regis::limits::MAX_STRING_BYTES).",
+          "type": "object",
+          "properties": {
+            "text": {
+              "description": "The string (section 7.2); quoting is the host's.",
+              "type": "string"
+            },
+            "options": {
+              "description": "Text options for this string only, T(…)'…' (section 7.10).",
+              "$ref": "#/$defs/RegisTextOptions"
+            },
+            "write": {
+              "description": "Temporary write controls (section 7.12).",
+              "$ref": "#/$defs/RegisWriteControls"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "T(…) with no string (chapter 7, table 7-4): text options set until changed.",
+          "type": "object",
+          "properties": {
+            "textOptions": {
+              "description": "The options (table 7-4).",
+              "$ref": "#/$defs/RegisTextOptions"
+            }
+          },
+          "required": [
+            "textOptions"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "T(B) and T(E), Temporary Text Control (section 7.10): save and restore the text controls, `MAX_TEXT_STACK` deep (16; regis::limits::MAX_TEXT_STACK).",
+          "type": "object",
+          "properties": {
+            "textControls": {
+              "description": "T(B) save, T(E) restore (section 7.10).",
+              "enum": [
+                "save",
+                "restore"
+              ]
+            }
+          },
+          "required": [
+            "textControls"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "F(…), Polygon Fill (chapter 11): the outline traced inside is filled and the position returns. The manual asks for one closed outline that does not cross itself, of 3 to 256 vertices, and calls other outlines unpredictable (sections 11.5 and 11.6). NeoTeletext's renderer goes further, as its own receiver behaviour, not the manual's: it fills any outline by the even-odd rule, and takes up to `MAX_FILL_VERTICES` (4,096; regis::limits::MAX_FILL_VERTICES) vertices. A picture that must look the same on a VT340 keeps to the manual's.",
+          "type": "object",
+          "properties": {
+            "fill": {
+              "description": "The commands that trace the outline (sections 11.1 to 11.5).",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RegisFillCommand"
+              },
+              "minItems": 1
+            },
+            "write": {
+              "description": "Temporary write controls for the fill (section 11.4).",
+              "$ref": "#/$defs/RegisWriteControls"
+            }
+          },
+          "required": [
+            "fill"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "@x, Invoke Macrograph (section 9.3): a macrograph, by its id (`nt.regis.macrograph`), inserted into the command stream here.",
+          "type": "object",
+          "properties": {
+            "call": {
+              "description": "The macrograph's id; the host writes its letter (section 9.3).",
+              "$ref": "nt-common.schema.json#/$defs/NtId"
+            }
+          },
+          "required": [
+            "call"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "ReGIS text sent as written, checked by the renderer's own reader under the raw escape's rules (REQ-7711, DEC-7713; script-api.md section 6.12). It may call the context's own macrographs by their letters.",
+          "type": "object",
+          "properties": {
+            "raw": {
+              "description": "The fragment, printable ASCII (REQ-7711 rule 2).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "raw"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "W(…) as a command (chapter 3): the write controls until changed.",
+          "type": "object",
+          "properties": {
+            "write": {
+              "description": "The write controls (table 3-6).",
+              "$ref": "#/$defs/RegisWriteControls"
+            }
+          },
+          "required": [
+            "write"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RegisText": {
+      "description": "ReGIS's own text, as the tagged template `regis` makes it (DEC-7818): the text with every interpolated value written in ReGIS's syntax. It is checked where it is used, by the renderer's own reader (`regis::Reader`, the reader of the raw escape, REQ-7711), with the text around it, so a macrograph's body may be part of a command (section 9.1). What it may hold is exactly what the typed commands may express: no S, L, R or D inside a drawing (regis-v2.md rule 3), no L anywhere (DEC-7800), no macrograph definition or clear, and the raw escape's limits (script-api.md section 6.12).",
+      "type": "object",
+      "x-base": true,
+      "properties": {
+        "regisText": {
+          "description": "The ReGIS text, printable ASCII (section 1.4; REQ-7711 rule 2).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "regisText"
+      ]
+    },
+    "RegisMacrograph": {
+      "description": "What `nt.regis.macrograph` returns (chapter 9): the call @x as ReGIS text, so that it can be written in a template or placed in a command array, and its letter, for raw text (section 9.3). The letter is the host's choice and may differ from one page load to the next.",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/RegisText"
+        }
+      ],
+      "properties": {
+        "letter": {
+          "description": "The macrograph's letter, A to Z (section 9.2).",
+          "type": "string",
+          "pattern": "^[A-Z]$"
+        }
+      },
+      "required": [
+        "letter"
+      ],
+      "unevaluatedProperties": false
+    },
+    "RegisContents": {
+      "description": "A drawing's contents or a macrograph's body: ReGIS text from the `regis` template, or an array of typed commands and ReGIS text, mixed in any order (DEC-7818 item 3). Both forms produce the same commands.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RegisText"
+        },
+        {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/RegisCommand"
+              },
+              {
+                "$ref": "#/$defs/RegisText"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "RegisAddressing": {
+      "description": "S(A[x1,y1][x2,y2]), Display Addressing (section 2.1): the coordinates of the upper-left and lower-right corners of the 960 by 540 raster from here on (DEC-7789). Reversed axes are allowed: a right value below the left makes x increase to the left, a bottom value below the top makes y increase upward (section 2.1.2). Each value is 0 or more, as every absolute value is (section 2.1.2); ReGIS reads a sign in brackets as relative (section 4.1.2). The base only, never a drawing (regis-v2.md: \"a numbered drawing always uses default v1 addressing\").",
+      "type": "array",
+      "prefixItems": [
+        {
+          "title": "upperLeft",
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767
+            }
+          ],
+          "items": false
+        },
+        {
+          "title": "lowerRight",
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767
+            }
+          ],
+          "items": false
+        }
+      ],
+      "items": false
+    },
+    "RegisScreenOption": {
+      "description": "S's options on the base (chapter 2, table 2-4), each the manual's. S(T), S(P), S(C) and S(H) are not offered (DEC-7732 version 5 item 3; script-api.md section 6.14).",
+      "oneOf": [
+        {
+          "description": "S(A[x1,y1][x2,y2]) (section 2.1).",
+          "type": "object",
+          "properties": {
+            "addressing": {
+              "description": "The corners (section 2.1).",
+              "$ref": "#/$defs/RegisAddressing"
+            }
+          },
+          "required": [
+            "addressing"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "S[x,y] or S<pv>, the scroll argument (section 2.2): the position given becomes the new upper-left corner; \"Any data scrolled out of the boundaries of the screen is lost.\" The base only: numbered drawings stay where they are (regis-v2.md section \"Rules for contents\"); the area uncovered takes the background intensity's location.",
+          "type": "object",
+          "properties": {
+            "scroll": {
+              "description": "Coordinates or pixel vectors (sections 2.2 and 2.2.1).",
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/RegisExtent"
+                },
+                {
+                  "$ref": "#/$defs/RegisPixelVectors"
+                }
+              ]
+            }
+          },
+          "required": [
+            "scroll"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "S(I …), Background Intensity (section 2.5): the location the base's screen erase, scroll, erase writing and the 0-bits of replace writing use, a location or a specifier matched to \"the closest value\". It changes no pixel by itself in NeoTeletext's renderer (the manual does not say; DEC-7732 version 5 item 3); S(E) applies it. Inside a drawing it has no effect (regis-v2.md rule 3).",
+          "type": "object",
+          "properties": {
+            "backgroundIntensity": {
+              "description": "S(I n) or S(I(…)) (section 2.5).",
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/RegisLocation"
+                },
+                {
+                  "$ref": "#/$defs/RegisColorSpecifier"
+                }
+              ]
+            }
+          },
+          "required": [
+            "backgroundIntensity"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "S(E), Screen Erase (section 2.7): the base to the background intensity, every plane whatever plane select says (section 3.4); also shading off, curves stopped and the position stacks cleared. Drawings are not erased (regis-v2.md section \"Rules for contents\").",
+          "type": "object",
+          "properties": {
+            "erase": {
+              "description": "S(E) (section 2.7).",
+              "const": true
+            }
+          },
+          "required": [
+            "erase"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RegisScreenCommand": {
+      "description": "One command of the base stream (regis-v2.md section \"Model\"): a drawing command, or S with its options (chapter 2).",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RegisCommand"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "screen": {
+              "description": "S(…) with these options, in order (chapter 2).",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RegisScreenOption"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "screen"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RegisScreenContents": {
+      "description": "What `screen` takes (regis-v2.md section \"Model\"; DEC-7818): ReGIS text, or an array of typed base commands and ReGIS text, mixed in any order.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RegisText"
+        },
+        {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/RegisScreenCommand"
+              },
+              {
+                "$ref": "#/$defs/RegisText"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "RegisBox": {
+      "description": "A rectangle in pixels (regis-v2.md section \"Attributes\": the clip rectangle; script-api.md section 6.13: bounds).",
+      "type": "object",
+      "properties": {
+        "x": {
+          "description": "Left, pixels (regis-v2.md section \"Attributes\").",
+          "type": "integer",
+          "minimum": -32768,
+          "maximum": 32767
+        },
+        "y": {
+          "description": "Top, pixels (regis-v2.md section \"Attributes\").",
+          "type": "integer",
+          "minimum": -32768,
+          "maximum": 32767
+        },
+        "width": {
+          "description": "Pixels (regis-v2.md section \"Attributes\").",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "height": {
+          "description": "Pixels (regis-v2.md section \"Attributes\").",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false
+    },
+    "RegisLook": {
+      "description": "The look names of ReGIS v2: H hover, A pressed, N alternative (regis-v2.md section \"Viewer state\" and \"What is drawn in a drawing's place\"; DEC-7748).",
+      "enum": [
+        "hover",
+        "pressed",
+        "alternative"
+      ]
+    },
+    "RegisLayer": {
+      "description": "The layer of a top-level drawing, G (regis-v2.md section \"Layers\"; ANIM-12): 0 background (with the base, kept as its own raster), 1 scene (the default, `DEFAULT_LAYER`), 2 sprites, 3 overlay; `LAYERS` (4; regis::limits::LAYERS) in all. A child is in its top-level ancestor's layer.",
+      "enum": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "RegisReference": {
+      "description": "Another drawing named by its id, or null for none (regis-v2.md section \"Attributes\"; DEC-7732 version 5 item 6).",
+      "oneOf": [
+        {
+          "$ref": "nt-common.schema.json#/$defs/NtId"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "RegisAttributes": {
+      "description": "A drawing's attributes, D(S n(…)), each the ReGIS v2 letter's (regis-v2.md section \"Attributes\" and \"Grammar\"; DEC-7748). Where v2 is NeoTeletext's own, the names are the common vocabulary of nt-common (DEC-7732 version 5 item 2): `shown` (V), `order` (L), `layer` (G).",
+      "type": "object",
+      "x-base": true,
+      "properties": {
+        "x": {
+          "description": "X: pixels relative to the parent, signed 16-bit (regis-v2.md section \"Attributes\").",
+          "type": "integer",
+          "minimum": -32768,
+          "maximum": 32767
+        },
+        "y": {
+          "description": "Y: pixels relative to the parent, signed 16-bit, y down (regis-v2.md section \"Attributes\").",
+          "type": "integer",
+          "minimum": -32768,
+          "maximum": 32767
+        },
+        "order": {
+          "description": "L: the order among the children of one parent, or among the top-level drawings of a layer; lowest drawn first, equal orders by drawing number (regis-v2.md section \"Attributes\"; DEC-7732 version 5 item 2).",
+          "$ref": "nt-common.schema.json#/$defs/NtOrder"
+        },
+        "shown": {
+          "description": "V: whether it and its children are shown (regis-v2.md section \"Attributes\").",
+          "type": "boolean"
+        },
+        "parent": {
+          "description": "P: the parent drawing's id, or null for top level (regis-v2.md section \"Attributes\"). The chain is at most `MAX_DRAWING_DEPTH` deep (1,000; regis::limits::MAX_DRAWING_DEPTH).",
+          "$ref": "#/$defs/RegisReference"
+        },
+        "source": {
+          "description": "R: a drawing drawn in place of this one's own contents; a hidden master is a symbol (regis-v2.md section \"Attributes\").",
+          "$ref": "#/$defs/RegisReference"
+        },
+        "detectable": {
+          "description": "I: picking reports it (regis-v2.md section \"Picking\"). A pointer listener on a drawing that is not detectable is a TypeError (script-api.md section 4.3).",
+          "type": "boolean"
+        },
+        "hover": {
+          "description": "H: the drawing the receiver draws in this one's place while the pointer is over it (regis-v2.md section \"Viewer state\").",
+          "$ref": "#/$defs/RegisReference"
+        },
+        "pressed": {
+          "description": "A: the drawing drawn in its place while pressed (regis-v2.md section \"Viewer state\").",
+          "$ref": "#/$defs/RegisReference"
+        },
+        "alternative": {
+          "description": "N: the drawing drawn in its place while the alternative look is forced (regis-v2.md section \"What is drawn in a drawing's place\").",
+          "$ref": "#/$defs/RegisReference"
+        },
+        "clip": {
+          "description": "C: the clip rectangle, in the drawing's own coordinates, or null (regis-v2.md section \"Attributes\").",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RegisBox"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "layer": {
+          "description": "G: the layer of a top-level drawing (regis-v2.md section \"Layers\").",
+          "$ref": "#/$defs/RegisLayer"
+        },
+        "frames": {
+          "description": "F: the frame list, 1 to `MAX_FRAME_ENTRIES` (256; regis::limits::MAX_FRAME_ENTRIES) drawings drawn in place of this one by frame number, or null (regis-v2.md section \"What is drawn in a drawing's place\"; ANIM-6).",
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "nt-common.schema.json#/$defs/NtId"
+              },
+              "minItems": 1,
+              "maxItems": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "paintRate": {
+          "description": "T: the paint rate, null unset (the receiver's default), 0 at once, 1 to `MAX_PAINT_RATE` (32,767; regis::limits::MAX_PAINT_RATE) in units of `PAINT_RATE_UNIT` (100) work units a second (regis-v2.md section \"Paint rate\"; ANIM-15).",
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "description": "U: what a screen reader speaks for it, one short line of plain text, never drawn; at most `MAX_STRING_BYTES` bytes (regis-v2.md section \"Attributes\"; DEC-7745), or null.",
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 1024
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "class": {
+          "description": "NeoTeletext's own: space-separated class names, so that one call can act on many drawings (\".rock\"; script-api.md section 3.9).",
+          "$ref": "nt-common.schema.json#/$defs/NtClassList"
+        },
+        "wheel": {
+          "description": "NeoTeletext's own: wheel events are sent over it (script-api.md section 4.2; DEC-7732 version 5 item 2).",
+          "type": "boolean"
+        }
+      }
+    },
+    "RegisDrawing": {
+      "description": "A drawing: its attributes and its contents, D(B n) … D(E) then D(S n(…)) (regis-v2.md section \"The D command\").",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/RegisAttributes"
+        }
+      ],
+      "properties": {
+        "contents": {
+          "description": "The contents, replayed from a fresh drawing context each time it is drawn (regis-v2.md section \"Rules for contents\" rule 1). At most `MAX_DRAWING_CONTENT_BYTES` for all drawings together (4 MiB; regis::limits::MAX_DRAWING_CONTENT_BYTES).",
+          "$ref": "#/$defs/RegisContents"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "RegisKeyframe": {
+      "description": "Values a host-run ReGIS animation changes, sent as the ANIMATE operations move, show, hide and frame (ANIM-6; script-api.md section 3.9).",
+      "type": "object",
+      "properties": {
+        "offset": {
+          "description": "Where in the iteration, 0 to 1; spread evenly when left out (script-api.md section 3.9).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "x": {
+          "description": "Pixels relative to the parent (ANIM-6 operation 15).",
+          "type": "integer",
+          "minimum": -32768,
+          "maximum": 32767
+        },
+        "y": {
+          "description": "Pixels relative to the parent (ANIM-6 operation 15).",
+          "type": "integer",
+          "minimum": -32768,
+          "maximum": 32767
+        },
+        "shown": {
+          "description": "Show or hide (ANIM-6 operations 5 and 6).",
+          "type": "boolean"
+        },
+        "frame": {
+          "description": "An entry of the frame list, 0 to 255 (ANIM-6 operation 17).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "easing": {
+          "description": "Easing to the next keyframe (script-api.md section 3.9).",
+          "$ref": "nt-common.schema.json#/$defs/NtEasing"
+        }
+      },
+      "additionalProperties": false
+    },
+    "RegisColorKeyframe": {
+      "description": "One keyframe of `animateColor`: the location's colour at this offset, sent as S(M n(…)) each tick it changes (section 2.4; script-api.md section 3.9).",
+      "type": "object",
+      "properties": {
+        "color": {
+          "description": "The colour (section 2.4).",
+          "$ref": "#/$defs/RegisColor"
+        },
+        "offset": {
+          "description": "Where in the iteration, 0 to 1 (script-api.md section 3.9).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "color"
+      ],
+      "additionalProperties": false
+    },
+    "RegisMove": {
+      "description": "The ANIMATE move of a ReGIS drawing as strict JSON (ANIM-6 operation 15; DEC-7732 version 5 item 2), beside the common operations of `NtAnimateOperation`: x then y, pixels relative to the parent, standing in for X and Y.",
+      "type": "object",
+      "properties": {
+        "operation": {
+          "description": "Move (ANIM-6 operation 15).",
+          "const": "move"
+        },
+        "id": {
+          "description": "The drawing (script-api.md section 3.9).",
+          "$ref": "nt-common.schema.json#/$defs/NtId"
+        },
+        "x": {
+          "description": "Pixels relative to the parent, signed 16-bit (regis-v2.md section \"Animation state\").",
+          "type": "integer",
+          "minimum": -32768,
+          "maximum": 32767
+        },
+        "y": {
+          "description": "Pixels relative to the parent, signed 16-bit (regis-v2.md section \"Animation state\").",
+          "type": "integer",
+          "minimum": -32768,
+          "maximum": 32767
+        }
+      },
+      "required": [
+        "operation",
+        "id",
+        "x",
+        "y"
+      ],
+      "additionalProperties": false
+    },
+    "RegisPaintedEvent": {
+      "description": "The painted report (regis-v2.md section \"The painted report\"; DEC-7031): drawing `id` has finished painting.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The drawing (regis-v2.md section \"The painted report\").",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "RegisMeasure": {
+      "description": "What `measure` returns: the pixels a string takes with these options, from the manual's cell sizes (section 7.5, table 7-3).",
+      "type": "object",
+      "properties": {
+        "width": {
+          "description": "Pixels across (section 7.4).",
+          "type": "integer"
+        },
+        "height": {
+          "description": "Pixels down (section 7.5).",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

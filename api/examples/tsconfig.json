@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "es2022",
+    "lib": ["es2022"],
+    "types": [],
+    "moduleDetection": "force",
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "exactOptionalPropertyTypes": true,
+    "skipLibCheck": false
+  },
+  "include": ["../generated/nt-common.d.ts", "../generated/nt-regis.d.ts", "../generated/nt-naplps.d.ts", "../generated/nt-teletext.d.ts", "*.ts"]
+}

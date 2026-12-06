@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "es2022",
+    "lib": ["es2022"],
+    "types": [],
+    "moduleDetection": "force",
+    "exactOptionalPropertyTypes": true,
+    "pretty": false
+  },
+  "files": ["../generated/nt-common.d.ts", "../generated/nt-regis.d.ts", "../generated/nt-naplps.d.ts", "../generated/nt-teletext.d.ts", "faults.ts"]
+}

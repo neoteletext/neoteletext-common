@@ -1,0 +1,361 @@
+{
+  "interface": "RegisLimits",
+  "description": "Every bound of the ReGIS API as a constant (script-api.md section 10.6): the manual's, NeoTeletext's records', the renderer's (the regis crate's limits.rs, read by name) and the host's, each with its source, so that a limit of the standard is told from one of NeoTeletext's (DEC-7732 version 5 item 2).",
+  "entries": [
+    {
+      "name": "width",
+      "value": 960,
+      "description": "The screen's width in pixels, default addressing x 0 to 959 (DEC-7789 items 1 and 3; the manual's own is 800, section 1.5). The renderer's `SCREEN_WIDTH` still says 800 until DEC-7789 is built there.",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-7789"
+      }
+    },
+    {
+      "name": "height",
+      "value": 540,
+      "description": "The screen's height in pixels, default addressing y 0 to 539 (DEC-7789 items 1 and 3; the manual's own is 480, section 1.5). The renderer's `SCREEN_HEIGHT` still says 480 until DEC-7789 is built there.",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-7789"
+      }
+    },
+    {
+      "name": "outputMapLocations",
+      "value": 16,
+      "description": "Locations of the output map (section 2.4, table 2-3). The renderer's own constant is crate-private (`palette::COLOURS`).",
+      "source": {
+        "kind": "standard",
+        "reference": "VT330/VT340 manual section 2.4, table 2-3"
+      }
+    },
+    {
+      "name": "definableLocations",
+      "value": 7,
+      "description": "Locations `outputMap.define` allocates, 8 to 14, so each RGB letter keeps its default location (DEC-7732 version 5 item 3).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-7732 version 5 item 3"
+      }
+    },
+    {
+      "name": "maxCoordinate",
+      "value": 32767,
+      "description": "The largest coordinate: a 16-bit signed value (section 1.3.3).",
+      "source": {
+        "kind": "receiver",
+        "reference": "regis::limits::MAX_COORDINATE"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_COORDINATE"
+      }
+    },
+    {
+      "name": "maxDrawingNumber",
+      "value": 65535,
+      "description": "Numbered drawings are 1 to this, the most that can exist (regis-v2.md, \"The D command\"); the host allocates them.",
+      "source": {
+        "kind": "record",
+        "reference": "regis::limits::MAX_DRAWING_NUMBER"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_DRAWING_NUMBER"
+      }
+    },
+    {
+      "name": "maxContentsBytes",
+      "value": 4194304,
+      "description": "Bytes of contents all numbered drawings hold together (regis-v2.md, \"Lifetime and memory\"; DEC-7745).",
+      "source": {
+        "kind": "receiver",
+        "reference": "regis::limits::MAX_DRAWING_CONTENT_BYTES"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_DRAWING_CONTENT_BYTES"
+      }
+    },
+    {
+      "name": "hostMaxDrawings",
+      "value": 2048,
+      "description": "Drawings one context may hold: the script host's bound, far below the renderer's 65,535 numbers so that one page cannot hold the renderer's whole memory (script-api.md section 10.6, `REGIS_MAX_DRAWINGS`; until TODO-7754 step 3 replaces it by charging the renderer's held bytes against `MAX_HOST_STATE_BYTES`).",
+      "source": {
+        "kind": "host",
+        "reference": "REGIS_MAX_DRAWINGS, script-api.md section 10.6"
+      }
+    },
+    {
+      "name": "hostMaxContentsBytes",
+      "value": 65536,
+      "description": "Encoded contents of one drawing as the script host accepts them, below the renderer's `maxContentsBytes` for the same reason (script-api.md section 10.6, `REGIS_MAX_CONTENTS_BYTES`).",
+      "source": {
+        "kind": "host",
+        "reference": "REGIS_MAX_CONTENTS_BYTES, script-api.md section 10.6"
+      }
+    },
+    {
+      "name": "hostMaxTotalContentsBytes",
+      "value": 1048576,
+      "description": "Encoded contents of every drawing of a context together, a starting value (script-api.md section 10.6, `REGIS_MAX_TOTAL_CONTENTS_BYTES`).",
+      "source": {
+        "kind": "host",
+        "reference": "REGIS_MAX_TOTAL_CONTENTS_BYTES, script-api.md section 10.6"
+      }
+    },
+    {
+      "name": "maxStagedBytes",
+      "value": 8388608,
+      "description": "Bytes of D operations and definitions one commit may stage, so one step's ReGIS (regis-v2.md, \"Commit and repaint\").",
+      "source": {
+        "kind": "receiver",
+        "reference": "regis::limits::MAX_STAGED_BYTES"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_STAGED_BYTES"
+      }
+    },
+    {
+      "name": "maxDepth",
+      "value": 1000,
+      "description": "Drawings nested through parent, source, look and frame links (regis-v2.md, \"Attributes\").",
+      "source": {
+        "kind": "receiver",
+        "reference": "regis::limits::MAX_DRAWING_DEPTH"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_DRAWING_DEPTH"
+      }
+    },
+    {
+      "name": "layers",
+      "value": 4,
+      "description": "Layers 0 to 3 of top-level drawings (regis-v2.md, \"Layers\"; ANIM-12).",
+      "source": {
+        "kind": "record",
+        "reference": "regis::limits::LAYERS"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "LAYERS"
+      }
+    },
+    {
+      "name": "maxFrames",
+      "value": 256,
+      "description": "Entries of a frame list, F (regis-v2.md; ANIM-6's one-byte frame number).",
+      "source": {
+        "kind": "record",
+        "reference": "regis::limits::MAX_FRAME_ENTRIES"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_FRAME_ENTRIES"
+      }
+    },
+    {
+      "name": "maxPaintRate",
+      "value": 32767,
+      "description": "The largest paint rate T, in hundreds of work units a second (regis-v2.md, \"Paint rate\"; ANIM-15).",
+      "source": {
+        "kind": "record",
+        "reference": "regis::limits::MAX_PAINT_RATE"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_PAINT_RATE"
+      }
+    },
+    {
+      "name": "maxWatchedPaintings",
+      "value": 32,
+      "description": "Drawings watched at once for the painted report (regis-v2.md, \"The painted report\"; DEC-7031).",
+      "source": {
+        "kind": "receiver",
+        "reference": "regis::limits::MAX_WATCHED_PAINTINGS"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_WATCHED_PAINTINGS"
+      }
+    },
+    {
+      "name": "macrographs",
+      "value": 26,
+      "description": "Macrographs, the letters A to Z (section 9.2).",
+      "source": {
+        "kind": "standard",
+        "reference": "regis::limits::MACROGRAPHS"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MACROGRAPHS"
+      }
+    },
+    {
+      "name": "maxMacrographBytes",
+      "value": 16384,
+      "description": "Bytes of all macrographs together (section 9.1; table 9-1).",
+      "source": {
+        "kind": "receiver",
+        "reference": "regis::limits::MAX_MACROGRAPH_BYTES"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_MACROGRAPH_BYTES"
+      }
+    },
+    {
+      "name": "maxMacrographNesting",
+      "value": 16,
+      "description": "Macrograph calls nested inside macrographs (section 9.1).",
+      "source": {
+        "kind": "receiver",
+        "reference": "regis::limits::MAX_MACROGRAPH_DEPTH"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_MACROGRAPH_DEPTH"
+      }
+    },
+    {
+      "name": "maxPositionStack",
+      "value": 16,
+      "description": "Entries of the position stack, (B) and (S) (sections 4.2 and 5.4).",
+      "source": {
+        "kind": "receiver",
+        "reference": "regis::limits::MAX_POSITION_STACK"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_POSITION_STACK"
+      }
+    },
+    {
+      "name": "maxTextStack",
+      "value": 16,
+      "description": "Entries of the text control stack, T(B) and T(E) (section 7.10, which gives no depth).",
+      "source": {
+        "kind": "receiver",
+        "reference": "regis::limits::MAX_TEXT_STACK"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_TEXT_STACK"
+      }
+    },
+    {
+      "name": "maxFillVertices",
+      "value": 4096,
+      "description": "Vertices of one fill: NeoTeletext's receiver's, not the manual's, which is 256 (section 11.6).",
+      "source": {
+        "kind": "receiver",
+        "reference": "regis::limits::MAX_FILL_VERTICES"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_FILL_VERTICES"
+      }
+    },
+    {
+      "name": "maxStringBytes",
+      "value": 1024,
+      "description": "Bytes of one quoted string after encoding, of a label and of the title (section 7.2; DEC-7745).",
+      "source": {
+        "kind": "receiver",
+        "reference": "regis::limits::MAX_STRING_BYTES"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_STRING_BYTES"
+      }
+    },
+    {
+      "name": "maxPatternMultiplier",
+      "value": 16,
+      "description": "Pattern Multiplication, W(P n(M m)): \"The minimum value is 1, the maximum value is 16\" (section 3.2.3).",
+      "source": {
+        "kind": "standard",
+        "reference": "regis::limits::MAX_PATTERN_MULTIPLIER"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_PATTERN_MULTIPLIER"
+      }
+    },
+    {
+      "name": "maxCellSide",
+      "value": 2560,
+      "description": "A character cell side in pixels: the height multiplier's 256 times the ten rows of a stored cell (sections 7.5 and 7.6).",
+      "source": {
+        "kind": "receiver",
+        "reference": "regis::limits::MAX_CELL_SIDE"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_CELL_SIDE"
+      }
+    },
+    {
+      "name": "firstProvidedAlphabet",
+      "value": 100,
+      "description": "T(A100) selects the first of NeoTeletext's provided sets (regis-v2.md, \"Provided character sets\"; DEC-6669).",
+      "source": {
+        "kind": "record",
+        "reference": "regis::limits::FIRST_PROVIDED_ALPHABET"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "FIRST_PROVIDED_ALPHABET"
+      }
+    },
+    {
+      "name": "providedSets",
+      "value": 55,
+      "description": "NeoTeletext's provided character sets, alphabets 100 to 154 (DEC-6669 item 1).",
+      "source": {
+        "kind": "record",
+        "reference": "regis::limits::PROVIDED_SETS"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "PROVIDED_SETS"
+      }
+    },
+    {
+      "name": "maxPoints",
+      "value": 1024,
+      "description": "Extents and pixel-vector digits together in one raw fragment (script-api.md section 6.12 rule 7; section 10.6).",
+      "source": {
+        "kind": "host",
+        "reference": "MAX_POINTS, script-api.md section 10.6"
+      }
+    }
+  ],
+  "rustCommits": {
+    "neoteletext-renderer-regis": "b67335ee67ed"
+  }
+}

@@ -1,0 +1,5 @@
+# The pinned tools scripts/tools.sh installs: never committed.
+/tools/
+# Scratch work and backups.
+/tmp/
+*.bak*

@@ -1,0 +1,212 @@
+[
+  {
+    "concept": "The screen: 960 by 540 pixels in the default addressing, [0,0] top left to [959,539], y down",
+    "family": "screen",
+    "calls": ["nt.regis.width", "nt.regis.height", "nt.regis.limits"],
+    "standard": "chapter 1 section 1.6; chapter 2 section 2.1; DEC-7789",
+    "types": ["RegisLimits"]
+  },
+  {
+    "concept": "The base: ReGIS as the VT340 runs it, one stream with persistent state, drawn once on the base bitmap and never replayed; the composition rule with the numbered drawings",
+    "family": "base",
+    "calls": ["nt.regis.screen"],
+    "standard": "chapter 1 section 1.3.4; regis-v2.md sections Model and Rules for contents rules 2 and 4",
+    "types": ["RegisScreenContents", "RegisScreenCommand"]
+  },
+  {
+    "concept": "Display addressing S(A[x1,y1][x2,y2]): the base's own coordinates, reversed axes included",
+    "family": "base",
+    "calls": ["nt.regis.screen({ screen: [{ addressing }] })"],
+    "standard": "chapter 2 sections 2.1, 2.1.1 and 2.1.2",
+    "types": ["RegisScreenOption", "RegisAddressing"]
+  },
+  {
+    "concept": "Scrolling S[x,y] and S<pv>: the base moves, data scrolled off is lost, drawings stay",
+    "family": "base",
+    "calls": ["nt.regis.screen({ screen: [{ scroll }] })"],
+    "standard": "chapter 2 sections 2.2 and 2.2.1",
+    "types": ["RegisScreenOption", "RegisExtent", "RegisPixelVectors"]
+  },
+  {
+    "concept": "Background Intensity S(I): the location the base's erase, scroll, erase writing and replace's 0-bits use",
+    "family": "base",
+    "calls": ["nt.regis.screen({ screen: [{ backgroundIntensity }] })"],
+    "standard": "chapter 2 section 2.5",
+    "types": ["RegisScreenOption", "RegisLocation", "RegisColorSpecifier"]
+  },
+  {
+    "concept": "Screen Erase S(E): the base to the background intensity, every plane whatever plane select says",
+    "family": "base",
+    "calls": ["nt.regis.screen({ screen: [{ erase: true }] })"],
+    "standard": "chapter 2 section 2.7; chapter 3 section 3.4",
+    "types": ["RegisScreenOption"]
+  },
+  {
+    "concept": "ReGIS's own text through the regis tagged template, checked at the call by the renderer's reader; mixed freely with typed commands",
+    "family": "text form",
+    "calls": ["regis`…`"],
+    "standard": "chapter 1 sections 1.3 and 1.3.3; DEC-7818",
+    "types": ["RegisText", "RegisContents"]
+  },
+  {
+    "concept": "Coordinates: absolute (never negative), relative +n and -n, partial extents, pixel vectors and PV multiplication",
+    "family": "coordinates",
+    "calls": ["{ position }", "{ vector }"],
+    "standard": "chapter 1 sections 1.6 and 1.11; chapter 2 section 2.1.2; chapter 4 section 4.1",
+    "types": ["RegisCoordinate", "RegisExtent", "RegisPixelVectors"]
+  },
+  {
+    "concept": "Position P: move without drawing, with the position stack and a temporary PV multiplication",
+    "family": "position",
+    "calls": ["{ position, write }", "P[…]"],
+    "standard": "chapter 4 sections 4.1 and 4.2; chapter 1 section 1.3.2.1; table 4-1",
+    "types": ["RegisStep", "RegisStackOption", "RegisPositionWrite"]
+  },
+  {
+    "concept": "Vector V: lines, the dot V[], closed figures with the bounded stack, temporary write controls",
+    "family": "vector",
+    "calls": ["{ vector, write }", "V[…]"],
+    "standard": "chapter 5 sections 5.2 to 5.5; table 5-1",
+    "types": ["RegisStep", "RegisWriteControls"]
+  },
+  {
+    "concept": "Curve C: the two circles, the two arcs, open and closed interpolated curves, several curves in one command",
+    "family": "curve",
+    "calls": ["{ curve, write }", "C[…]"],
+    "standard": "chapter 6 sections 6.2 to 6.5; table 6-1",
+    "types": ["RegisCurve", "RegisCircle", "RegisCurves"]
+  },
+  {
+    "concept": "Write controls W: PV multiplication, patterns and pattern multiplication, foreground intensity, plane select, writing styles, negative pattern, shading",
+    "family": "write",
+    "calls": ["{ write }", "W(…)", "the write option of P, V, C, T and F"],
+    "standard": "chapter 3 sections 3.1 to 3.7; tables 3-1, 3-3 and 3-6",
+    "types": ["RegisWriteControls", "RegisPattern", "RegisBinaryPattern", "RegisForegroundIntensity", "RegisWritingStyle", "RegisShading"]
+  },
+  {
+    "concept": "Shading to a reference line as ReGIS's filled box: one line shaded to [,y] or (X)[x], with or without a shading character",
+    "family": "write",
+    "calls": ["{ write: { shading } }", "W(S1[,y])"],
+    "standard": "chapter 3 sections 3.7.1 to 3.7.4; table 3-6",
+    "types": ["RegisShading"]
+  },
+  {
+    "concept": "Text T: strings at the cell's top left, the standard sizes, display and unit cells, multipliers, character positioning, string and character tilt, italics, PV spacing, saving and restoring the text controls",
+    "family": "text",
+    "calls": ["{ text, options, write }", "{ textOptions }", "{ textControls }", "T(…)'…'", "nt.regis.measure"],
+    "standard": "chapter 7 sections 7.1, 7.2 and 7.4 to 7.12; tables 7-3 and 7-4",
+    "types": ["RegisTextOptions", "RegisItalic", "RegisMeasure"]
+  },
+  {
+    "concept": "GL and GR with alphabet 0 (ASCII and DEC Supplemental Graphic), and NeoTeletext's provided sets for other scripts as alphabets 100 to 154",
+    "family": "text",
+    "calls": ["{ text, options: { characterSet, language } }"],
+    "standard": "chapter 7 sections 7.3.1 and 7.3.2; tables 7-1 and 7-2; DEC-6669; DEC-7800",
+    "types": ["RegisCharacterSet", "RegisSevenBitDesignator", "RegisEightBitDesignator"]
+  },
+  {
+    "concept": "Polygon fill F: the outline P, V, C, W and macrograph calls trace; the manual's single non-crossing outline of 3 to 256 vertices, and NeoTeletext's receiver's even-odd rule and 4,096 vertices",
+    "family": "fill",
+    "calls": ["{ fill, write }", "F(…)"],
+    "standard": "chapter 11 sections 11.1 to 11.6; figure 11-5; table 11-1",
+    "types": ["RegisFillCommand"]
+  },
+  {
+    "concept": "Macrographs: define, invoke and clear; bodies that are parts of commands; 26 letters, 16 deep, seen by drawings at the commit",
+    "family": "macrograph",
+    "calls": ["nt.regis.macrograph", "nt.regis.clearMacrograph", "{ call }", "@x"],
+    "standard": "chapter 9 sections 9.1 to 9.4; table 9-1; regis-v2.md section Rules for contents rule 4",
+    "types": ["RegisMacrograph"]
+  },
+  {
+    "concept": "The output map: 16 locations from table 2-3, the HLS and RGB systems, lightness alone, the letters matched to the closest location",
+    "family": "output map",
+    "calls": ["nt.regis.outputMap.define", "nt.regis.outputMap.set", "nt.regis.outputMap.get", "nt.regis.animateColor"],
+    "standard": "chapter 2 sections 2.4 to 2.4.4.2; table 2-3; chapter 3 section 3.3",
+    "types": ["RegisColor", "RegisHls", "RegisColorLetter", "RegisColorSpecifier", "RegisLocation", "RegisColorKeyframe"]
+  },
+  {
+    "concept": "Plane select and complement writing on location bits: the VT340's page flip by the output map",
+    "family": "output map",
+    "calls": ["{ write: { planeSelect, writingStyle: \"complement\" } }", "nt.regis.outputMap.set"],
+    "standard": "chapter 3 sections 3.4, 3.4.1 and 3.5.3; tables 3-3 and 3-5",
+    "types": ["RegisWriteControls", "RegisLocation"]
+  },
+  {
+    "concept": "Numbered drawings: D(B n)…D(E), D(S n(…)), D(K n), D(Z); contents replayed from a fresh context; the commit once a step",
+    "family": "drawings",
+    "calls": ["nt.regis.drawing", "nt.regis.define", "nt.regis.set", "nt.regis.remove", "nt.regis.removeAll"],
+    "standard": "regis-v2.md sections The D command, Attributes, Rules for contents and Commit and repaint; DEC-7748",
+    "types": ["RegisDrawing", "RegisAttributes", "RegisContents", "RegisCommand"]
+  },
+  {
+    "concept": "Drawing structure: parents and children, sources as symbols, clip rectangles as panels, layers 0 to 3 and order within them",
+    "family": "drawings",
+    "calls": ["nt.regis.drawing", "nt.regis.set"],
+    "standard": "regis-v2.md sections Model, Attributes and Layers; ANIM-12",
+    "types": ["RegisAttributes", "RegisReference", "RegisBox", "RegisLayer"]
+  },
+  {
+    "concept": "Looks the receiver draws in a drawing's place: hover H, pressed A, alternative N",
+    "family": "looks",
+    "calls": ["nt.regis.drawing({ hover, pressed, alternative })", "nt.regis.animation.look"],
+    "standard": "regis-v2.md sections Viewer state and What is drawn in a drawing's place",
+    "types": ["RegisLook", "RegisAttributes"]
+  },
+  {
+    "concept": "Frame lists F and the ANIMATE record: move, show, hide, order, frame, cycle, stop cycle, look, reset; host-run keyframes",
+    "family": "animation",
+    "calls": ["nt.regis.animation.move", "nt.regis.animation.show", "nt.regis.animation.hide", "nt.regis.animation.order", "nt.regis.animation.frame", "nt.regis.animation.cycle", "nt.regis.animation.stopCycle", "nt.regis.animation.look", "nt.regis.animation.reset", "nt.regis.animate"],
+    "standard": "regis-v2.md sections Animation, Animation state and What is drawn in a drawing's place; ANIM-6",
+    "types": ["RegisMove", "RegisKeyframe"]
+  },
+  {
+    "concept": "Paint rate T and the painted report",
+    "family": "animation",
+    "calls": ["nt.regis.drawing({ paintRate })", "nt.regis.on(\"painted\")"],
+    "standard": "regis-v2.md sections Paint rate and The painted report; ANIM-15; DEC-7031",
+    "types": ["RegisAttributes", "RegisPaintedEvent"]
+  },
+  {
+    "concept": "Picking exact to the pixel on detectable drawings, events bubbling up the parent chain, the wheel over drawings whose wheel attribute is set",
+    "family": "events",
+    "calls": ["nt.regis.on"],
+    "standard": "regis-v2.md section Picking; script-api.md sections 4.2 to 4.4",
+    "types": ["RegisAttributes"]
+  },
+  {
+    "concept": "Queries the host answers from the contents it encoded: bounds, overlaps, hits",
+    "family": "queries",
+    "calls": ["nt.regis.bounds", "nt.regis.overlaps", "nt.regis.hits"],
+    "standard": "regis-v2.md section Attributes; script-api.md section 6.13",
+    "types": ["RegisBox"]
+  },
+  {
+    "concept": "Turning contents into new ReGIS commands for frame lists of headings, with the rounding rule",
+    "family": "queries",
+    "calls": ["nt.regis.rotated"],
+    "standard": "chapters 4 to 6; DEC-7732 version 5 item 3",
+    "types": ["RegisContents", "RegisCommand"]
+  },
+  {
+    "concept": "The raw escape: ReGIS a script did not write through either form, checked by the renderer's reader",
+    "family": "raw",
+    "calls": ["{ raw }"],
+    "standard": "REQ-7711; DEC-7713; script-api.md section 6.12",
+    "types": ["RegisCommand"]
+  },
+  {
+    "concept": "Not offered: L and the loadable alphabets 1 to 3",
+    "family": "not offered",
+    "calls": [],
+    "standard": "chapter 8; chapter 7 section 7.3.3; DEC-7800",
+    "types": []
+  },
+  {
+    "concept": "Not offered: S(T) time delay, S(P) and P(P) graphics pages, S(C) cursor, S(H) hard copy, the R reports",
+    "family": "not offered",
+    "calls": [],
+    "standard": "chapter 2 sections 2.3, 2.6, 2.9 and 2.10; chapter 4 section 4.3; chapter 10; DEC-7732 version 5 item 3",
+    "types": []
+  }
+]

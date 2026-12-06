@@ -1,0 +1,500 @@
+[
+  {
+    "concept": "The unit screen: coordinates as two's complement fractions, y up, truncated to DOMAIN's step",
+    "family": "coordinates",
+    "calls": [
+      "every point, step and size"
+    ],
+    "standard": "ANSI X3.110 clauses 4.2.2 and 5.3.1.1, Figure 11, Appendix B",
+    "types": [
+      "NaplpsPoint",
+      "NaplpsSize"
+    ]
+  },
+  {
+    "concept": "The display area: x 0 to 1, y 0 to 0.5625 on 960 by 540 dots",
+    "family": "coordinates",
+    "calls": [
+      "displayArea",
+      "limits.rasterWidth",
+      "limits.rasterHeight"
+    ],
+    "standard": "ANSI X3.110 clause 4.2.2; DEC-7715 item 4, DEC-7716 item 2",
+    "types": [
+      "NaplpsLimits"
+    ]
+  },
+  {
+    "concept": "Operand lengths and the logical pel",
+    "family": "DOMAIN",
+    "calls": [
+      "{ op: \"domain\" }"
+    ],
+    "standard": "clause 5.3.2.2, Tables 4 and 5",
+    "types": [
+      "NaplpsDomain",
+      "NaplpsDomainLengths"
+    ]
+  },
+  {
+    "concept": "Selective reset of the terminal's state",
+    "family": "RESET",
+    "calls": [
+      "{ op: \"reset\" }"
+    ],
+    "standard": "clause 5.3.2.9, Tables 14 and 15",
+    "types": [
+      "NaplpsReset"
+    ]
+  },
+  {
+    "concept": "Character field, rotation, path, spacing and move attributes",
+    "family": "TEXT",
+    "calls": [
+      "{ op: \"text\" }",
+      "measure"
+    ],
+    "standard": "clause 5.3.2.3, Table 10",
+    "types": [
+      "NaplpsTextAttributes",
+      "NaplpsTextFields"
+    ]
+  },
+  {
+    "concept": "Line texture, fill pattern, highlight and mask size",
+    "family": "TEXTURE",
+    "calls": [
+      "{ op: \"texture\" }"
+    ],
+    "standard": "clause 5.3.2.4, Tables 12 and 13",
+    "types": [
+      "NaplpsTexture"
+    ]
+  },
+  {
+    "concept": "Colour values as green, red and blue intensities; the transparent colour",
+    "family": "SET COLOR",
+    "calls": [
+      "{ op: \"setColor\" }"
+    ],
+    "standard": "clause 5.3.2.5.1, Figures 22 and 23",
+    "types": [
+      "NaplpsColor",
+      "NaplpsPdi"
+    ]
+  },
+  {
+    "concept": "Colour modes 0, 1 and 2 and the drawing and background entries",
+    "family": "SELECT COLOR",
+    "calls": [
+      "{ op: \"selectColor\" }"
+    ],
+    "standard": "clauses 5.3.2.6.1 to 5.3.2.6.3",
+    "types": [
+      "NaplpsEntry",
+      "NaplpsPdi"
+    ]
+  },
+  {
+    "concept": "The colour map, its default map and colour-mode-0 allocation",
+    "family": "colour map",
+    "calls": [
+      "colorMap.define",
+      "colorMap.set",
+      "animateColor"
+    ],
+    "standard": "clauses 5.3.2.5.1 and 5.3.2.5.2, Figure 25; DEC-5767",
+    "types": [
+      "NaplpsColor",
+      "NaplpsEntry",
+      "NaplpsColorKeyframe"
+    ]
+  },
+  {
+    "concept": "Blink processes on colour-map pairs, their intervals, delays and order",
+    "family": "BLINK",
+    "calls": [
+      "{ op: \"blink\" }"
+    ],
+    "standard": "clause 5.3.2.7",
+    "types": [
+      "NaplpsBlinkGroup",
+      "NaplpsLastBlinkGroup"
+    ]
+  },
+  {
+    "concept": "Pausing the stream",
+    "family": "WAIT",
+    "calls": [
+      "{ op: \"wait\" }",
+      "onPainted"
+    ],
+    "standard": "clause 5.3.2.8",
+    "types": [
+      "NaplpsPdi"
+    ]
+  },
+  {
+    "concept": "Moving the drawing point",
+    "family": "POINT SET",
+    "calls": [
+      "{ op: \"pointSet\" }"
+    ],
+    "standard": "clauses 5.3.3.1.2 and 5.3.3.1.3",
+    "types": [
+      "NaplpsPdi"
+    ]
+  },
+  {
+    "concept": "Drawing the logical pel at points",
+    "family": "POINT",
+    "calls": [
+      "{ op: \"point\" }"
+    ],
+    "standard": "clauses 5.3.3.1.4 and 5.3.3.1.5",
+    "types": [
+      "NaplpsPdi"
+    ]
+  },
+  {
+    "concept": "Lines from the drawing point, and start-and-end pairs",
+    "family": "LINE and SET & LINE",
+    "calls": [
+      "{ op: \"line\" }",
+      "{ op: \"setLine\" }"
+    ],
+    "standard": "clause 5.3.3.2",
+    "types": [
+      "NaplpsLinePair",
+      "NaplpsPdi"
+    ]
+  },
+  {
+    "concept": "Circles, arcs and curves by start, intermediate and end points, outlined or filled",
+    "family": "ARC and SET & ARC",
+    "calls": [
+      "{ op: \"arc\" }",
+      "{ op: \"setArc\" }"
+    ],
+    "standard": "clause 5.3.3.3",
+    "types": [
+      "NaplpsPdi"
+    ]
+  },
+  {
+    "concept": "Rectangles, adjoining from the drawing point, or corner-and-size pairs",
+    "family": "RECTANGLE and SET & RECTANGLE",
+    "calls": [
+      "{ op: \"rectangle\" }",
+      "{ op: \"setRectangle\" }"
+    ],
+    "standard": "clause 5.3.3.4",
+    "types": [
+      "NaplpsRectanglePair",
+      "NaplpsPdi"
+    ]
+  },
+  {
+    "concept": "Closed polygons by steps, outlined or filled",
+    "family": "POLYGON and SET & POLYGON",
+    "calls": [
+      "{ op: \"polygon\" }",
+      "{ op: \"setPolygon\" }"
+    ],
+    "standard": "clause 5.3.3.5",
+    "types": [
+      "NaplpsPdi"
+    ]
+  },
+  {
+    "concept": "The active field and its three forms",
+    "family": "FIELD",
+    "calls": [
+      "{ op: \"field\" }"
+    ],
+    "standard": "clause 5.3.3.6.2",
+    "types": [
+      "NaplpsPdi"
+    ]
+  },
+  {
+    "concept": "A raster in the stream, packed by the packing counter across the active field",
+    "family": "INCREMENTAL POINT",
+    "calls": [
+      "{ op: \"incrementalPoint\" }"
+    ],
+    "standard": "clause 5.3.3.6.3; DEC-7800 version 2",
+    "types": [
+      "NaplpsPelRow",
+      "NaplpsPdi"
+    ]
+  },
+  {
+    "concept": "Chains of unit moves, open or filled",
+    "family": "INCREMENTAL LINE and INCREMENTAL POLYGON",
+    "calls": [
+      "{ op: \"incrementalLine\" }",
+      "{ op: \"incrementalPolygon\" }"
+    ],
+    "standard": "clauses 5.3.3.6.4 and 5.3.3.6.5, Tables 16 and 17",
+    "types": [
+      "NaplpsPdi"
+    ]
+  },
+  {
+    "concept": "Text in the primary, supplementary and provided sets, designated and shifted by the host",
+    "family": "characters",
+    "calls": [
+      "{ op: \"characters\" }"
+    ],
+    "standard": "clauses 4.3, 5.1 and 5.2; DEC-6669",
+    "types": [
+      "NaplpsCharacters"
+    ]
+  },
+  {
+    "concept": "The 2 by 3 mosaic set by its codes",
+    "family": "mosaics",
+    "calls": [
+      "{ op: \"mosaics\" }"
+    ],
+    "standard": "clause 5.4, Figures 62 and 63",
+    "types": [
+      "NaplpsCharacters"
+    ]
+  },
+  {
+    "concept": "Dynamically redefinable characters, drawn by instructions",
+    "family": "DEF DRCS and the DRCS set",
+    "calls": [
+      "defineCharacter",
+      "{ op: \"drcs\" }"
+    ],
+    "standard": "clauses 5.6 and 6.2.3; DEC-7800 version 2, DEC-6669 item 2",
+    "types": [
+      "NaplpsCharacters"
+    ]
+  },
+  {
+    "concept": "Macros: stored presentation code, defined, executed and called",
+    "family": "DEF MACRO, DEFP MACRO and the macro set",
+    "calls": [
+      "defineMacro",
+      "{ op: \"macro\" }"
+    ],
+    "standard": "clauses 5.5, 6.2.2.1 and 6.2.2.2",
+    "types": [
+      "NaplpsMacroOptions",
+      "NaplpsCharacters"
+    ]
+  },
+  {
+    "concept": "Programmable texture masks A to D",
+    "family": "DEF TEXTURE",
+    "calls": [
+      "defineTexture"
+    ],
+    "standard": "clause 6.2.4",
+    "types": [
+      "NaplpsTextureMask",
+      "NaplpsSize"
+    ]
+  },
+  {
+    "concept": "Cursor movement and placement",
+    "family": "active position controls",
+    "calls": [
+      "{ op: \"cursor\" }",
+      "{ op: \"cursorTo\" }"
+    ],
+    "standard": "clauses 6.1.2.1 to 6.1.2.8",
+    "types": [
+      "NaplpsControl"
+    ]
+  },
+  {
+    "concept": "Clearing the display area",
+    "family": "CS",
+    "calls": [
+      "{ op: \"clearScreen\" }"
+    ],
+    "standard": "clause 6.1.2.6",
+    "types": [
+      "NaplpsControl"
+    ]
+  },
+  {
+    "concept": "Ending every macro being executed",
+    "family": "CAN",
+    "calls": [
+      "{ op: \"cancel\" }"
+    ],
+    "standard": "clause 6.1.6.3",
+    "types": [
+      "NaplpsControl"
+    ]
+  },
+  {
+    "concept": "Returning sets, DOMAIN, text and textures to their defaults, the colour map kept",
+    "family": "NSR",
+    "calls": [
+      "{ op: \"nonSelectiveReset\" }"
+    ],
+    "standard": "clause 6.1.6.5",
+    "types": [
+      "NaplpsControl"
+    ]
+  },
+  {
+    "concept": "Character sizes",
+    "family": "the C1 size controls",
+    "calls": [
+      "{ op: \"size\" }"
+    ],
+    "standard": "clauses 6.2.7.6 to 6.2.7.10",
+    "types": [
+      "NaplpsControl"
+    ]
+  },
+  {
+    "concept": "Reverse video, underline, word wrap and scroll",
+    "family": "the C1 text modes",
+    "calls": [
+      "{ op: \"reverseVideo\" }",
+      "{ op: \"underline\" }",
+      "{ op: \"wordWrap\" }",
+      "{ op: \"scroll\" }"
+    ],
+    "standard": "clauses 6.2.7.4, 6.2.7.5 and 6.2.7.11 to 6.2.7.16",
+    "types": [
+      "NaplpsControl"
+    ]
+  },
+  {
+    "concept": "Repeating the preceding character",
+    "family": "REPEAT and REPEAT TO EOL",
+    "calls": [
+      "{ op: \"repeat\" }",
+      "{ op: \"repeatToEndOfLine\" }"
+    ],
+    "standard": "clauses 6.2.7.2 and 6.2.7.3",
+    "types": [
+      "NaplpsControl"
+    ]
+  },
+  {
+    "concept": "Blinking the drawing colour to black",
+    "family": "BLINK START and BLINK STOP",
+    "calls": [
+      "{ op: \"blinkStart\" }",
+      "{ op: \"blinkStop\" }"
+    ],
+    "standard": "clauses 6.2.8.1 and 6.2.8.2",
+    "types": [
+      "NaplpsControl"
+    ]
+  },
+  {
+    "concept": "Presentation-layer bytes checked by the renderer's reader",
+    "family": "raw escape",
+    "calls": [
+      "{ op: \"raw\" }"
+    ],
+    "standard": "the whole standard; REQ-7711, DEC-7713",
+    "types": [
+      "NaplpsControl"
+    ]
+  },
+  {
+    "concept": "The picture stream, paint and forget, and NeoTeletext's generation",
+    "family": "the stream",
+    "calls": [
+      "paint",
+      "repaint",
+      "onPainted"
+    ],
+    "standard": "clause 4.2.3; clauses 5.3.2.9 and 6.1.6.5 for repaint",
+    "types": [
+      "NaplpsInstruction"
+    ]
+  },
+  {
+    "concept": "NeoTeletext's 80 by 27 text grid",
+    "family": "grid text",
+    "calls": [
+      "{ op: \"gridText\" }",
+      "cell"
+    ],
+    "standard": "DEC-7716 items 4 and 5, written with clauses 5.3.2.2, 5.3.2.3.9 and 5.3.3.1",
+    "types": [
+      "NaplpsGridSize",
+      "NaplpsBounds"
+    ]
+  },
+  {
+    "concept": "Macro objects and regions of the objects record, in the unit screen",
+    "family": "objects",
+    "calls": [
+      "object",
+      "region",
+      "set",
+      "remove"
+    ],
+    "standard": "NeoTeletext's objects record (ANIM-11, DEC-7748); DEC-7716 item 1",
+    "types": [
+      "NaplpsObjectCommon",
+      "NaplpsMacroObject",
+      "NaplpsRegion",
+      "NaplpsLook",
+      "NaplpsLayer"
+    ]
+  },
+  {
+    "concept": "The ANIMATE operations and host-run animation",
+    "family": "animation",
+    "calls": [
+      "animation.move",
+      "animation.show",
+      "animation.hide",
+      "animation.order",
+      "animation.frame",
+      "animation.cycle",
+      "animation.stopCycle",
+      "animation.look",
+      "animation.reset",
+      "animate"
+    ],
+    "standard": "ANIM-6; DEC-7732 version 5 items 2 and 6",
+    "types": [
+      "NaplpsKeyframe",
+      "NaplpsMove"
+    ]
+  },
+  {
+    "concept": "Pointer events and queries on objects by their rectangles",
+    "family": "picking and queries",
+    "calls": [
+      "on",
+      "bounds",
+      "overlaps",
+      "hits",
+      "measure"
+    ],
+    "standard": "script-api.md section 4.4; measure from clauses 5.3.2.3.4 and 5.3.2.3.9",
+    "types": [
+      "NaplpsBounds",
+      "NaplpsTextFields"
+    ]
+  },
+  {
+    "concept": "Every bound with its source",
+    "family": "limits",
+    "calls": [
+      "limits"
+    ],
+    "standard": "Tables 4 and 5; clauses 5.3.2.7.3, 5.3.3.6.3; naplps::limits",
+    "types": [
+      "NaplpsLimits"
+    ]
+  }
+]

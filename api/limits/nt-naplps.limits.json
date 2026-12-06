@@ -1,0 +1,140 @@
+{
+  "interface": "NaplpsLimits",
+  "description": "The NAPLPS limits card, `nt.naplps.limits` (TODO-7733 step 4; script-api.md sections 7 and 10.6): every bound a NAPLPS script meets, each with its value and its source: ANSI X3.110's own figures by clause and table, NeoTeletext's decisions, and the renderer's Rust constants by name, whose values `node api/tools/generate.mts --limits` reads again.",
+  "rustCommits": {
+    "neoteletext-renderer-naplps": "80d2d26dcc38"
+  },
+  "entries": [
+    {
+      "name": "rasterWidth",
+      "value": 960,
+      "description": "Dots across the display area, one dot being 1/960 of the unit screen. The renderer's `RASTER_WIDTH` still says 480 until its 960 by 540 work package is built (TODO-7718, to the specification of TODO-7719), so the value is the decision's, not read from Rust.",
+      "source": { "kind": "decision", "reference": "DEC-7715 item 4, DEC-7716 items 2 and 7; pending TODO-7718" }
+    },
+    {
+      "name": "rasterHeight",
+      "value": 540,
+      "description": "Lines down the display area: y 0 to 0.5625 of the unit screen. The renderer's `DISPLAY_LINES` still says 460 until TODO-7718 is built.",
+      "source": { "kind": "decision", "reference": "DEC-7715 item 4, DEC-7716 items 2 and 7; pending TODO-7718" }
+    },
+    {
+      "name": "textColumns",
+      "value": 80,
+      "description": "Columns of NeoTeletext's text grid, `gridText` and `cell` (DEC-7716 item 4).",
+      "source": { "kind": "decision", "reference": "DEC-7716 item 4" }
+    },
+    {
+      "name": "textRows",
+      "value": 27,
+      "description": "Rows of NeoTeletext's text grid, row 0 at the top (DEC-7716 item 4).",
+      "source": { "kind": "decision", "reference": "DEC-7716 item 4" }
+    },
+    {
+      "name": "colorMapEntries",
+      "value": 16,
+      "description": "Entries of the colour map, addresses 0 to 15 (ANSI X3.110 clause 5.3.2.5.1 with N = 4).",
+      "source": { "kind": "decision", "reference": "DEC-5767" }
+    },
+    {
+      "name": "maxMultiValueBytes",
+      "value": 8,
+      "description": "Bytes of a multi-value operand at most, DOMAIN's longest (ANSI X3.110 clause 5.3.2.2.3).",
+      "source": { "kind": "standard", "reference": "ANSI X3.110 Table 5" }
+    },
+    {
+      "name": "maxSingleValueBytes",
+      "value": 4,
+      "description": "Bytes of a single-value operand at most, DOMAIN's longest (ANSI X3.110 clause 5.3.2.2.2).",
+      "source": { "kind": "standard", "reference": "ANSI X3.110 Table 4" }
+    },
+    {
+      "name": "macroCodes",
+      "value": 96,
+      "description": "Macros a page can define at once, the codes 2/0 to 7/15 of the macro set (ANSI X3.110 clause 5.5, \"Up to 96 macros\").",
+      "source": { "kind": "receiver", "reference": "naplps::limits::DEFINABLE_CODES" },
+      "rust": { "repository": "neoteletext-renderer-naplps", "file": "crates/naplps/src/limits.rs", "constant": "DEFINABLE_CODES" }
+    },
+    {
+      "name": "drcsCodes",
+      "value": 96,
+      "description": "DRCS characters a page can define at once, the codes of the DRCS G-set (ANSI X3.110 clause 5.6).",
+      "source": { "kind": "receiver", "reference": "naplps::limits::DEFINABLE_CODES" },
+      "rust": { "repository": "neoteletext-renderer-naplps", "file": "crates/naplps/src/limits.rs", "constant": "DEFINABLE_CODES" }
+    },
+    {
+      "name": "textures",
+      "value": 4,
+      "description": "Programmable texture masks, A to D (ANSI X3.110 clause 6.2.4).",
+      "source": { "kind": "receiver", "reference": "naplps::limits::TEXTURE_MASKS" },
+      "rust": { "repository": "neoteletext-renderer-naplps", "file": "crates/naplps/src/limits.rs", "constant": "TEXTURE_MASKS" }
+    },
+    {
+      "name": "maxAllMacroBytes",
+      "value": 65536,
+      "description": "Bytes all macro definitions together may hold, a single macro included (REQ-7743 item 2; 21 times Table D1 item 11's 3,072).",
+      "source": { "kind": "receiver", "reference": "naplps::limits::MAX_ALL_MACRO_BYTES" },
+      "rust": { "repository": "neoteletext-renderer-naplps", "file": "crates/naplps/src/limits.rs", "constant": "MAX_ALL_MACRO_BYTES" }
+    },
+    {
+      "name": "maxMacroDepth",
+      "value": 16,
+      "description": "Macros that may be expanding inside one another at once (ANSI X3.110 clause 5.5 leaves infinite loops to the application).",
+      "source": { "kind": "receiver", "reference": "naplps::limits::MAX_MACRO_DEPTH" },
+      "rust": { "repository": "neoteletext-renderer-naplps", "file": "crates/naplps/src/limits.rs", "constant": "MAX_MACRO_DEPTH" }
+    },
+    {
+      "name": "maxPdiBytes",
+      "value": 32768,
+      "description": "Data bytes one PDI may carry (ANSI X3.110 clause 5.3.1 sets no limit); bounds INCREMENTAL POINT's string operand and WAIT's interval bytes.",
+      "source": { "kind": "receiver", "reference": "naplps::limits::MAX_PDI_BYTES" },
+      "rust": { "repository": "neoteletext-renderer-naplps", "file": "crates/naplps/src/limits.rs", "constant": "MAX_PDI_BYTES" }
+    },
+    {
+      "name": "maxVertices",
+      "value": 4096,
+      "description": "Vertices of one polygon, line series or arc spline (Table D1 item 4 asks for at least 256).",
+      "source": { "kind": "receiver", "reference": "naplps::limits::MAX_VERTICES" },
+      "rust": { "repository": "neoteletext-renderer-naplps", "file": "crates/naplps/src/limits.rs", "constant": "MAX_VERTICES" }
+    },
+    {
+      "name": "maskSide",
+      "value": 128,
+      "description": "Pixels on the longer side of the one-bit bitmap a DRCS character or texture mask is drawn into (ANSI X3.110 clause 5.6 leaves the resolution to the implementation).",
+      "source": { "kind": "receiver", "reference": "naplps::limits::MASK_SIDE" },
+      "rust": { "repository": "neoteletext-renderer-naplps", "file": "crates/naplps/src/limits.rs", "constant": "MASK_SIDE" }
+    },
+    {
+      "name": "maxFrames",
+      "value": 256,
+      "description": "Frames (macros) of one macro object, as many as ANIMATE's one-byte frame number names (ANIM-14).",
+      "source": { "kind": "receiver", "reference": "naplps::limits::MAX_OBJECT_FRAMES" },
+      "rust": { "repository": "neoteletext-renderer-naplps", "file": "crates/naplps/src/limits.rs", "constant": "MAX_OBJECT_FRAMES" }
+    },
+    {
+      "name": "maxObjectStateBytes",
+      "value": 21088,
+      "description": "Memory the objects, their frames, labels, animation states and looks may hold together (ANIM-6, ANIM-11; DEC-7745).",
+      "source": { "kind": "receiver", "reference": "naplps::limits::MAX_OBJECT_STATE_BYTES" },
+      "rust": { "repository": "neoteletext-renderer-naplps", "file": "crates/naplps/src/limits.rs", "constant": "MAX_OBJECT_STATE_BYTES" }
+    },
+    {
+      "name": "maxLabelBytes",
+      "value": 255,
+      "description": "Bytes of an object's label, UTF-8: the objects record's one-byte length (ANIM-11; DEC-7745).",
+      "source": { "kind": "record", "reference": "naplps::limits::MAX_LABEL_BYTES" },
+      "rust": { "repository": "neoteletext-renderer-naplps", "file": "crates/naplps/src/limits.rs", "constant": "MAX_LABEL_BYTES" }
+    },
+    {
+      "name": "maxBlinkTenths",
+      "value": 63,
+      "description": "A BLINK interval or start delay at most, in tenths of a second: one byte of six bits (ANSI X3.110 clause 5.3.2.7.3).",
+      "source": { "kind": "standard", "reference": "ANSI X3.110 clause 5.3.2.7.3" }
+    },
+    {
+      "name": "maxPackingCounter",
+      "value": 48,
+      "description": "INCREMENTAL POINT's packing counter at most, bits a colour specification (ANSI X3.110 clause 5.3.3.6.3).",
+      "source": { "kind": "standard", "reference": "ANSI X3.110 clause 5.3.3.6.3" }
+    }
+  ]
+}

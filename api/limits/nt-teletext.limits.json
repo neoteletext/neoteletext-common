@@ -1,0 +1,254 @@
+{
+  "interface": "TeletextLimits",
+  "description": "The teletext API's bounds, `nt.teletext.limits` (script-api.md sections 5 and 10.6): each with its value, the standard, record, engine or host it comes from, and the Rust constant that defines it where one exists, so no number is written by hand (TODO-7733 step 4). The bounds of cell programs and mosaic surfaces are DEC-7699 item 10's starting values, which the browser's script host defines when it builds them (TODO-7705).",
+  "entries": [
+    {
+      "name": "firstRow",
+      "value": 1,
+      "description": "The first display row a script writes: row 0 is the receiver's header (clause 9.3).",
+      "source": {
+        "kind": "standard",
+        "reference": "EN 300 706 clause 9.3; script-api.md section 5"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-core/src/consts/packets.rs",
+        "constant": "PACKET_FIRST_ROW"
+      }
+    },
+    {
+      "name": "lastRow",
+      "value": 23,
+      "description": "The last display row a script writes: row 24 is the receiver's navigation row (clause 9.3).",
+      "source": {
+        "kind": "standard",
+        "reference": "EN 300 706 clause 9.3; neoteletext_core::consts::PACKET_LAST_TEXT_ROW"
+      }
+    },
+    {
+      "name": "columns",
+      "value": 40,
+      "description": "Columns of a row, 0 to 39 (clause 12.2).",
+      "source": {
+        "kind": "standard",
+        "reference": "EN 300 706 clause 12.2"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-core/src/consts/pages.rs",
+        "constant": "COLUMNS"
+      }
+    },
+    {
+      "name": "doubleHeightLastRow",
+      "value": 22,
+      "description": "The last row double height or double size may start on, so that the row it takes is a row of the page (Table 26; the engine's decision E.15).",
+      "source": {
+        "kind": "receiver",
+        "reference": "neoteletext_core::consts::DOUBLE_HEIGHT_LAST_ROW"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-core/src/consts/geometry.rs",
+        "constant": "DOUBLE_HEIGHT_LAST_ROW"
+      }
+    },
+    {
+      "name": "localEnhancementTriplets",
+      "value": 208,
+      "description": "`LOCAL_TRIPLETS`: the page's local enhancement data, 16 packets X/26 (designation codes 0 to 15, clause 9.4.1) of 13 triplets each (clause 12.3.1), shared by the triplet program, the encoders, the bitmap's colours, the controls, the Termination Markers and the Local Objects.",
+      "source": {
+        "kind": "standard",
+        "reference": "EN 300 706 clauses 9.4.1 and 12.3.1; neoteletext_core::consts::LOCAL_TRIPLETS"
+      }
+    },
+    {
+      "name": "level15Triplets",
+      "value": 195,
+      "description": "The triplets a page meant for every Level 1.5 decoder keeps to: some read only designation codes 0 to 14 (clause 10.1), 15 packets of 13. A guide the cost report gives, not a bound the host enforces.",
+      "source": {
+        "kind": "standard",
+        "reference": "EN 300 706 clause 10.1"
+      }
+    },
+    {
+      "name": "objectBodyTriplets",
+      "value": 507,
+      "description": "`OBJECT_BODY_TRIPLETS`: an object on an object page is at most 507 triplets, the whole definition area (clause 13.1). A Local Object lies in `localEnhancementTriplets` instead, so at most 206 of its own.",
+      "source": {
+        "kind": "standard",
+        "reference": "EN 300 706 clause 13.1; neoteletext_core::consts::OBJECT_BODY_TRIPLETS"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-core/src/consts/object_pages.rs",
+        "constant": "OBJECT_BODY_TRIPLETS"
+      }
+    },
+    {
+      "name": "objectInvocationsPerType",
+      "value": 127,
+      "description": "`OBJECT_INVOCATIONS_PER_TYPE`: at most 127 invocations of each object type on one display page, sprites' and side panels' included (Annex A.8 item 1, clause 13).",
+      "source": {
+        "kind": "standard",
+        "reference": "EN 300 706 Annex A.8 item 1; neoteletext_core::consts::OBJECT_INVOCATIONS_PER_TYPE"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-core/src/consts/object_pages.rs",
+        "constant": "OBJECT_INVOCATIONS_PER_TYPE"
+      }
+    },
+    {
+      "name": "objectNumberBits",
+      "value": 9,
+      "description": "Bits of a public or global object number, N8 to N0, so 0 to 511 (Table 28; clause 13.6).",
+      "source": {
+        "kind": "standard",
+        "reference": "EN 300 706 Table 28; neoteletext_core::consts::OBJECT_NUMBER_BITS"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-core/src/consts/triplets.rs",
+        "constant": "OBJECT_NUMBER_BITS"
+      }
+    },
+    {
+      "name": "sidePanelColumns",
+      "value": 16,
+      "description": "The columns of both side panels together: the left panel's width is Number of Columns in Side Panels and the right's 16 minus it (Table 4; clause 12.5.3).",
+      "source": {
+        "kind": "standard",
+        "reference": "EN 300 706 Table 4, clause 12.5.3"
+      }
+    },
+    {
+      "name": "colourMapEntries",
+      "value": 32,
+      "description": "Colour Map entries, CLUTs 0 to 3 of eight (clause 12.4, Table 30).",
+      "source": {
+        "kind": "standard",
+        "reference": "EN 300 706 Table 30; neoteletext_core::consts::COLOUR_MAP_ENTRIES"
+      }
+    },
+    {
+      "name": "definableColours",
+      "value": 16,
+      "description": "`TELETEXT_DEFINABLE_COLOURS`: the entries `colourMap.define` allocates at Level 2.5, CLUTs 2 and 3 (clause 12.4, Table 30); at Level 3.5 with `level35`, CLUTs 0 and 1 also, never entry 8.",
+      "source": {
+        "kind": "standard",
+        "reference": "EN 300 706 clause 12.4; script::teletext::limits::TELETEXT_DEFINABLE_COLOURS"
+      }
+    },
+    {
+      "name": "maxSprites",
+      "value": 32,
+      "description": "`MAX_SPRITES`: sprites and controls of a page together, the SPRITES record's places (ANIM-7).",
+      "source": {
+        "kind": "record",
+        "reference": "ANIM-7; neoteletext_core::limits::MAX_SPRITES"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-core/src/limits.rs",
+        "constant": "MAX_SPRITES"
+      }
+    },
+    {
+      "name": "maxObjectFrames",
+      "value": 16,
+      "description": "`MAX_OBJECT_FRAMES`: the frames of one sprite (ANIM-7).",
+      "source": {
+        "kind": "record",
+        "reference": "ANIM-7; neoteletext_core::limits::MAX_OBJECT_FRAMES"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-core/src/limits.rs",
+        "constant": "MAX_OBJECT_FRAMES"
+      }
+    },
+    {
+      "name": "maxControls",
+      "value": 32,
+      "description": "`MAX_CONTROLS`: the controls of a page, one local triplet each (the engine's decision E.127; script-api.md section 5.7).",
+      "source": {
+        "kind": "receiver",
+        "reference": "neoteletext_core::controls::MAX_CONTROLS"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-core/src/controls.rs",
+        "constant": "MAX_CONTROLS"
+      }
+    },
+    {
+      "name": "maxTextChars",
+      "value": 1024,
+      "description": "`MAX_TEXT_CHARS`: the characters of one text a script gives (script-api.md section 10.6).",
+      "source": {
+        "kind": "host",
+        "reference": "script::teletext::limits::MAX_TEXT_CHARS"
+      },
+      "rust": {
+        "repository": "neoteletext-browser",
+        "file": "native/script/src/teletext/limits.rs",
+        "constant": "MAX_TEXT_CHARS"
+      }
+    },
+    {
+      "name": "bitmapWidth",
+      "value": 80,
+      "description": "`BITMAP_WIDTH`: sixels across the bitmap, two a cell over 40 columns (clause 15.6.1; DEC-7245).",
+      "source": {
+        "kind": "receiver",
+        "reference": "neoteletext_picture::bitmap::BITMAP_WIDTH"
+      }
+    },
+    {
+      "name": "bitmapHeight",
+      "value": 69,
+      "description": "`BITMAP_HEIGHT`: sixels down the bitmap, three a cell over rows 1 to 23 (clause 15.6.1; DEC-7245).",
+      "source": {
+        "kind": "receiver",
+        "reference": "neoteletext_picture::bitmap::BITMAP_HEIGHT"
+      }
+    },
+    {
+      "name": "maxProgramWords",
+      "value": 16384,
+      "description": "`MAX_PROGRAM_WORDS`: the words of one cell program or surface program, a starting value (DEC-7699 item 10's G1 and G2).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-7699 item 10, G1"
+      }
+    },
+    {
+      "name": "maxProgramOperations",
+      "value": 256,
+      "description": "`MAX_PROGRAM_OPERATIONS`: the sub-operations of one cell program or surface program, a starting value (DEC-7699 item 10's G1 and G2).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-7699 item 10, G1"
+      }
+    },
+    {
+      "name": "maxSurfaces",
+      "value": 8,
+      "description": "`MAX_SURFACES`: mosaic surfaces of a page context, a starting value (DEC-7699 item 10's G2).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-7699 item 10, G2"
+      }
+    },
+    {
+      "name": "graphicsCheckUnits",
+      "value": 4096,
+      "description": "`GRAPHICS_CHECK_UNITS`: the cells or pixels between the host's clock reads inside a long graphics call, a starting value (DEC-7699 item 10; script-api.md section 3.2).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-7699 item 10"
+      }
+    }
+  ]
+}
