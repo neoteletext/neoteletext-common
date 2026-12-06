@@ -88,7 +88,7 @@ A key of a switched pair MUST set that circuit's switch for its hit: a high cong
 - Verification: `tests/synth808_playing.rs`: `dec_7774_the_drum_map_is_the_briefs_general_midi_table`, `dec_7774_each_key_strikes_its_own_circuit_and_an_unmapped_key_is_counted`, `dec_7774_each_hit_sets_its_circuits_switch_even_while_the_other_rings`.
 
 **S808-4. Accent.** A note on of velocity 100 to 127 MUST strike its drum accented, and a velocity of 1 to 99 plain. Within each of those two bands the velocity MUST NOT change the sound. Each note carries its own accent. An accented hit's trigger rises with ACCENT LEVEL (S808-12) from about the plain hit's at the knob's anticlockwise end to the instrument's full accent at its clockwise end, as the simulated trigger bus does; a plain hit's trigger MUST NOT depend on ACCENT LEVEL.
-- Reason: The instrument's sequencer marks a step accented or not and has nothing between; 100 is the threshold synth303 takes (synth303.md, S303-3), so that one score accents both alike. The instrument has one accent for every circuit of a step; with MIDI every note says its own.
+- Reason: The instrument's sequencer marks a step accented or not and has nothing between; 100 is the threshold synth303 takes (synth303.md, S303-3), so that one score accents both alike. The instrument has one accent for every circuit of a step; with MIDI every note says its own. *Note of 6 December 2026 (DEC-7904 item 3):* a page's script writes the accent as the instrument does, per step: the TR-808's surface in `script-api.md` section 3.5.7 has an accent row in its pattern and an `accent` flag on `hit`, which accents every drum struck on that step, and sends it per note on the wire as this requirement takes it. Per note on the wire is a harmless superset of the machine: a page may still accent one drum of a step alone. This requirement is unchanged.
 - Source: synth808's source, `patch.rs` (`ACCENT_VELOCITY`), `law.rs` (`trigger_millivolts`, `voicing_millivolts`); Specification, section 2; Validation, the trigger and accent bus. DEC-7774 items 5 and 6.
 - Verification: `tests/synth808_playing.rs`: `dec_7774_velocity_99_is_plain_and_100_is_accented_and_nothing_finer`, `dec_7774_the_trigger_levels_follow_accent_level_as_the_validation_simulates`, `dec_7774_accent_level_sets_the_accented_hits_height_and_not_the_plain_ones`.
 
@@ -238,9 +238,9 @@ A knob's value is its rotation, 0 to 127: 0 fully anticlockwise, 127 fully clock
 | 18 | `oh_level` | 0 to 127 |
 | 19 | `oh_decay` | 0 to 127 |
 | 20 | `ch_level` | 0 to 127 |
-| 21 | `accent` | 0 to 127 |
+| 21 | `accent_level` | 0 to 127 |
 
-Each reads the knob's byte as a control change last moved it, or as the patch last set has it, a program's read from the sound's bank. Every channel is the one instrument, so every part reads the same.
+Each reads the knob's byte as a control change last moved it, or as the patch last set has it, a program's read from the sound's bank. Every channel is the one instrument, so every part reads the same. The ACCENT knob's field is named `accent_level` from 6 December 2026 (DEC-7904 item 1), so that the knob does not share a name with the accent a step or a hit carries; the instruments' table still says `accent` until it is renamed with the generated declarations (TODO-7908).
 - Reason: The fields are the patch's bytes, so that what a rule reads is what a patch writes.
 - Source: synth808's source, `interface/parameters.rs` (`PARAMETERS`, `read_parameter`). Appendix A.10 of `page-rules.md` is printed from the same table (`cargo xtask appendix-a`).
 - Verification: The engine's commit gate compares appendix A with the table; `tests/synth808_local.rs`, `synth808s_fields_read_the_patch_as_it_stands`; `tests/rules_parameters.rs`, `each_family_publishes_one_table_of_named_ranges` and `every_field_reads_what_its_control_message_set`; the engine's `neottx rules-run` test `synth808_and_its_field_names_resolve`.
