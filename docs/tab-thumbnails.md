@@ -31,8 +31,8 @@ For each tab of the window, the filmstrip's picture is the first of:
 
 ## 3. The push protocol: capability bit 25, SNAPSHOT (REQ-6879; DOC-1922, DOC-6888)
 
-- `neoteletext_input::caps::SNAPSHOT_CAP = 1 << 25` (33,554,432), in `ALL_CAPS`. Bits 23 and 24 are REGIS and NAPLPS; 25 is the lowest free bit.
-- `SNAPSHOT_OFFER = SNAPSHOT_CAP | SELECT_CAP | REGIS_CAP | NAPLPS_CAP`: never CURSOR, TOUCH, RESUME or AGENT, so HELLO carries no user agent text and nothing can be resumed.
+- `neoteletext_input::caps::SNAPSHOT_CAP = 1 << 25` (33,554,432), in `ALL_CAPS`. Bit 23 is REGIS's; bit 24 was NAPLPS's until DEC-7716 item 8 retired it (`RETIRED_NAPLPS_BIT`); 25 was the lowest free bit when it was chosen.
+- `SNAPSHOT_OFFER = SNAPSHOT_CAP | SELECT_CAP | REGIS_CAP`: never CURSOR, TOUCH, RESUME or AGENT, so HELLO carries no user agent text and nothing can be resumed.
 - The request is one input message: HELLO (version 10, caps `SNAPSHOT_OFFER`, no agent), then SELECT of one display page, with its sub-code or without one for 3F7F, and no query. Written by `neoteletext_input::snapshot`.
 - A receiver whose WELCOME does not agree SNAPSHOT closes at once with code 1000, before SELECT and before answering anything.
 
