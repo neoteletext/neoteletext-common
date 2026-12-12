@@ -1,0 +1,2 @@
+000000 runner note sound file synth7-bank.ttau loaded
+000001 page log           

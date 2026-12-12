@@ -6,7 +6,7 @@
 # examples and seeded faults (api/, TODO-7733), and the documentation against
 # the declarations (docs-build/, DEC-8012).
 #   scripts/check.sh commit   the machinery's own test, the script API's checks and the documentation's, on what is staged
-#   scripts/check.sh push     the same, then the documentation build's lints and tests, and the HTML built
+#   scripts/check.sh push     the same, then the documentation build's lints and tests, the HTML built, and every example run
 #   scripts/check.sh full     the same as push
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -71,6 +71,8 @@ push_steps() {
     docs_cargo test --locked --quiet
     step "the documentation builds as HTML into dist/docs, every link resolved (DEC-8010)"
     "$DOCS_BUILD" build dist/docs
+    step "every example runs in neoteletext-script-run as its kept run says (DEC-8012 item 5)"
+    scripts/run-examples.sh
 }
 
 gate_main "$@"

@@ -1,0 +1,24 @@
+{
+  "page": {
+    "scriptBytes": {"used": 2405, "limit": 1048576, "most": 2405},
+    "timers": {"used": 0, "limit": null, "most": 0},
+    "listeners": {"used": 1, "limit": null, "most": 1},
+    "requests": {"used": 0, "limit": 40, "most": 0},
+    "sockets": {"used": 0, "limit": 8, "most": 0},
+    "soundCommands": {"used": 0, "limit": 512, "most": 0},
+    "meteredValues": {"used": 0, "limit": 32, "most": 0},
+    "scheduledBytes": {"used": 0, "limit": 1048576, "most": 0},
+    "batchBytes": {"used": 0, "limit": 262144, "most": 0},
+    "failures": {"used": 0, "limit": 16, "most": 0},
+    "macros": {"used": 4, "limit": 80, "most": 4},
+    "macroBytes": {"used": 144, "limit": 65536, "most": 144},
+    "characters": {"used": 0, "limit": 96, "most": 0},
+    "textures": {"used": 0, "limit": 4, "most": 0},
+    "objects": {"used": 1, "limit": 56, "most": 1},
+    "appendedBytesThisSecond": {"used": 0, "limit": 262144, "most": 221},
+    "waitTicks": {"used": 0, "limit": null, "most": 0},
+    "colorMapNames": {"used": 4, "limit": 16, "most": 4},
+    "components": {"used": 0, "limit": 64, "most": 0},
+    "uiNodes": {"used": 0, "limit": 16384, "most": 0}
+  }
+}

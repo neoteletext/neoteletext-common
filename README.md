@@ -28,4 +28,4 @@ All of NeoTeletext's documentation is published as HTML (rdm DEC-8010): the Mark
 (cd docs-build && cargo build --locked) && docs-build/target/debug/neoteletext-docs-build build dist/docs
 ```
 
-and open `dist/docs/index.html`. `neoteletext-docs-build check` runs the checks alone; the commit gate runs them, and the push gate builds the pages. A disagreement already known is listed in `docs-build/known-drift.txt`: the check fails on any other, and on a line there that is no longer found.
+and open `dist/docs/index.html`. `neoteletext-docs-build check` runs the checks alone; the commit gate runs them, and the push gate builds the pages and runs every example of `api/examples/` in `neoteletext-script-run` (`scripts/run-examples.sh`). A disagreement already known is listed in `docs-build/known-drift.txt`: the check fails on any other, and on a line there that is no longer found.
