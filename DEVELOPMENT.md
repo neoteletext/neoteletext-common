@@ -287,18 +287,22 @@ The `pre-push` hook checks only commits the remote does not already hold on one 
 - **Another session may be working in the same repository.** If HEAD or files change unexpectedly, stop and report; don't fight it.
 - **A `--force` flag means a safety check refused.** Read why first.
 
-## 11. The two repositories together
+## 11. The browser and its renderers together
 
-- **Where code belongs.** The engine is the teletext engine only (its decision E.76): no browser code there. All teletext recognition, decoding, rendering and web-protocol reading is the engine's; the browser does not implement a second one (browser requirement 2.1). A limit or policy the browser needs is added to the engine, not to the browser.
-- **The pin.** The browser depends on every engine crate at one commit, through a `git` source on the engine's repository (`file:///Users/andrewstuart/devel/neoteletext-renderer-teletext` while the commit is unpublished, then the GitHub address at the same commit), never a copy and never a local patch (browser requirement 2.5, decision 36). Every `neoteletext-*` dependency names the same `rev`.
-- **Moving the pin** is a commit of its own in the browser:
-  1. Change the `rev` in `native/Cargo.toml` and in `native/fuzz/Cargo.toml`.
-  2. Re-resolve both workspaces without upgrading anything else (`cargo metadata --format-version 1`, and with `--manifest-path native/fuzz/Cargo.toml`), and check that both lockfiles' diffs touch only the engine's entries.
-  3. Lint and test the whole workspace, then commit, naming what the new engine commit changes for the browser.
-  4. Update `docs/architecture.md` section 5's pinned commit.
-- **A change the engine needs** is made in the engine, by its process, and recorded in its decisions; the browser then moves its pin. A decision affecting both is recorded in both, each citing the other's number.
+The browser builds on three renderer repositories: the engine (`neoteletext-renderer-teletext`), the ReGIS renderer (`neoteletext-renderer-regis`) and the NAPLPS renderer (`neoteletext-renderer-naplps`). The engine itself depends on the two picture renderers.
+
+- **Where code belongs.** The engine is the teletext engine only (its decision E.76): no browser code there. All teletext recognition, decoding, rendering and web-protocol reading is the engine's; the browser does not implement a second one (browser requirement 2.1). A limit or policy the browser needs is added to the engine, not to the browser. ReGIS and NAPLPS drawing, likewise, is the renderers' own.
+- **The pins.** The browser depends on each renderer repository at one commit, through a `git` source with a full `rev`, never a copy and never a local patch (browser requirement 2.5, decision 36): every engine crate (`neoteletext-*`) at the engine's one commit, `regis` and `regis-fonts` at the ReGIS renderer's, and `naplps` and `naplps-fonts` at the NAPLPS renderer's. The engine pins the same two renderer commits, so one copy of each is built. While a commit is unpublished its source is the local repository (`file:///Users/andrewstuart/devel/neoteletext-renderer-teletext`, and likewise for the other two); once it is published the source is the GitHub address at the same commit (`https://github.com/neoteletext/neoteletext-renderer-teletext`, and likewise). The combined integration of 13 December 2026 moves all three to their GitHub addresses (the browser's branch `integrate-2026-12-13`: the engine at `14b088bd`, the ReGIS renderer at `c651172`, the NAPLPS renderer at `10b4dda`). The browser's commit gate (`check_engine_pin` in `scripts/check.sh`) refuses any other form, a git source that is none of the three repositories, a path outside the browser's tree, and more than one commit of a repository; `native/deny.toml` allows the three repositories' local and GitHub addresses and no other git source.
+- **Moving a pin** is a commit of its own in the browser:
+  1. Change the `rev` (and, on publishing, the address) in every workspace that names it: `native/Cargo.toml`, `native/fuzz/Cargo.toml`, and, for the engine's `neoteletext-web`, `native/tuf/Cargo.toml`.
+  2. Re-resolve each workspace without upgrading anything else (`cargo metadata --format-version 1`, with `--manifest-path` for `native/fuzz`, `native/tuf` and `native/tuf/fuzz`), and check that the lockfiles' diffs touch only the moved repository's entries.
+  3. When the engine's sound tables changed, compile the script host's prelude again and make its snapshot again (the browser's `CLAUDE.md`, "Commands"): the prelude embeds those tables, and the tests `the_prelude_bytecode_is_the_prelude_compiled_now` and `the_committed_snapshot_is_the_one_the_build_made` fail until it is.
+  4. Lint and test the whole workspace, then commit, naming what the new commit changes for the browser.
+  5. Update `docs/architecture.md` section 5's pinned commits, one paragraph for the engine and one for each picture renderer.
+- **The browser's full gate runs the engine's full gate** at the pinned commit (browser requirement 2.3), in a clone under `native/target/engine-check`, with the engine checkout's pinned `tools/` (`NEOTELETEXT_ENGINE` names another checkout).
+- **A change a renderer needs** is made in that renderer, by its process, and recorded in its decisions; the browser then moves its pin. A decision affecting both is recorded in both, each citing the other's number.
 - **Moving or renaming a repository's directory:** update every `file://` source, `deny.toml`'s allowed git sources, the documents and the Claude memory folder (`~/.claude/projects/<path with dashes>`); repair worktrees (`git worktree repair`); then clear the build cache (`cargo clean`), since tests carry the old absolute paths compiled in (`CARGO_BIN_EXE_*`, `CARGO_TARGET_TMPDIR`) and Cargo does not rebuild them.
-- **Toolchains agree.** Both pin the same Rust release in `rust-toolchain.toml`, so both are checked by the same compiler and Clippy.
+- **Toolchains agree.** The engine, both picture renderers, the browser and neoteletext-common's `docs-build/` pin the same Rust release in `rust-toolchain.toml` (1.99.0 on 13 December 2026), so all are checked by the same compiler and Clippy.
 
 ## 12. Hosts and platforms
 
