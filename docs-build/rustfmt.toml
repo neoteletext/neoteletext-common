@@ -1,0 +1,4 @@
+# The width the documentation build is written at, as the browser's native
+# code is (its native/rustfmt.toml).
+max_width = 160
+use_small_heuristics = "Max"

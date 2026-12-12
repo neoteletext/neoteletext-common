@@ -1,4 +1,4 @@
-/*! nt { "network": true, "pointer": "press" } */
+/*! nt { "api": 3, "renderer": "regis", "network": true, "pointer": "press" } */
 // Task 14, ReGIS: a gauge, a live sparkline, an eight-row status table and a bar panel, fed at different rates.
 // Each panel is a clipped parent drawing; each changing part is a child whose contents are defined again.
 // Clicking a panel expands it over the others; a second click puts it back.

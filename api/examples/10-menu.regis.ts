@@ -1,4 +1,4 @@
-/*! nt { "pointer": "press", "keys": ["Tab", "ArrowUp", "ArrowDown", "Enter"] } */
+/*! nt { "api": 3, "renderer": "regis", "pointer": "press", "keys": ["Tab", "ArrowUp", "ArrowDown", "Enter"] } */
 // Task 10, ReGIS: four buttons with the receiver's hover (H) and pressed (A) looks, and the focus as the
 // alternative look (N) forced by the ANIMATE look operation. Tab and the arrows move the focus; Enter or a click activates.
 const g = nt.regis;

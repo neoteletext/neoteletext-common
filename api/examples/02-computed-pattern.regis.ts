@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "regis" } */
 // Task 2, ReGIS: a seven-pointed star and a rosette of 36 circles. The petal is a macrograph called 36 times.
 const g = nt.regis;
 const around = (cx: number, cy: number, r: number, degrees: number): RegisExtent => [

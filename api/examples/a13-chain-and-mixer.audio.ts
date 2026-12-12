@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "keys": ["Escape"], "tick": 1 } */
 // A chain and the mixer: synth303 and synth808 sharing channel 0 (DEC-7904 item 6), into the echo on 1, into the hall
 // on 2 (an effect hears the channels below, EFX-2); channel 0 ducks the rest by Table 19's step 2; the hall's level is
 // metered for a VU bar; Escape fades everything out.

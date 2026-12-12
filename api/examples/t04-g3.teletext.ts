@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "teletext" } */
 // G3 line drawing and smoothed mosaics (Table 48) in both of Table 29's forms. The box uses column mode 00010,
 // "G3 Set at Level 1.5", which Level 1.5, 2.5 and 3.5 receivers all read; under it the Level 1 page carries
 // fallback characters ("+", "-", "‖"), which a Level 1 receiver shows (Table 25); the English G0 set has "‖" at

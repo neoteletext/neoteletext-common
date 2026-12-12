@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "regis" } */
 // The ReGIS-text twin of 02-computed-pattern.regis.ts (DEC-7818): the same picture and logic, written in ReGIS's own text
 // through the `regis` template; both forms produce the same commands.
 // Task 2, ReGIS: a seven-pointed star and a rosette of 36 circles. The petal is a macrograph called 36 times.

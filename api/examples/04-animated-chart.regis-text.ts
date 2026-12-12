@@ -1,4 +1,4 @@
-/*! nt { "network": true } */
+/*! nt { "api": 3, "renderer": "regis", "network": true } */
 // The ReGIS-text twin of 04-animated-chart.regis.ts (DEC-7818): the same picture and logic, written in ReGIS's own text
 // through the `regis` template; both forms produce the same commands.
 // Task 4, ReGIS: the chart fed every 2 seconds. Each bar is a full-height drawing, a child of a clipped panel:

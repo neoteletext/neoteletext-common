@@ -1,4 +1,4 @@
-/*! nt { "network": true } */
+/*! nt { "api": 3, "renderer": "regis", "network": true } */
 // Task 4, ReGIS: the chart fed every 2 seconds. Each bar is a full-height drawing, a child of a clipped panel:
 // moving it down shows less of it, so its height animates as host-run ANIMATE moves.
 const g = nt.regis;

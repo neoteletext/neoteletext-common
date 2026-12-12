@@ -3,3 +3,6 @@
 # Scratch work and backups.
 /tmp/
 *.bak*
+# The documentation build's output and its Rust build (docs-build/, DEC-8010).
+/dist/
+/docs-build/target/

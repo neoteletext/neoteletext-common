@@ -1,0 +1,90 @@
+# The kept runs of the examples in the standalone runner, neoteletext-script-run
+# (script-api.md section 16; rdm DEC-8012 item 5), one a line:
+#
+#   NAME TICKS PICTURES [fails TODO-n REASON]
+#
+# NAME is the example, api/examples/NAME.ts, run as the JavaScript that
+# api/tools/strip-examples.mts writes from it; TICKS how many ticks it is
+# stepped; PICTURES the ticks after which a picture is kept, with commas
+# between. A run's folder is api/examples/runs/NAME: its input.txt, when there
+# is one, is the keys and pointer given to the page; its log-holds.txt, when
+# there is one, the lines the log must hold when the example works; its
+# network.txt, when there is one, the table its requests are answered from; its
+# expect/ holds the kept results. The sound files the audio examples load are in
+# api/examples/files/.
+#
+# A line that ends "fails TODO-n REASON" is an example that is expected to
+# fail, because of a known defect the to-do fixes: the run must fail (stopped,
+# refused, an uncaught error in its log, or a line of log-holds.txt missing),
+# and nothing of it is kept. When
+# the defect is fixed the run passes, and scripts/run-examples.sh fails until
+# the mark is removed and the run blessed.
+01-hello-picture.naplps 120 119
+01-hello-picture.regis-text 120 119
+01-hello-picture.regis 120 119
+01m-first-picture.naplps 120 119
+01m-first-picture.regis-text 120 119
+01m-first-picture.regis 120 119
+02-computed-pattern.regis-text 120 119
+02-computed-pattern.regis 120 119
+03-bar-chart.naplps 120 119
+04-animated-chart.naplps 120 119
+04-animated-chart.regis-text 120 119
+04-animated-chart.regis 120 119
+05-clock.regis-text 120 119
+05-clock.regis 120 119
+06-lighthouse.naplps 120 119
+07-staged-infographic.naplps 120 119
+08-walking-sprite.naplps 120 119
+09-clickable-map.naplps 120 119 fails TODO-8014 the browser's NAPLPS regions are never picked, so the click never reaches the listener
+09-clickable-map.regis-text 120 119
+09-clickable-map.regis 120 119
+10-menu.regis-text 120 119
+10-menu.regis 120 119
+11-breakout.naplps 120 119
+12-asteroids.regis-text 120 119 fails TODO-7886 nt.regis.rotated refuses ReGIS text until the ReGIS renderer's reader gives each part its values
+12-asteroids.regis 120 119
+13-drawing-tool.naplps 120 119
+13-drawing-tool.regis-text 120 119
+13-drawing-tool.regis 120 119
+14-dashboard.regis-text 120 119
+14-dashboard.regis 120 119
+15-own-art.naplps 120 119 fails TODO-8014 the error the host throws carries no detail, so its path is not logged
+16-patterns-and-complement.regis-text 120 119
+16-patterns-and-complement.regis 120 119
+16-text.naplps 120 119 fails TODO-8014 the host refuses a NAPLPS TEXT instruction that leaves out the rotation, which section 7.4 leaves unchanged
+17-plane-select.regis-text 120 119
+17-plane-select.regis 120 119
+17-texture-and-pel.naplps 120 119
+18-base-screen.regis-text 120 119
+18-base-screen.regis 120 119
+18-incremental-point.naplps 120 119
+19-drcs.naplps 120 119
+a01-synth6581.audio 120 119
+a02-synth7.audio 120 119
+a03-synth106.audio 120 119
+a04-synthd.audio 120 119
+a05-synth53.audio 120 119
+a06-synth8.audio 120 119
+a07-synth80.audio 120 119
+a08-synth303.audio 120 119
+a09-synth808.audio 120 119
+a10-tapeecho.audio 120 119
+a11-hallreverb.audio 120 119
+a12-bandvocoder.audio 120 119
+a13-chain-and-mixer.audio 120 119
+a14-sound-files-and-streams.audio 120 119
+a15-tb303-pattern.audio 120 119
+a16-tr808-accent-row.audio 120 119
+a17-cs80-after-touch-and-ribbon.audio 120 119
+a18-sid-50-frames.audio 120 119
+a19-dx7-bank.audio 120 119
+t01-page.teletext 120 119
+t02-boat.teletext 120 119
+t03-row-colours.teletext 120 119
+t04-g3.teletext 120 119
+t05-active-object.teletext 120 119
+t06-side-panel.teletext 120 119
+t07-remapping-and-fallback.teletext 120 119
+t08-cell-program.teletext 120 119
+t09-mosaic-surface.teletext 120 119

@@ -1,0 +1,10 @@
+{
+  "form": 1,
+  "version": 1,
+  "files": {
+    "budget.json": "d8f8558dd0c5192e1c4c47c22f469324c2fff25ff4b6b69ec067bdb82f949764",
+    "log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sound.wav": "ef33bd5891a160dad786c4c0c63149a7f0d6ae66a2c569f25a02f50f4a3d2fc5",
+    "tick-000119.png": "f23f5bef884db5dfc9e7c3f6574a3cdf2f5c4666e43c058601eb0c9b257dea43"
+  }
+}

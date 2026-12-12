@@ -1,4 +1,4 @@
-/*! nt { "pointer": "move" } */
+/*! nt { "api": 3, "renderer": "regis", "pointer": "move" } */
 // ReGIS's write controls (chapter 3): the nine standard line patterns (table 3-1) at the default pattern
 // multiplication and at 4, a binary pattern and its negative, drawn once on the base; and a selection band that
 // follows the pointer, drawn by complement writing, so that it shows over any colour beneath it.

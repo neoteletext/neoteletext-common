@@ -1,0 +1,3 @@
+000000 runner note sound file jingles.ttau loaded
+000001 runner note stream radio.ttau opened at byte 0
+000001 page log start opus 506

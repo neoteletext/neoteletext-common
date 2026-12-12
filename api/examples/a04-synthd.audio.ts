@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "keys": ["z", "x", "c", "v", "b", "n", "m"], "pointer": "move", "tick": 1 } */
 // synthd: one voice played legato with glide that glides (the GLIDE switch and knob together, SD-16), the bend at two
 // octaves, the pointer's width the bend's whole travel.
 const moog = nt.sound.channels[0].start("synthd");

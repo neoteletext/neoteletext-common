@@ -1,4 +1,4 @@
-/*! nt { "pointer": "move", "keys": ["c", "z"] } */
+/*! nt { "api": 3, "renderer": "regis", "pointer": "move", "keys": ["c", "z"] } */
 // Task 13, ReGIS: freehand pen, six colours, clear, and undo of the last stroke. A stroke is a run of drawings of
 // at most 32 points each, as regis-v2.md advises ("one long line would be resent whole for every point"): only the
 // last chunk is defined again as the pen moves, and undo removes every chunk of the last stroke.

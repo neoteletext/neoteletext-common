@@ -1,0 +1,4 @@
+# A click on the North region at (195, 145) of the 960 by 540 screen, the place the runner hit-tests.
+30 pointer move 195 145
+31 pointer down 195 145 buttons=1
+33 pointer up 195 145

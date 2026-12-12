@@ -1,4 +1,4 @@
-/*! nt { "network": true, "pointer": "press" } */
+/*! nt { "api": 3, "renderer": "regis", "network": true, "pointer": "press" } */
 // The ReGIS-text twin of 14-dashboard.regis.ts (DEC-7818): the same picture and logic, written in ReGIS's own text
 // through the `regis` template; both forms produce the same commands.
 // Task 14, ReGIS: a gauge, a live sparkline, an eight-row status table and a bar panel, fed at different rates.

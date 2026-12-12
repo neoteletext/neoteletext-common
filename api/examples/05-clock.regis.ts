@@ -1,4 +1,4 @@
-/*! nt { "tick": 60 } */
+/*! nt { "api": 3, "renderer": "regis", "tick": 60 } */
 // Task 5, ReGIS: an analogue clock. Each hand's contents are defined again every second (D(B n) … D(E));
 // a hand whose encoding did not change sends nothing.
 const g = nt.regis;

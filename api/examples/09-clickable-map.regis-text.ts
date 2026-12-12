@@ -1,4 +1,4 @@
-/*! nt { "pointer": "press" } */
+/*! nt { "api": 3, "renderer": "regis", "pointer": "press" } */
 // The ReGIS-text twin of 09-clickable-map.regis.ts (DEC-7818): the same picture and logic, written in ReGIS's own text
 // through the `regis` template; both forms produce the same commands.
 // Task 9, ReGIS: six regions; each is a detectable drawing whose hover look (H) is a hidden drawing in gold,

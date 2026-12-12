@@ -1,4 +1,4 @@
-/*! nt { "tick": 60 } */
+/*! nt { "api": 3, "renderer": "regis", "tick": 60 } */
 // Two pictures in one bitmap, kept apart by plane select (section 3.4) and shown in turn by the output map alone
 // (section 2.4), the VT340's own page flip. Picture A is written with W(F3) into planes 0 and 1 (locations 1 to
 // 3); picture B with W(F12) into planes 2 and 3 (locations 4, 8 and 12). Writing one never changes the other's

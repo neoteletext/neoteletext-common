@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "tick": 1 } */
 // synth106 and synth60: the filter swept by its name, the chorus by its position, and no velocity (S106-3); the
 // Juno-60's own chorus position and sub-oscillator switch exist only on its type (appendix A.4).
 const juno = nt.sound.channels[1].start("synth106", { gain: 80, settings: { chorus: "two" } });

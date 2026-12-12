@@ -1,4 +1,4 @@
-/*! nt { "tick": 1, "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", " "] } */
+/*! nt { "api": 3, "renderer": "regis", "tick": 1, "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", " "] } */
 // Task 12, ReGIS: a vector ship in 16 headings, bullets, and eight rocks that split. ReGIS drawings only
 // translate, so the 16 headings are 16 hidden drawings in the ship's frame list (F), made once by `rotated`,
 // and turning is the ANIMATE frame operation; everything moves by ANIMATE moves.

@@ -1,4 +1,4 @@
-/*! nt { "pointer": "press" } */
+/*! nt { "api": 3, "renderer": "regis", "pointer": "press" } */
 // Task 9, ReGIS: six regions; each is a detectable drawing whose hover look (H) is a hidden drawing in gold,
 // which the receiver draws under the pointer; picking is exact to the pixel. A click names the region.
 const g = nt.regis;

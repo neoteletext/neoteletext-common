@@ -19,3 +19,13 @@ cd ~/devel/neoteletext-common && rdm spec -examples "$TMPDIR/spec-examples.json"
 ```
 
 `rdm spec -check` with the same `-examples` lists the document's faults, which do not stop generation.
+
+## The documentation as HTML
+
+All of NeoTeletext's documentation is published as HTML (rdm DEC-8010): the Markdown of `docs/`, `docs/audio/`, `docs/quick-reference/` and `guides/`, a reference for each area of the script API `nt` generated from `api/`'s declarations, limits cards and sound tables, and `PROTOCOL.html`, as one linked set of pages with an index (DEC-8012). The Markdown files are its sources, not the published form. Build it, from this folder:
+
+```sh
+(cd docs-build && cargo build --locked) && docs-build/target/debug/neoteletext-docs-build build dist/docs
+```
+
+and open `dist/docs/index.html`. `neoteletext-docs-build check` runs the checks alone; the commit gate runs them, and the push gate builds the pages and runs every example of `api/examples/` in `neoteletext-script-run` (`scripts/run-examples.sh`). A disagreement already known is listed in `docs-build/known-drift.txt`: the check fails on any other, and on a line there that is no longer found.

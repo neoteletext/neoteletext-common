@@ -1,4 +1,4 @@
-/*! nt { "tick": 60 } */
+/*! nt { "api": 3, "renderer": "regis", "tick": 60 } */
 // The ReGIS-text twin of 17-plane-select.regis.ts (DEC-7818): the same picture and logic, written in ReGIS's own text
 // through the `regis` template; both forms produce the same commands.
 // Two pictures in one bitmap, kept apart by plane select (section 3.4) and shown in turn by the output map alone

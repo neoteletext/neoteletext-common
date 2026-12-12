@@ -1,4 +1,4 @@
-/*! nt { "pointer": "move", "keys": ["c", "z"] } */
+/*! nt { "api": 3, "renderer": "regis", "pointer": "move", "keys": ["c", "z"] } */
 // The ReGIS-text twin of 13-drawing-tool.regis.ts (DEC-7818): the same picture and logic, written in ReGIS's own text
 // through the `regis` template; both forms produce the same commands.
 // Task 13, ReGIS: freehand pen, six colours, clear, and undo of the last stroke. A stroke is a run of drawings of

@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "naplps" } */
 // Task 6, NAPLPS: a blinking lamp and shimmering water, played by the receiver's colour map alone: BLINK (5.3.2.7).
 const n = nt.naplps;
 const NOMINAL_WHITE = 7;

@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "teletext" } */
 // Full Row Colour (Table 28, row mode 00001) with Black Background Colour Substitution (X/28/0 Format 1, Table 4
 // triplet 13 bit 15): coloured bands behind Level 1 text with no spacing attribute and no cell spent. A Level 1
 // row whose background is black by the start-of-row default shows its full row colour instead.

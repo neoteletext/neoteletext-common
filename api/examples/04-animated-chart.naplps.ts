@@ -1,4 +1,4 @@
-/*! nt { "network": true } */
+/*! nt { "api": 3, "renderer": "naplps", "network": true } */
 // Task 4, NAPLPS: the same live chart. Each bar is a macro object that rises; a navy object over the strip below
 // the baseline, in a higher layer, hides the part of each bar still below it.
 const n = nt.naplps;

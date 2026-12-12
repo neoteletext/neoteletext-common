@@ -1,3 +1,4 @@
+/*! nt { "api": 3 } */
 // synth6581: a tune at exactly 50 frames a second on the PAL clock, as Commodore 64 players run (a clock with a
 // 20-millisecond period), a pulse-width sweep every frame, and the player's hard restart two frames before each
 // note, written in the author's own code: the chip's surface has no notes (DEC-7904 item 9).

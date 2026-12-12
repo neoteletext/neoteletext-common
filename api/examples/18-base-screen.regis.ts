@@ -1,4 +1,4 @@
-/*! nt { "tick": 6 } */
+/*! nt { "api": 3, "renderer": "regis", "tick": 6 } */
 // A chart recorder on the base, ReGIS as the VT340 runs it (chapter 2). S(A) gives the 960 by 540 raster the
 // coordinates [0,900] at the upper left and [1599,0] at the lower right, so y increases upward (section 2.1.2),
 // at the default aspect ratio, so nothing is clipped (section 2.1.1). Each step scrolls the base left by STEP units

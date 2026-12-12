@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "naplps" } */
 // Task 3, NAPLPS: a bar chart of eight values. RECTANGLE from the drawing point moves it by the width, so the bars adjoin.
 const n = nt.naplps;
 const values = [12, 30, 22, 41, 35, 18, 27, 44];

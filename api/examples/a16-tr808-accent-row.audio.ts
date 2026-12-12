@@ -1,3 +1,4 @@
+/*! nt { "api": 3 } */
 // synth808: the TR-808's pattern with its accent row, which accents every drum struck on its step (DEC-7904 item 3),
 // a little swing, and a tom fill in place of the last half bar of every fourth bar.
 const clock = nt.sound.clock({ tempo: 112, swing: 0.1 });

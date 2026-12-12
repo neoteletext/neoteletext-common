@@ -1,4 +1,4 @@
-/*! nt { "pointer": "move" } */
+/*! nt { "api": 3, "renderer": "regis", "pointer": "move" } */
 // The ReGIS-text twin of 16-patterns-and-complement.regis.ts (DEC-7818): the same picture and logic, written in ReGIS's own text
 // through the `regis` template; both forms produce the same commands.
 // ReGIS's write controls (chapter 3): the nine standard line patterns (table 3-1) at the default pattern

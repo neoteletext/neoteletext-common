@@ -1,4 +1,4 @@
-/*! nt { "tick": 1, "keys": ["ArrowLeft", "ArrowRight", " "], "pointer": "move" } */
+/*! nt { "api": 3, "renderer": "naplps", "tick": 1, "keys": ["ArrowLeft", "ArrowRight", " "], "pointer": "move" } */
 // Task 11, NAPLPS: Breakout. Paddle, ball and bricks are macro objects moved by ANIMATE operations; the score
 // line is a macro object whose macro is defined again when the score changes (an unchanged body sends nothing).
 // Everything is in the unit screen, y up: the ball rises with a positive vy.
@@ -34,9 +34,6 @@ ROW_COLOURS.forEach((entry, row) =>
 );
 n.object("paddle", { frames: ["paddle"], layer: 2, x: paddleX, y: PADDLE.y, width: PADDLE.width, height: PADDLE.height });
 n.object("ball", { frames: ["ball"], layer: 2, x: 0, y: 0, width: 2 * BALL_RADIUS, height: 2 * BALL_RADIUS });
-// Score line and message draw grid text at its own place, so each object's origin is its own corner: no move.
-const hudRow = n.cell(0, 0);
-n.object("hud", { frames: ["hud"], layer: 3, x: 0, y: hudRow.y, width: 1, height: hudRow.height, originY: hudRow.y });
 const hud = (): void =>
   n.defineMacro("hud", [{ op: "selectColor", entry: NOMINAL_WHITE }, { op: "gridText", row: 0, column: 1, text: `SCORE ${score}  LIVES ${lives}` }]);
 const build = (): void => {
@@ -63,6 +60,11 @@ const restart = (): void => {
   hud();
 };
 restart();
+// The score line's object comes after restart() has defined its macro, "hud": an object's frames are macros that
+// exist (section 7.10). Score line and message draw grid text at its own place, so each object's origin is its own
+// corner: no move.
+const hudRow = n.cell(0, 0);
+n.object("hud", { frames: ["hud"], layer: 3, x: 0, y: hudRow.y, width: 1, height: hudRow.height, originY: hudRow.y });
 
 nt.addEventListener("tick", () => {
   if (!playing) {

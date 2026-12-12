@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "naplps" } */
 // DEF DRCS (6.2.3) and its G-set (5.6): a boat drawn once as a character and written four times at the cursor.
 // NAPLPS keeps DRCS as the standard defines it (DEC-7800 version 2); under DEC-6669 item 2 a DRCS character is the
 // page's own character, never a way to write another script's text.
