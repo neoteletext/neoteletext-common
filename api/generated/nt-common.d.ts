@@ -86,6 +86,7 @@ type NtBudgetUnit =
   | "triplets"
   | "entries"
   | "codes"
+  | "cells"
   | "drawings"
   | "macrographs"
   | "objects"
@@ -95,6 +96,7 @@ type NtBudgetUnit =
   | "per cent"
   | "seconds"
   | "ticks"
+  | "steps"
   | "handles"
   | "files"
   | "streams"
@@ -129,10 +131,14 @@ interface NtBudgetSource {
  * source.
  */
 interface BudgetEntry {
-  /** What is used now, in `unit` (section 3.7). */
+  /** What is used, in `unit`: now, or for a maximum or a count the most or the total so far (section 3.7). */
   readonly used: number;
-  /** The limit, in `unit`: the value of the named constant (section 10.6). */
-  readonly limit: number;
+  /**
+   * The limit, in `unit`: the value of the named constant (section 10.6), or what the other context leaves of it; null
+   * when the figure has no bound of its own, as for timers and listeners, which are charged their bytes against
+   * `MAX_HOST_STATE_BYTES` (REQ-7743 item 2), and for `slowedSteps` (section 3.7).
+   */
+  readonly limit: number | null;
   /** What the entry counts (section 3.7). */
   readonly unit: NtBudgetUnit;
   /** Where the limit comes from (section 3.7). */
@@ -147,52 +153,59 @@ interface BudgetEntry {
 interface Budget {
   /** The script's size against `MAX_SCRIPT_BYTES` (section 3.1). */
   readonly scriptBytes: BudgetEntry;
-  /** The container's memory against its 64 MiB cap (section 10.1 rule 7). */
+  /**
+   * QuickJS's heap against `QUICKJS_HEAP_BYTES`, 48 MiB, inside the container's `WASM_MEMORY_BYTES` (section 10.1 rule
+   * 7).
+   */
   readonly heapBytes: BudgetEntry;
-  /** Timers against `MAX_TIMERS` (section 3.3). */
+  /**
+   * The context's timers; the limit is null, each timer being charged its size against `MAX_HOST_STATE_BYTES` (section
+   * 3.3; REQ-7743 item 2).
+   */
   readonly timers: BudgetEntry;
-  /** Listeners against `MAX_LISTENERS` (section 4). */
+  /**
+   * The context's listeners; the limit is null, each being charged its size against `MAX_HOST_STATE_BYTES` (section 4;
+   * REQ-7743 item 2).
+   */
   readonly listeners: BudgetEntry;
-  /** Requests in flight against `MAX_REQUESTS` (section 9). */
+  /** Requests in flight and waiting against `MAX_REQUESTS_IN_FLIGHT` and `MAX_REQUESTS_QUEUED` together (section 9). */
   readonly requests: BudgetEntry;
-  /** Sockets against `MAX_SOCKETS` (section 9). */
+  /** WebSockets and event streams against `MAX_SOCKETS` and `MAX_EVENT_STREAMS` together (section 9). */
   readonly sockets: BudgetEntry;
   /**
-   * The share of `STEP_TIME_BUDGET` the last callback used, a whole percentage so that it is no fine clock; past 100
-   * the callback delayed its step's other work to the next tick (section 3.2).
+   * The share of `CALLBACK_TIME_LIMIT` the last entry that returned used, a top level included, a whole percentage
+   * rounded down so that it is no fine clock; it may pass 100, since that figure stops nothing (section 3.2).
    */
   readonly callbackPercent: BudgetEntry;
   /** The largest `callbackPercent` so far (section 3.2). */
   readonly callbackPercentMax: BudgetEntry;
-  /** The largest share of `STEP_TIME_BUDGET` a step used (section 3.2). */
+  /** The largest share of `STEP_TIME_BUDGET` a step used, which may pass 100 (section 3.2 rule 2). */
   readonly stepPercentMax: BudgetEntry;
-  /** The share of `SECOND_TIME_BUDGET` used over the last `TICKS_PER_SECOND` ticks (section 3.2). */
+  /**
+   * The share of `SECOND_TIME_BUDGET` the container's scripts used over the last `TICKS_PER_SECOND` ticks, as of the
+   * end of the last step; at 100 or more the scripts are slowed (section 3.2 rule 3).
+   */
   readonly secondPercent: BudgetEntry;
   /**
-   * The ticks of the last `TICKS_PER_SECOND` in which the context was paced and given no step, against
-   * `TICKS_PER_SECOND`, in ticks: a context over `SECOND_TIME_BUDGET`, or held back by the decoder's output or drawing
-   * meters, is slowed and never stopped (section 3.2 rule 3; REQ-7744).
+   * The steps that ran nothing because the scripts were slowed, counted over the script host's life and carried from
+   * one container to the next, in steps, with a null limit: scripts over `SECOND_TIME_BUDGET` are slowed and never
+   * stopped (section 3.2 rule 3; REQ-7744; DEC-8021 item 9).
    */
-  readonly pacedTicks: BudgetEntry;
+  readonly slowedSteps: BudgetEntry;
   /** The last step's output against `MAX_BATCH_BYTES` (section 10.1 rule 7). */
   readonly batchBytes: BudgetEntry;
   /** What the host holds for the container against `MAX_HOST_STATE_BYTES` (section 10.1 rule 7). */
   readonly hostBytes: BudgetEntry;
-  /**
-   * Failures in a row against `MAX_CONSECUTIVE_FAILURES`; a callback interrupted at `RUNAWAY_TIME_LIMIT` counts one
-   * (sections 3.1 and 3.2).
-   */
+  /** The context's handler failures in a row against `MAX_CONSECUTIVE_FAILURES` (sections 3.1 and 3.8). */
   readonly failures: BudgetEntry;
-  /**
-   * The sound entries, by the bounds' names in lower camel case (section 3.5; the sound API's own, version 2 and the
-   * audio work of version 3).
-   */
+  /** The sound entries `soundCommands`, `meteredValues`, `scheduledBytes` and `renderShare` (section 3.7). */
   readonly sound: Readonly<Record<string, BudgetEntry>>;
   /**
    * The renderer's own tables, named as its standard names them, each with its unit and source (DEC-7732 version 5 item
-   * 2): "drawings", "contentsBytes", "macrographBytes", "outputMapLocations" (ReGIS); "macroBytes", "drcsCodes",
-   * "textures", "objectStateBytes", "pictureBytes" (NAPLPS); "localEnhancementTriplets", "objectDefinitions",
-   * "sprites", "controls", "colourMapEntries" (teletext).
+   * 2): "localEnhancementTriplets", "colourMapEntries", "controls", "sprites", "bitmapCellsLossy" (teletext);
+   * "drawings", "contentsBytes", "stagedBytes", "animated", "cycling", "watched", "macrographBytes",
+   * "outputMapLocations", "rebuildWork" (ReGIS); "definableCodes", "macroBytes", "drcsCodes", "textures",
+   * "objectStateBytes", "waitTicks", "colorMapNames" (NAPLPS) (section 3.7).
    */
   readonly renderer: Readonly<Record<string, BudgetEntry>>;
   /** The components' entries, `components` and `uiNodes` (section 8). */
@@ -641,6 +654,9 @@ interface Nt {
     readonly query: string;
   };
   addEventListener<K extends keyof NtEventMap>(type: K, listener: (event: NtEventMap[K]) => void): void;
+  removeEventListener<K extends keyof NtEventMap>(type: K, listener: (event: NtEventMap[K]) => void): void;
+  /** Dispatches a script's own event; a TypeError for a type the host raises (section 3.3). */
+  dispatchEvent(event: { readonly type: string }): boolean;
   /** The text tools (section 3.10). */
   readonly text: NtText;
   /** The components (section 8). */

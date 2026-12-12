@@ -188,6 +188,9 @@ interface Nt {
     readonly query: string;
   };
   addEventListener<K extends keyof NtEventMap>(type: K, listener: (event: NtEventMap[K]) => void): void;
+  removeEventListener<K extends keyof NtEventMap>(type: K, listener: (event: NtEventMap[K]) => void): void;
+  /** Dispatches a script's own event; a TypeError for a type the host raises (section 3.3). */
+  dispatchEvent(event: { readonly type: string }): boolean;
   /** The text tools (section 3.10). */
   readonly text: NtText;
   /** The components (section 8). */
