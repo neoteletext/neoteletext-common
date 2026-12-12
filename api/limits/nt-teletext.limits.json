@@ -142,11 +142,11 @@
     },
     {
       "name": "maxSprites",
-      "value": 32,
-      "description": "`MAX_SPRITES`: sprites and controls of a page together, the SPRITES record's places (ANIM-7).",
+      "value": 127,
+      "description": "`MAX_SPRITES`: the sprites of a page, EN 300 706 Annex A.8's most invocations of one object type a page (`OBJECT_INVOCATIONS_PER_TYPE`); controls are counted apart (ANIM-7; DEC-8009 item 3).",
       "source": {
-        "kind": "record",
-        "reference": "ANIM-7; neoteletext_core::limits::MAX_SPRITES"
+        "kind": "standard",
+        "reference": "EN 300 706 Annex A.8; ANIM-7; neoteletext_core::limits::MAX_SPRITES"
       },
       "rust": {
         "repository": "neoteletext-renderer-teletext",
@@ -156,8 +156,8 @@
     },
     {
       "name": "maxObjectFrames",
-      "value": 16,
-      "description": "`MAX_OBJECT_FRAMES`: the frames of one sprite (ANIM-7).",
+      "value": 255,
+      "description": "`MAX_OBJECT_FRAMES`: the frames of one sprite, all that the SPRITES record's one-byte frame count can say (ANIM-7; DEC-8009).",
       "source": {
         "kind": "record",
         "reference": "ANIM-7; neoteletext_core::limits::MAX_OBJECT_FRAMES"

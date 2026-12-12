@@ -64,7 +64,7 @@ interface NtAnimateOperations<Look extends string, Layer extends number> {
   order(id: NtId, layer: Layer, order: NtOrder): void;
   /** Operation 17: shows one entry of the frame list, 0 to 255. */
   frame(id: NtId, frame: number): void;
-  /** Operation 18: the receiver steps through the frames by itself. Period 1 to 3,600 ticks (ANIM-14). */
+  /** Operation 18: the receiver steps through the frames by itself. Period 1 to 65,535 ticks (ANIM-14). */
   cycle(id: NtId, first: number, last: number, periodTicks: number, options?: { readonly once?: boolean }): void;
   /** Operation 19. */
   stopCycle(id: NtId): void;

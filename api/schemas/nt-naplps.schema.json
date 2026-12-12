@@ -1652,12 +1652,13 @@
       ],
       "properties": {
         "frames": {
-          "description": "1 to `MAX_OBJECT_FRAMES` macros, by id; frame 0 is shown at first (ANIM-14).",
+          "description": "1 to 255 macros, by id, the NAPLPS_OBJECTS record's one-byte count (ANIM-11); frame 0 is shown at first (ANIM-14).",
           "type": "array",
           "items": {
             "$ref": "nt-common.schema.json#/$defs/NtId"
           },
-          "minItems": 1
+          "minItems": 1,
+          "maxItems": 255
         },
         "originX": {
           "description": "The macro's own point's x, unit screen; default 0 (clause 4.2.2; ANIM-11).",

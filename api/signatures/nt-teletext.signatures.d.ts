@@ -109,7 +109,7 @@ interface TeletextBlock {
 
 /**
  * The ANIMATE record on teletext sprites and controls (ANIM-6): a sprite takes every operation (layers 1 to 3,
- * orders -128 to 127, frames 0 to 15); a control takes `show`, `hide`, `look` (hover, pressed) and `reset` only.
+ * orders -128 to 127, frames 0 to 255); a control takes `show`, `hide`, `look` (hover, pressed) and `reset` only.
  */
 interface TeletextAnimation extends NtAnimateOperations<"hover" | "pressed", TeletextLayer> {
   /** Operation 15: to a row and a column, in that order, as every teletext call takes them. */
@@ -215,7 +215,7 @@ interface Teletext {
   set(target: NtTarget, changes: Partial<TeletextSprite>): number;
   /**
    * Removes sprites and controls: the SPRITES record is sent again without them, which frees their places of
-   * `MAX_SPRITES` (32, shared with controls) and forgets their ANIMATE states. Their objects stay defined.
+   * `MAX_SPRITES` (127, EN 300 706 Annex A.8) and forgets their ANIMATE states. Their objects stay defined.
    */
   remove(target: NtTarget): number;
   /** The ANIMATE record's operations on sprites and controls (ANIM-6). */

@@ -50,7 +50,7 @@
     },
     "NtBudgetUnit": {
       "description": "What a budget entry counts (script-api.md section 3.7; DEC-7732 version 5 item 2).",
-      "enum": ["bytes", "triplets", "entries", "codes", "drawings", "macrographs", "objects", "sprites", "controls", "work units", "per cent", "seconds", "handles", "files", "streams", "timers", "listeners", "requests", "sockets", "operations", "failures"]
+      "enum": ["bytes", "triplets", "entries", "codes", "drawings", "macrographs", "objects", "sprites", "controls", "work units", "per cent", "seconds", "ticks", "handles", "files", "streams", "timers", "listeners", "requests", "sockets", "operations", "failures"]
     },
     "NtBudgetSource": {
       "description": "Where a limit comes from, so that a script can tell a limit of the standard from one of NeoTeletext's (script-api.md section 3.7; DEC-7732 version 5 item 2).",
@@ -87,13 +87,14 @@
         "listeners": { "description": "Listeners against `MAX_LISTENERS` (section 4).", "$ref": "#/$defs/BudgetEntry" },
         "requests": { "description": "Requests in flight against `MAX_REQUESTS` (section 9).", "$ref": "#/$defs/BudgetEntry" },
         "sockets": { "description": "Sockets against `MAX_SOCKETS` (section 9).", "$ref": "#/$defs/BudgetEntry" },
-        "callbackPercent": { "description": "The share of `CALLBACK_TIME_LIMIT` the last callback used, a whole percentage so that it is no fine clock (section 3.2).", "$ref": "#/$defs/BudgetEntry" },
+        "callbackPercent": { "description": "The share of `STEP_TIME_BUDGET` the last callback used, a whole percentage so that it is no fine clock; past 100 the callback delayed its step's other work to the next tick (section 3.2).", "$ref": "#/$defs/BudgetEntry" },
         "callbackPercentMax": { "description": "The largest `callbackPercent` so far (section 3.2).", "$ref": "#/$defs/BudgetEntry" },
         "stepPercentMax": { "description": "The largest share of `STEP_TIME_BUDGET` a step used (section 3.2).", "$ref": "#/$defs/BudgetEntry" },
         "secondPercent": { "description": "The share of `SECOND_TIME_BUDGET` used over the last `TICKS_PER_SECOND` ticks (section 3.2).", "$ref": "#/$defs/BudgetEntry" },
+        "pacedTicks": { "description": "The ticks of the last `TICKS_PER_SECOND` in which the context was paced and given no step, against `TICKS_PER_SECOND`, in ticks: a context over `SECOND_TIME_BUDGET`, or held back by the decoder's output or drawing meters, is slowed and never stopped (section 3.2 rule 3; REQ-7744).", "$ref": "#/$defs/BudgetEntry" },
         "batchBytes": { "description": "The last step's output against `MAX_BATCH_BYTES` (section 10.1 rule 7).", "$ref": "#/$defs/BudgetEntry" },
         "hostBytes": { "description": "What the host holds for the container against `MAX_HOST_STATE_BYTES` (section 10.1 rule 7).", "$ref": "#/$defs/BudgetEntry" },
-        "failures": { "description": "Failures in a row against `MAX_CONSECUTIVE_FAILURES` (section 3.1).", "$ref": "#/$defs/BudgetEntry" },
+        "failures": { "description": "Failures in a row against `MAX_CONSECUTIVE_FAILURES`; a callback interrupted at `RUNAWAY_TIME_LIMIT` counts one (sections 3.1 and 3.2).", "$ref": "#/$defs/BudgetEntry" },
         "sound": {
           "description": "The sound entries, by the bounds' names in lower camel case (section 3.5; the sound API's own, version 2 and the audio work of version 3).",
           "type": "object",
@@ -110,7 +111,7 @@
           "additionalProperties": { "$ref": "#/$defs/BudgetEntry" }
         }
       },
-      "required": ["scriptBytes", "heapBytes", "timers", "listeners", "requests", "sockets", "callbackPercent", "callbackPercentMax", "stepPercentMax", "secondPercent", "batchBytes", "hostBytes", "failures", "sound", "renderer", "components"],
+      "required": ["scriptBytes", "heapBytes", "timers", "listeners", "requests", "sockets", "callbackPercent", "callbackPercentMax", "stepPercentMax", "secondPercent", "pacedTicks", "batchBytes", "hostBytes", "failures", "sound", "renderer", "components"],
       "additionalProperties": false
     },
     "NtPointerType": {
@@ -258,7 +259,7 @@
             "id": { "description": "The thing (section 3.9).", "$ref": "#/$defs/NtId" },
             "first": { "description": "The first frame (ANIM-6).", "type": "integer", "minimum": 0, "maximum": 255 },
             "last": { "description": "The last frame (ANIM-6).", "type": "integer", "minimum": 0, "maximum": 255 },
-            "periodTicks": { "description": "Ticks each frame shows, 1 to 3,600 (ANIM-14).", "type": "integer", "minimum": 1, "maximum": 3600 },
+            "periodTicks": { "description": "Ticks each frame shows, 1 to 65,535, the ANIMATE record's 16-bit period (ANIM-14).", "type": "integer", "minimum": 1, "maximum": 65535 },
             "once": { "description": "Stop at the last frame, with a `cycleend` event (ANIM-14; section 4.2).", "type": "boolean" }
           },
           "required": ["operation", "id", "first", "last", "periodTicks"],

@@ -695,11 +695,11 @@
       "type": "object",
       "properties": {
         "frames": {
-          "description": "1 to `MAX_OBJECT_FRAMES` (16) objects: Local Object ids or public and global references (ANIM-7; Table 28).",
+          "description": "1 to `MAX_OBJECT_FRAMES` (255) objects: Local Object ids or public and global references (ANIM-7; Table 28).",
           "type": "array",
           "items": { "anyOf": [{ "$ref": "nt-common.schema.json#/$defs/NtId" }, { "$ref": "#/$defs/TeletextObjectReference" }] },
           "minItems": 1,
-          "maxItems": 16
+          "maxItems": 255
         },
         "row": { "description": "The row of the sprite's origin, -24 to 24; no cell outside rows 1 to 23 is drawn (ANIM-7).", "type": "integer", "minimum": -24, "maximum": 24 },
         "column": { "description": "The column of the sprite's origin, -39 to 39 (ANIM-7).", "type": "integer", "minimum": -39, "maximum": 39 },
@@ -724,7 +724,7 @@
         "row": { "description": "The origin's row (ANIM-6 operation 15).", "type": "integer", "minimum": -24, "maximum": 24 },
         "column": { "description": "The origin's column (ANIM-6 operation 15).", "type": "integer", "minimum": -39, "maximum": 39 },
         "shown": { "description": "Shown or hidden (ANIM-6 operations 5 and 6).", "type": "boolean" },
-        "frame": { "description": "The frame in force, 0 to 15 (ANIM-6 operation 17).", "type": "integer", "minimum": 0, "maximum": 15 },
+        "frame": { "description": "The frame in force, 0 to 255 (ANIM-6 operation 17).", "type": "integer", "minimum": 0, "maximum": 255 },
         "easing": { "description": "The easing to the next keyframe (section 3.9).", "$ref": "nt-common.schema.json#/$defs/NtEasing" }
       },
       "additionalProperties": false

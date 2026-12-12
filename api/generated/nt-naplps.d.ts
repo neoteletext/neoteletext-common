@@ -867,7 +867,9 @@ interface NaplpsObjectCommon {
  * macro's own point (originX, originY) lies at the rectangle's lower-left corner (x, y).
  */
 interface NaplpsMacroObject extends NaplpsObjectCommon {
-  /** 1 to `MAX_OBJECT_FRAMES` macros, by id; frame 0 is shown at first (ANIM-14). */
+  /**
+   * 1 to 255 macros, by id, the NAPLPS_OBJECTS record's one-byte count (ANIM-11); frame 0 is shown at first (ANIM-14).
+   */
   readonly frames: readonly NtId[];
   /** The macro's own point's x, unit screen; default 0 (clause 4.2.2; ANIM-11). */
   readonly originX?: number;
@@ -1024,7 +1026,8 @@ interface NaplpsLimits {
    */
   readonly maskSide: 128;
   /**
-   * Frames (macros) of one macro object, as many as ANIMATE's one-byte frame number names (ANIM-14). Source: receiver,
+   * Frames (macros) the renderer holds for one macro object, as many as ANIMATE's one-byte frame number names
+   * (ANIM-14); the NAPLPS_OBJECTS record's one-byte count carries 1 to 255 of them (ANIM-11). Source: receiver,
    * naplps::limits::MAX_OBJECT_FRAMES.
    */
   readonly maxFrames: 256;
