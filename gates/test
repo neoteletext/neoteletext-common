@@ -215,6 +215,48 @@ CHECK
 expect refused "a check script reporting a step skipped" check_script_commit "cargo-deny not installed: $(printf 'SKIP%s' PED)"
 expect passes "a check script that reports none" check_script_commit "cargo-deny"
 
+# A local Linux host (DEC-8048): the Linux steps run on this machine, from
+# the home folder, with what an ssh command would see and not the gate's own
+# environment, but the build's job count; rsync's paths are home's folders.
+# Any other host keeps ssh's form. Each runs the copy under test in a
+# subshell, as a check script sources it.
+local_host_says() {
+    local home="$work/home-$RANDOM$RANDOM" want got
+    mkdir -p "$home"
+    want="$(printf '%s\n%s\n%s\n%s' "$home" unset 3 "$home/neoteletext-check")"
+    # shellcheck disable=SC2016 # expanded in the Linux steps' shell
+    got="$(
+        export HOME="$home" GIT_DIR=/nowhere CARGO_TARGET_DIR=/nowhere CARGO_BUILD_JOBS=3
+        linux_host=local
+        # shellcheck source=/dev/null
+        . "$gate" && need_host && on_host 'pwd; printf "%s\n%s\n" "${GIT_DIR-unset}" "$CARGO_BUILD_JOBS"' &&
+            host_path neoteletext-check
+    )" || return 1
+    [[ "$got" == "$want" ]]
+}
+remote_host_path() {
+    local got
+    got="$(
+        linux_host=example
+        # shellcheck source=/dev/null
+        . "$gate" && host_path neoteletext-check
+    )" || return 1
+    [[ "$got" == "example:neoteletext-check" ]]
+}
+local_host_fails() {
+    (
+        # shellcheck disable=SC2034 # read by the gate.sh sourced next
+        linux_host=local
+        # shellcheck source=/dev/null
+        . "$gate" && on_host 'exit 3'
+    ) >/dev/null 2>&1
+}
+if [[ "$(uname -s)" == Linux ]]; then
+    expect passes "a local Linux host runs the steps here, from home, as ssh would" local_host_says
+fi
+expect passes "another host keeps ssh's form of a path" remote_host_path
+expect refused "a local Linux step that fails fails the stage" local_host_fails
+
 [[ "$failures" -eq 0 ]] || {
     printf '%d failed\n' "$failures" >&2
     exit 1
