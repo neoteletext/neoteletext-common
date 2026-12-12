@@ -3,15 +3,16 @@
 # every repository (DEVELOPMENT.md section 9.3): the original in gates/,
 # not a copy, and its hooks are gates/ itself (git config core.hooksPath
 # gates). It also checks the script API's schemas, generated declarations,
-# examples and seeded faults (api/, TODO-7733).
-#   scripts/check.sh commit   the machinery's own test and the script API's checks, on what is staged
-#   scripts/check.sh push     the same
-#   scripts/check.sh full     the same
+# examples and seeded faults (api/, TODO-7733), and the documentation against
+# the declarations (docs-build/, DEC-8012).
+#   scripts/check.sh commit   the machinery's own test, the script API's checks and the documentation's, on what is staged
+#   scripts/check.sh push     the same, then the documentation build's lints and tests, and the HTML built
+#   scripts/check.sh full     the same as push
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # What the gates read.
-readonly CHECKED_PATHS=(gates scripts api)
+readonly CHECKED_PATHS=(gates scripts api docs guides docs-build PROTOCOL.html)
 # A review dated 24 October 2026, as it was read then.
 readonly DELETED_DOCUMENT_HISTORY=(reviews/2026-10-24-security/A4-adversarial-input-review.md)
 
@@ -36,10 +37,40 @@ api_steps() {
     node api/tools/check-faults.mts "$TSC"
 }
 
+# The documentation build (DEC-8010, DEC-8012), a Rust program in its own
+# workspace whose rust-toolchain.toml pins its toolchain, which rustup reads
+# from the folder cargo runs in. Its target folder is its own, ignored.
+readonly DOCS_BUILD=docs-build/target/debug/neoteletext-docs-build
+docs_cargo() {
+    need_tool cargo "install rustup, which installs the toolchain docs-build/rust-toolchain.toml names"
+    (cd docs-build && CARGO_TARGET_DIR="$PWD/target" cargo "$@")
+}
+
+# The documentation's checks against the code (DEC-8012 item 5), quick enough
+# for every commit: every member the declarations offer has a reference
+# entry, every nt. name the Markdown uses is declared, and every internal
+# link and #DOC-n anchor resolves; a finding not in docs-build/known-drift.txt,
+# or a line there no longer found, fails.
+docs_steps() {
+    step "the documentation agrees with the declarations and its links resolve (DEC-8012)"
+    docs_cargo build --locked --quiet
+    "$DOCS_BUILD" check
+}
+
 commit_steps() {
     step "the machinery's own test"
     gates/test
     api_steps
+    docs_steps
+}
+
+push_steps() {
+    step "the documentation build is formatted, lint-clean and its tests pass"
+    docs_cargo fmt --check
+    docs_cargo clippy --locked --all-targets --quiet
+    docs_cargo test --locked --quiet
+    step "the documentation builds as HTML into dist/docs, every link resolved (DEC-8010)"
+    "$DOCS_BUILD" build dist/docs
 }
 
 gate_main "$@"

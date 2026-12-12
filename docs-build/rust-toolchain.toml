@@ -1,0 +1,4 @@
+# The Rust toolchain the documentation build is built and linted with.
+[toolchain]
+channel = "1.99.0"
+components = ["clippy", "rustfmt"]

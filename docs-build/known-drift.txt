@@ -1,0 +1,24 @@
+# The findings of docs-build known when its check was made, each a document to correct (rdm DEC-8012 item 5).
+# One a line: KIND, FILE and WHAT, separated by tabs. The check fails on a finding not listed here and on a
+# line here that is no longer found; remove a line when its document is corrected. Write the list again only
+# with `docs-build report`, and read what it adds.
+link	docs/viewer-state.md	../PROTOCOL.html#DOC-1957
+link	docs/viewer-state.md	../PROTOCOL.html#DOC-2032
+name	docs/audio/effects.md	nt.effect
+name	docs/script-api.md	nt.after
+name	docs/script-api.md	nt.call
+name	docs/script-api.md	nt.channel
+name	docs/script-api.md	nt.effect
+name	docs/script-api.md	nt.every
+name	docs/script-api.md	nt.hidden
+name	docs/script-api.md	nt.level
+name	docs/script-api.md	nt.onKey
+name	docs/script-api.md	nt.page.query
+name	docs/script-api.md	nt.report
+name	docs/script-api.md	nt.scope
+name	docs/script-api.md	nt.shared
+name	docs/script-api.md	nt.sound.allowed
+name	docs/script-api.md	nt.sound.play
+name	docs/script-api.md	nt.sound.stop
+name	docs/script-api.md	nt.synth
+name	docs/script-api.md	nt.ui.keys
