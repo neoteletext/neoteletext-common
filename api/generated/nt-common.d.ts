@@ -94,6 +94,7 @@ type NtBudgetUnit =
   | "work units"
   | "per cent"
   | "seconds"
+  | "ticks"
   | "handles"
   | "files"
   | "streams"
@@ -157,8 +158,8 @@ interface Budget {
   /** Sockets against `MAX_SOCKETS` (section 9). */
   readonly sockets: BudgetEntry;
   /**
-   * The share of `CALLBACK_TIME_LIMIT` the last callback used, a whole percentage so that it is no fine clock (section
-   * 3.2).
+   * The share of `STEP_TIME_BUDGET` the last callback used, a whole percentage so that it is no fine clock; past 100
+   * the callback delayed its step's other work to the next tick (section 3.2).
    */
   readonly callbackPercent: BudgetEntry;
   /** The largest `callbackPercent` so far (section 3.2). */
@@ -167,11 +168,20 @@ interface Budget {
   readonly stepPercentMax: BudgetEntry;
   /** The share of `SECOND_TIME_BUDGET` used over the last `TICKS_PER_SECOND` ticks (section 3.2). */
   readonly secondPercent: BudgetEntry;
+  /**
+   * The ticks of the last `TICKS_PER_SECOND` in which the context was paced and given no step, against
+   * `TICKS_PER_SECOND`, in ticks: a context over `SECOND_TIME_BUDGET`, or held back by the decoder's output or drawing
+   * meters, is slowed and never stopped (section 3.2 rule 3; REQ-7744).
+   */
+  readonly pacedTicks: BudgetEntry;
   /** The last step's output against `MAX_BATCH_BYTES` (section 10.1 rule 7). */
   readonly batchBytes: BudgetEntry;
   /** What the host holds for the container against `MAX_HOST_STATE_BYTES` (section 10.1 rule 7). */
   readonly hostBytes: BudgetEntry;
-  /** Failures in a row against `MAX_CONSECUTIVE_FAILURES` (section 3.1). */
+  /**
+   * Failures in a row against `MAX_CONSECUTIVE_FAILURES`; a callback interrupted at `RUNAWAY_TIME_LIMIT` counts one
+   * (sections 3.1 and 3.2).
+   */
   readonly failures: BudgetEntry;
   /**
    * The sound entries, by the bounds' names in lower camel case (section 3.5; the sound API's own, version 2 and the
@@ -391,7 +401,7 @@ type NtAnimateOperation =
     readonly first: number;
     /** The last frame (ANIM-6). */
     readonly last: number;
-    /** Ticks each frame shows, 1 to 3,600 (ANIM-14). */
+    /** Ticks each frame shows, 1 to 65,535, the ANIMATE record's 16-bit period (ANIM-14). */
     readonly periodTicks: number;
     /** Stop at the last frame, with a `cycleend` event (ANIM-14; section 4.2). */
     readonly once?: boolean;
@@ -507,7 +517,7 @@ interface NtAnimateOperations<Look extends string, Layer extends number> {
   order(id: NtId, layer: Layer, order: NtOrder): void;
   /** Operation 17: shows one entry of the frame list, 0 to 255. */
   frame(id: NtId, frame: number): void;
-  /** Operation 18: the receiver steps through the frames by itself. Period 1 to 3,600 ticks (ANIM-14). */
+  /** Operation 18: the receiver steps through the frames by itself. Period 1 to 65,535 ticks (ANIM-14). */
   cycle(id: NtId, first: number, last: number, periodTicks: number, options?: { readonly once?: boolean }): void;
   /** Operation 19. */
   stopCycle(id: NtId): void;

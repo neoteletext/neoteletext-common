@@ -150,7 +150,7 @@ Colour Table Re-mapping 2/3 makes the Level 1 page's spacing colours take CLUT 2
 | Call | Writes |
 |---|---|
 | `sprite(id, { frames, row, column, rows, columns, layer?, order?, shown?, detectable?, wheel?, label?, class? })` | The SPRITES record. Frames are 1 to 16 object ids or references; there is no `kind`, because the type is the object's. |
-| `set(target, changes)`, `remove(target)` | The SPRITES record again; `remove` frees places of `MAX_SPRITES` (32, shared with controls). |
+| `set(target, changes)`, `remove(target)` | The SPRITES record again; `remove` frees places of `MAX_SPRITES` (127, EN 300 706 Annex A.8; controls are counted apart). |
 | `animation.move(id, row, column)` | ANIMATE 15, row then column. |
 | `show`, `hide`, `order`, `frame`, `cycle`, `stopCycle`, `look`, `reset` | ANIMATE 5, 6, 16, 17, 18, 19, 7. |
 | `animate(id, keyframes, timing)` | ANIMATE each tick, run by the host. |

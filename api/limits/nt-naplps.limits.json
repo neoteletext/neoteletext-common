@@ -106,7 +106,7 @@
     {
       "name": "maxFrames",
       "value": 256,
-      "description": "Frames (macros) of one macro object, as many as ANIMATE's one-byte frame number names (ANIM-14).",
+      "description": "Frames (macros) the renderer holds for one macro object, as many as ANIMATE's one-byte frame number names (ANIM-14); the NAPLPS_OBJECTS record's one-byte count carries 1 to 255 of them (ANIM-11).",
       "source": { "kind": "receiver", "reference": "naplps::limits::MAX_OBJECT_FRAMES" },
       "rust": { "repository": "neoteletext-renderer-naplps", "file": "crates/naplps/src/limits.rs", "constant": "MAX_OBJECT_FRAMES" }
     },

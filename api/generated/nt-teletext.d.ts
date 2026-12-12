@@ -778,7 +778,7 @@ type TeletextLayer = 1 | 2 | 3;
  * Levels 2.5 and 3.5 only.
  */
 interface TeletextSprite {
-  /** 1 to `MAX_OBJECT_FRAMES` (16) objects: Local Object ids or public and global references (ANIM-7; Table 28). */
+  /** 1 to `MAX_OBJECT_FRAMES` (255) objects: Local Object ids or public and global references (ANIM-7; Table 28). */
   readonly frames: readonly (NtId | TeletextObjectReference)[];
   /** The row of the sprite's origin, -24 to 24; no cell outside rows 1 to 23 is drawn (ANIM-7). */
   readonly row: number;
@@ -818,7 +818,7 @@ interface TeletextKeyframe {
   readonly column?: number;
   /** Shown or hidden (ANIM-6 operations 5 and 6). */
   readonly shown?: boolean;
-  /** The frame in force, 0 to 15 (ANIM-6 operation 17). */
+  /** The frame in force, 0 to 255 (ANIM-6 operation 17). */
   readonly frame?: number;
   /** The easing to the next keyframe (section 3.9). */
   readonly easing?: NtEasing;
@@ -1007,15 +1007,16 @@ interface TeletextLimits {
    */
   readonly definableColours: 16;
   /**
-   * `MAX_SPRITES`: sprites and controls of a page together, the SPRITES record's places (ANIM-7). Source: record,
-   * ANIM-7; neoteletext_core::limits::MAX_SPRITES.
+   * `MAX_SPRITES`: the sprites of a page, EN 300 706 Annex A.8's most invocations of one object type a page
+   * (`OBJECT_INVOCATIONS_PER_TYPE`); controls are counted apart (ANIM-7; DEC-8009 item 3). Source: standard, EN 300 706
+   * Annex A.8; ANIM-7; neoteletext_core::limits::MAX_SPRITES.
    */
-  readonly maxSprites: 32;
+  readonly maxSprites: 127;
   /**
-   * `MAX_OBJECT_FRAMES`: the frames of one sprite (ANIM-7). Source: record, ANIM-7;
-   * neoteletext_core::limits::MAX_OBJECT_FRAMES.
+   * `MAX_OBJECT_FRAMES`: the frames of one sprite, all that the SPRITES record's one-byte frame count can say (ANIM-7;
+   * DEC-8009). Source: record, ANIM-7; neoteletext_core::limits::MAX_OBJECT_FRAMES.
    */
-  readonly maxObjectFrames: 16;
+  readonly maxObjectFrames: 255;
   /**
    * `MAX_CONTROLS`: the controls of a page, one local triplet each (the engine's decision E.127; script-api.md section
    * 5.7). Source: receiver, neoteletext_core::controls::MAX_CONTROLS.
@@ -1169,7 +1170,7 @@ interface TeletextBlock {
 
 /**
  * The ANIMATE record on teletext sprites and controls (ANIM-6): a sprite takes every operation (layers 1 to 3,
- * orders -128 to 127, frames 0 to 15); a control takes `show`, `hide`, `look` (hover, pressed) and `reset` only.
+ * orders -128 to 127, frames 0 to 255); a control takes `show`, `hide`, `look` (hover, pressed) and `reset` only.
  */
 interface TeletextAnimation extends NtAnimateOperations<"hover" | "pressed", TeletextLayer> {
   /** Operation 15: to a row and a column, in that order, as every teletext call takes them. */
@@ -1275,7 +1276,7 @@ interface Teletext {
   set(target: NtTarget, changes: Partial<TeletextSprite>): number;
   /**
    * Removes sprites and controls: the SPRITES record is sent again without them, which frees their places of
-   * `MAX_SPRITES` (32, shared with controls) and forgets their ANIMATE states. Their objects stay defined.
+   * `MAX_SPRITES` (127, EN 300 706 Annex A.8) and forgets their ANIMATE states. Their objects stay defined.
    */
   remove(target: NtTarget): number;
   /** The ANIMATE record's operations on sprites and controls (ANIM-6). */
