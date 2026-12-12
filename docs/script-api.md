@@ -486,7 +486,7 @@ The drums are named in snake case (DEC-7904 item 1): `bass_drum`, `snare_drum`, 
 |---|---|
 | `modulator(from, { level, keep })` | sets the modulator's channel (`modulator`, controller 102), its input level (controller 20 + `from`) and takes it out of the mix unless `keep` (controller 24), at once: the three that had to agree in version 3's first draft |
 | `carrier("own" or a channel)` | `carrier`, controller 103 |
-| `set("bands", 8 | 12 | 16 | 20 | 24 | 32)` | the six counts it has, sent as BV-3's band values |
+| `set("bands", "8" | "12" | "16" | "20" | "24" | "32")` | the band count, a selector set by the name of its position as every selector is (3.5.4): the six counts it has, named by the count. The host sends each as the first value of its range of controller 104 (BV-3: 0, 22, 43, 64, 85, 106); `describe("bands")` gives the six names as its `positions` and `"20"` as its start, and `watch("bands")` reads the place of the count, 0 for 8 bands to 5 for 32 (appendix A.13 of `page-rules.md`) |
 | `hold(down)` | controller 64, its carrier's sustain (BV-2) |
 | `freeze(on)` | `release` at 127, the bands' levels held (BV-3, BV-5) |
 

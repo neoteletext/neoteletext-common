@@ -2347,7 +2347,7 @@ On synth8 part 1 is the upper patch and part 2 the lower (synth8.md S8-18).
 
 ### A.11 tapeecho, an effect: family code 22
 
-An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes. Every part reads the same.
+An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes; bandvocoder's `bands` reads the place of the band count its controller 104 chooses, 0 for 8 bands to 5 for 32, whatever value in that count's range chose it (`docs/audio/bandvocoder.md` BV-3: 0 to 21, 22 to 42, 43 to 63, 64 to 84, 85 to 105 and 106 to 127), and starts at 3, 20 bands. Every part reads the same.
 
 | Number | Field | Range |
 |---|---|---|
@@ -2380,7 +2380,7 @@ An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 th
 
 ### A.12 hallreverb, an effect: family code 23
 
-An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes. Every part reads the same.
+An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes; bandvocoder's `bands` reads the place of the band count its controller 104 chooses, 0 for 8 bands to 5 for 32, whatever value in that count's range chose it (`docs/audio/bandvocoder.md` BV-3: 0 to 21, 22 to 42, 43 to 63, 64 to 84, 85 to 105 and 106 to 127), and starts at 3, 20 bands. Every part reads the same.
 
 | Number | Field | Range |
 |---|---|---|
@@ -2403,7 +2403,7 @@ An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 th
 
 ### A.13 bandvocoder, an effect: family code 24
 
-An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes. Every part reads the same.
+An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes; bandvocoder's `bands` reads the place of the band count its controller 104 chooses, 0 for 8 bands to 5 for 32, whatever value in that count's range chose it (`docs/audio/bandvocoder.md` BV-3: 0 to 21, 22 to 42, 43 to 63, 64 to 84, 85 to 105 and 106 to 127), and starts at 3, 20 bands. Every part reads the same.
 
 | Number | Field | Range |
 |---|---|---|
@@ -2416,7 +2416,7 @@ An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 th
 | 6 | `mix` | 0 to 127 |
 | 7 | `modulator` | 0 to 127 |
 | 8 | `carrier` | 0 to 127 |
-| 9 | `bands` | 0 to 127 |
+| 9 | `bands` | `8`, `12`, `16`, `20`, `24`, `32` |
 | 10 | `release` | 0 to 127 |
 | 11 | `attack` | 0 to 127 |
 | 12 | `formant_shift` | 0 to 127 |
