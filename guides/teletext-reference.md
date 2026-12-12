@@ -2,9 +2,9 @@
 
 This is a programmer's reference for writing pages. Part 1 lists the teletext features of EN 300 706 that NeoTeletext supports, level by level, with the bytes that switch each one on. Part 2 lists everything NeoTeletext adds beyond the standard, and how to program it.
 
-To build a channel step by step, read [`creating-a-channel.md`](creating-a-channel.md). To run a server and program it, read [`servers.md`](servers.md). To implement a receiver or a server, read [the protocol document](../PROTOCOL.html), the one definition of the protocol. This guide says what a page author can do, and points at those documents for the wire.
+To build a channel step by step, read [`getting-started.md`](getting-started.md) and then [`creating-a-channel.md`](creating-a-channel.md). To write a page in JavaScript, read the scripting interface's specification, [`script-api.md`](../docs/script-api.md). To give a channel a server side, read [`backends.md`](backends.md). To implement a receiver or a server, read [the protocol document](../PROTOCOL.html), the one definition of the protocol. This guide says what a page author can do, and points at those documents for the wire.
 
-Part 1 and the TTI blocks were checked against engine commit `3de0047`, browser commit `e87a652` (which pins engine `97f8fd2`), on 1 November 2026, and every TTI block below was rendered with `neottx` then. The **Browser** columns come from the browser's build and its code, not from running it. Part 2's sections on live channels, the push WebSocket, typing, controls and the phone keyboard (sections 11.3 and 15 to 22) were brought on 19 November 2026 to program protocol 15 and push protocol 10, the second form of the page rule table, by reading the engine at `33d90896`, the server at `3446386` and the kits at `d3b237e` and `da43bf4` (none of them merged), and were not run again.
+Part 1 and the TTI blocks were checked against engine commit `3de0047`, browser commit `e87a652` (which pins engine `97f8fd2`), on 1 November 2026, and every TTI block below was rendered with `neottx` then. The **Browser** columns come from the browser's build and its code, not from running it. Part 2 was brought on 13 December 2026 to the request/response design (DEC-7246, DEC-7644): pages are files and scripts, the script API is version 3, and the Rust server, its kits, the push WebSocket and the page rule table are retired. Sections 11, 15 to 20 and 22 were written then from the browser's integration branch `integrate-2026-12-06b`, the engine's `integrate-2026-12-12` and [`script-api.md`](../docs/script-api.md); the form in section 17 was run in `neoteletext-script-run`, and nothing else in them was run.
 
 ## Contents
 
@@ -25,8 +25,8 @@ Part 1 and the TTI blocks were checked against engine commit `3de0047`, browser 
   - [12. Web addresses and the URL map](#12-web-addresses-and-the-url-map)
   - [13. neottx:// links](#13-neottx-links)
   - [14. Links beyond Fastext](#14-links-beyond-fastext)
-  - [15. Live channels](#15-live-channels)
-  - [16. The push WebSocket and the input protocol](#16-the-push-websocket-and-the-input-protocol)
+  - [15. Script pages](#15-script-pages)
+  - [16. Input](#16-input)
   - [17. Typing and forms](#17-typing-and-forms)
   - [18. Controls: cells a page answers itself](#18-controls-cells-a-page-answers-itself)
   - [19. Audio](#19-audio)
@@ -50,16 +50,17 @@ Part 1 and the TTI blocks were checked against engine commit `3de0047`, browser 
 
 In TTI blocks, `␛` stands for the byte `0x1B` and `␡` for the byte `0x7F`. A real file holds those bytes.
 
-### Four ways to write a page
+### Five ways to write a page
 
 | Way | Use it for | Reaches |
 |---|---|---|
-| TTI text | Hand-written and generated page files, and anything the kits have no call for | Everything in Part 1 |
-| TypeScript kit, `neoteletext-server-ts-protocol` | Live channels | `Screen` reaches rows, links and the cursor. Everything else goes through TTI with `context.publishTti` |
-| Python kit, `neoteletext_app` | Live channels | `Screen` reaches rows, links and the cursor. `Screen.load_tti` and the `enhancements` and `packets` lists reach the packets |
+| TTI text | Hand-written and generated page files | Everything in Part 1 |
+| `neottx write-text` | A page from a UTF-8 text file in any of the sets of section 9, with every code chosen for you | Rows 1 to 23, the set's designation and the X/26 triplets its letters need |
+| `neottx convert --to channel` | Turning TTI pages, a recording or other page files into a channel's folder of T42 files, its sub-page files and its bundle, and adding a ReGIS or NAPLPS picture to a sub-page | Everything the input holds, as packets |
+| A script page, `nt.teletext` | A page drawn or changed in the viewer's browser by its own JavaScript (TypeScript compiled to it): games, clocks, forms, anything that answers the viewer ([`script-api.md`](../docs/script-api.md) section 5) | The Level 1 page, the local enhancement data, objects, side panels, the Colour Map, sprites and controls, the sixel bitmap |
 | Rust authoring builder, `neoteletext_formats::author` | Generated pages with enhancement data and object pages | Every function of Tables 28 and 29 by name |
 
-The TypeScript UI library, `neoteletext-server-ts-ui-components`, sits on the TypeScript kit and draws pages from components. Its documents are in that repository's `docs/`.
+The component library, `neoteletext-ui-components`, sits on the scripting interface and draws pages from components on any of the three renderers ([`creating-a-channel.md`](creating-a-channel.md) section 15). A page can also be a ReGIS or NAPLPS picture instead of teletext ([section 20](#20-pictures)). The TypeScript and Python kits of the retired Rust server, which once wrote pages, are gone with it (DEC-7644).
 
 ### TTI in one screen
 
@@ -218,15 +219,14 @@ OL,1,Second sub-page
 
 `neottx list` shows `200 sub-pages 2 [0001 0002]`, and `neottx text page.tti 200/0002` shows the second. `neottx text page.tti 200` shows the last one stored.
 
-Sub-code 0000 means a page with no sub-pages. A set of up to 79 uses 0001 to 0079. A larger set uses only sub-codes above 0079, at most 8,069 of them (TR 100 287 clause 10.1). The kits number sub-pages this way when given a whole page: `publishSubpages` in TypeScript, `publish` with a list in Python. To name sub-codes yourself, use `put` in TypeScript or `subcodes=` in Python.
+Sub-code 0000 means a page with no sub-pages. A set of up to 79 uses 0001 to 0079. A larger set uses only sub-codes above 0079, at most 8,069 of them (TR 100 287 clause 10.1).
 
 | | Call |
 |---|---|
 | TTI | `PN` and `SC` lines |
-| TypeScript | `context.publishSubpages("channel", 0x200, [{ screen: a }, { screen: b, title: "Two" }])` |
-| Python | `app.publish(0x200, [a, b])` |
+| A channel's folder | `NNN/SSSS.t42` and the lists `NNN/P.sub`, which `neottx convert --to channel` writes ([section 11.2](#112-the-files-as-built)) |
 
-How a viewer sees sub-pages on a live channel is in [section 15](#15-live-channels). Nothing rotates there.
+A sub-page is exactly a page, with an address of its own, and a script of its own when `channel.ttx` names one for it. Nothing rotates.
 
 ### 3.2 The header and row 0
 
@@ -260,10 +260,7 @@ Add the values. A subtitle page in German is `8000 + 0002 + 0200 = 8202`.
 | | Call |
 |---|---|
 | TTI | `OL,0,` and eight spaces, then the text. `PS,...` for the bits |
-| TypeScript | `screen.header("HELLO")`. The control bits are the typed page's `control` field. `Screen` sets none of them, so use TTI through `publishTti` |
-| Python | `screen.header("HELLO")`. `Screen.content()` writes every control bit false |
-
-On a live channel the server sets C4 and C11 itself.
+| Script | Row 0 and the control bits are the page file's; a JavaScript page's header is the receiver's |
 
 ### 3.3 Spacing attributes
 
@@ -308,12 +305,7 @@ Set-at attributes act in their own cell, and set-after attributes from the next 
 
 The standard gives 0/0 and 1/0 no Level 1 function. The default profile treats them as black, because services send them. The `saa5050` profile shows them as spaces. Both browser and `neottx` use the default.
 
-The kits have the common codes by name, and any code goes through `code`:
-
-| | Colour | Other attributes |
-|---|---|---|
-| TypeScript | `Colour.Red`, `textColour(colour)`, `mosaicColour(colour)`, `screen.coloured(row, column, colour, text)` | `Attribute.Flash`, `Steady`, `NormalHeight`, `DoubleHeight`, `Conceal`, `Contiguous`, `Separated`, `BlackBackground`, `NewBackground`, `HoldMosaics`, `ReleaseMosaics`. Others by value: `screen.code(row, column, 0x0B)` |
-| Python | `Colour.RED.text`, `Colour.RED.mosaic`, `screen.coloured(row, column, colour, text)` | `Attribute.FLASH`, `STEADY`, `END_BOX`, `START_BOX`, `NORMAL_HEIGHT`, `DOUBLE_HEIGHT`, `DOUBLE_WIDTH`, `CONCEAL`, `CONTIGUOUS`, `SEPARATED`, `BLACK_BACKGROUND`, `NEW_BACKGROUND`, `HOLD_MOSAICS`, `RELEASE_MOSAICS` |
+A script writes text with its attributes worked out for it, `nt.teletext.page.put(row, column, text, { foreground, background, size, flash, conceal, box })`, which puts each attribute in the cell before the text; and any code with `page.codes(row, column, bytes)` ([`script-api.md`](../docs/script-api.md) section 5.1).
 
 ### 3.4 Colours and backgrounds
 
@@ -335,8 +327,8 @@ Browser: yes. `neottx`: yes.
 
 | | Call |
 |---|---|
-| TypeScript | `screen.background(row, column, Colour.Blue)`, then `screen.coloured(...)` |
-| Python | `screen.background(row, column, Colour.BLUE)` |
+| TTI | The colour, then `␛]` |
+| Script | `nt.teletext.page.put(row, column, text, { foreground: "white", background: "blue" })` |
 
 ### 3.5 Mosaics, contiguous and separated
 
@@ -364,10 +356,9 @@ Browser: yes. `neottx`: yes.
 
 | | Call |
 |---|---|
-| TypeScript | `const canvas = new Sixels(width, height); canvas.set(x, y, true); canvas.draw(screen, row, column, Colour.White);` |
-| Python | `canvas = Sixels(width, height); canvas.set(x, y); canvas.draw(screen, row, column, Colour.WHITE)` |
+| Script | `nt.teletext.mosaic(row, column, rows, columns, { foreground: "white", separated: false })`, a surface of sixels with `present()`; or `nt.teletext.bitmap`, 80 by 69 sixels of any colour each ([`script-api.md`](../docs/script-api.md) sections 5.10 and 5.11) |
 
-`draw` puts the mosaic colour in the cell before `column`. `Sixels` draws contiguous mosaics. For separated, write `0x1A` with `screen.code` first.
+A surface puts its mosaic colour, and with `separated` the Separated Mosaics code, in the cell before each row.
 
 ### 3.6 Hold Mosaics
 
@@ -383,7 +374,7 @@ OL,1,␛W␡␛^␛R␡␛S␡␛_␛T␡
 
 A white block, then under hold a green and a yellow block with no gap, then Release Mosaics and a blue block after a gap.
 
-Browser: yes. `neottx`: yes. Kits: `Attribute.HoldMosaics`, `Attribute.HOLD_MOSAICS`.
+Browser: yes. `neottx`: yes.
 
 ### 3.7 Double height
 
@@ -402,8 +393,7 @@ Browser: yes. `neottx`: yes.
 
 | | Call |
 |---|---|
-| TypeScript | `screen.doubleHeight(row, column, Colour.Yellow, "Text")` |
-| Python | `screen.double_height(row, column, Colour.YELLOW, "Text")` |
+| Script | `nt.teletext.page.put(row, column, "Text", { foreground: "yellow", size: "double-height" })` |
 
 ### 3.8 Flash and conceal
 
@@ -425,7 +415,7 @@ OL,1,Answer:␛Xhidden␛Gseen
 
 `neottx render --reveal` shows the concealed text. In `neottx view` and the browser the key is `?`.
 
-Browser: yes for both. `neottx`: yes for both, though `render` writes one still image and so shows only one flash phase. Kits: `Attribute.Flash` and `Attribute.Conceal`, `Attribute.FLASH` and `Attribute.CONCEAL`.
+Browser: yes for both. `neottx`: yes for both, though `render` writes one still image and so shows only one flash phase. Script: `page.put`'s `flash: true` and `conceal: true`.
 
 ### 3.9 Boxes
 
@@ -440,7 +430,7 @@ OL,0,        Hidden in boxed mode
 OL,5,hidden␛K␛KShown in the box␛J␛Jhidden
 ```
 
-Browser: the same grid is drawn. `neottx`: yes. Kits: TypeScript has no name for these codes, so use `screen.code(row, column, 0x0B)`; Python has `Attribute.START_BOX` and `Attribute.END_BOX`. Neither `Screen` sets C5 or C6, so a boxed page goes through TTI.
+Browser: the same grid is drawn. `neottx`: yes. Script: `page.put`'s `box: true`. C5 and C6 are the page file's, so a boxed page has a page file.
 
 ### 3.10 Fastext and row 24
 
@@ -461,8 +451,7 @@ The Index key follows the sixth link, and on a page with no links requests the i
 | | Call |
 |---|---|
 | TTI | `FL,...` |
-| TypeScript | `screen.fastext([0x200, 0x300, 0x400, 0x500])`, `screen.indexLink(0x100)`, `screen.showFastextRow()`. `null` for no link. For a link that names a sub-page, `packedLinksLine` |
-| Python | `screen.fastext([0x200, 0x300, 0x400, 0x500])`, `screen.index_link(0x100)`, `screen.show_fastext_row()` |
+| Script | The links are the page file's. A script that claims a coloured key (`ColorF0Red` to `ColorF3Blue`) answers it itself, and goes elsewhere with `nt.navigate("200")` |
 
 Browser: yes. `neottx`: yes. For prompts the receiver draws itself, use the Link Extension ([section 14](#14-links-beyond-fastext)).
 
@@ -530,11 +519,7 @@ OL,1,abcdefg shows Greek
 | | Call |
 |---|---|
 | TTI | `PS` and `RE`, or `OL,28` ([section 5.5](#55-the-colour-map-and-page-level-data)) |
-| Program protocol | The typed page's `character_set`: `{ "region": 6, "national_option": 7 }` |
-| TypeScript | `Screen` writes `region: null` and option 0. `context.publishTti` keeps `RE` and `PS` |
-| Python | `Screen` writes the same. `Screen.load_tti` reads the `OL,28` line but not `RE` or `PS`, so give it an `OL,28` line |
-
-`Screen.text` in both kits writes the English option only: it folds other characters to the nearest English one.
+| Script | The manifest's `language`, such as `"ru"`, and `language` on one `put`: the host chooses the codes, and refuses a character the page's sets cannot show ([`script-api.md`](../docs/script-api.md) section 5.8) |
 
 ### 3.12 ESC and the second G0 set
 
@@ -549,7 +534,7 @@ OL,28,@@@\CpCu_@|w␡KpZA`UB_wLs_w}w␡w]␡_␡}_wM@@
 
 That `OL,28` line is X/28/0 with default designation `0x00` and second designation `0x37`, Greek, built with the helper in [section 5.5](#55-the-colour-map-and-page-level-data). Row 1 shows `αβγδεζ` between the Latin words.
 
-Browser: yes. `neottx`: yes. Kits: write `0x1B` with `screen.code`, and carry the `OL,28` line as [section 9.4](#94-programs) does.
+Browser: yes. `neottx`: yes. Script: `page.put` writes the ESC itself when a run needs the second set.
 
 ## 4. Level 1.5
 
@@ -590,12 +575,9 @@ def ol26(designation, triplets):
     return b"OL,26," + bytes([0x40 | designation]) + b"".join(map(packed, triplets)) + b"\n"
 ```
 
-**The kits.** A program's typed page carries triplets as fields, `{ "address": 41, "mode": 4, "data": 5 }`, in `enhancements`, and the other packed lines in `packets`.
-
 | | Call |
 |---|---|
-| TypeScript | `context.publishTti("channel", 0x100, text)`, where `text` holds `OL,26` lines. `Screen` has no call for triplets |
-| Python | `screen.load_tti(text)` takes `OL,26` to `OL,29` lines. Or `screen.enhancements.append({"designation": 0, "triplets": [...]})` with all 13 |
+| Script | `nt.teletext.enhancement.program([...])`, each triplet by its function's name, such as `{ function: "foregroundColour", column: 5, colour: 17 }`, and `enhancement.put(row, column, text, style)`, which writes the triplets text needs ([`script-api.md`](../docs/script-api.md) sections 5.2 and 5.3) |
 | Rust | `DisplayPage::local()` gives a `Triplets` with a method for every function, and lays out the packets |
 
 ### 4.2 Positions
@@ -646,7 +628,7 @@ OL,26,@iD@@rrBqpD{qFTwHxz␡␡C␡␡C␡␡C␡␡C␡␡C␡␡C␡␡C
 
 Row 1 shows `é à ç ñ ü` at Level 1.5 and above, and `e a c n u` at Level 1.
 
-Browser: yes. `neottx`: yes. A kit writes these only as triplets ([section 4.1](#41-how-enhancement-data-is-written)). Rust: `triplets.diacritic(column, code, mark)` and `triplets.character(column, code)`.
+Browser: yes. `neottx`: yes. A script's `page.put` writes them as triplets itself ([section 4.1](#41-how-enhancement-data-is-written)). Rust: `triplets.diacritic(column, code, mark)` and `triplets.character(column, code)`.
 
 ### 4.4 G2 and G3 characters
 
@@ -768,7 +750,7 @@ A non-spacing attribute changes the display without using a cell. It takes effec
 - All the attributes of the origin apply to every part of an enlarged character.
 - A spacing double height or double size suppresses the row below. A non-spacing one does not: only the cells covered by lower halves are hidden, and the rest of the row below shows.
 
-A wide character takes the cell after it, so put letters in every other cell. Python's `screen.double_width(row, column, colour, text)` does that with a spacing attribute.
+A wide character takes the cell after it, so put letters in every other cell. A script's `page.put` with `size: "double-width"` does that with a spacing attribute.
 
 ```tti
 PN,11400
@@ -910,7 +892,7 @@ OL,26,@iD@@@H␡␡C␡␡C␡␡C␡␡C␡␡C␡␡C␡␡C␡␡C␡␡C␡�
 
 That `OL,29` line designates group 4, so the text shows in Cyrillic. Precedence is the page before the magazine, in the order X/28/0, X/28/4, M/29/0, M/29/4. A group of fields decoded with a damaged triplet counts as absent for that group alone.
 
-Browser: yes for all of this. `neottx`: yes. A program can carry `x28` and `m29` lines in a sub-page's `packets`, which the schema allows. `x28` lines were tried on a live server on 2 November 2026, and reach a receiver: for all 72 language pages of the two demo sites, behind `teletext-server` at neoteletext-app-server `c6c692b` with kits 6.0.0 and 12.0.0, the packets received on the push WebSocket held one X/28/0 with the page's designation, and the same X/28/0 and X/26 packets as `neottx convert` makes of the page's TTI, byte for byte, and rendering them with `neottx` at engine `fecedf4` gave rows 1 to 23 identical to a render of the file. The route was TTI through the library's `RawSubPage` and the kit's TTI reader. `m29` lines, and a page of `packets` built by hand, were not tried. A ready-made page from `neottx write-text` has no `FL` line, so it shows no row 24 when rendered from the file, and shows one only once its links are given, as `RawSubPage` does when it is passed `fastext`. Rust: `DisplayPage::page_data(fields)`, `neutral_fields(national)`, `MagazinePackets`.
+Browser: yes for all of this. `neottx`: yes. A page file carries them as `OL,28` and `OL,29` lines.
 
 ### 5.6 Modified designation
 
@@ -1008,7 +990,7 @@ fn build() -> author::Result<Stream> {
 |---|---|
 | A file | All of them, when the object page is in the file |
 | A static channel | Local Objects. Public objects when the object page is in the page's own file or in `index.t42`, since a reader asks for no other file for them |
-| A live channel | **Local Objects only.** How a selected sub-page's object pages and MOT reach the receiver is not designed (TODO-2023 item 7) |
+| A script page | Local Objects the script defines, and public and global objects it names ([`script-api.md`](../docs/script-api.md) section 5.4) |
 
 ## 6. Level 3.5
 
@@ -1164,19 +1146,9 @@ neottx write-text --set persian --page 400 fa.txt fa.tti
 
 ### 9.4 Programs
 
-The kits' `Screen.text` writes the English option. For any other set, a program writes codes from its own table and adds the designation as an `OL,28` line:
+A script's text goes through the engine's own encoder: `nt.teletext.page.put` writes text in the page's language, which the manifest's `language` names, choosing the set, the ESC codes and the triplets, and refuses a character the sets cannot show ([`script-api.md`](../docs/script-api.md) section 5.8). `nt.teletext.languages()` lists the languages.
 
-```ts
-screen.codes(1, 0, codesInTheSet);                                  // seven-bit codes
-context.publishTti("channel", 0x300, screen.toTti(0x300) + ol28Line);   // the X/28/0 goes with the page
-```
-
-```python
-screen.codes(1, 0, codes_in_the_set)
-screen.load_tti(ol28_line)              # the X/28/0 goes in screen.packets
-```
-
-The simplest path for fixed text is `neottx write-text`, then `publishTti` or `Screen.load_tti` on the file it wrote. It writes an X/28/0 line, so both kits carry the set.
+For fixed text the simplest path is `neottx write-text`, which writes the page file with its X/28/0 line.
 
 ## 10. Noto Teletext
 
@@ -1205,13 +1177,15 @@ For the walkthrough, read [`creating-a-channel.md`](creating-a-channel.md).
 
 | Name | Holds |
 |---|---|
-| `channel.ttx` | The channel's settings, JSON, at most 16,384 bytes |
+| `channel.ttx` | The channel's settings, JSON, at most 65,536 bytes |
 | `contents.txt` | The channel's table of contents |
 | `index.t42` | A bundle of first sub-pages, so a channel opens with one request |
 | `NNN.tti`, `NNN.t42` | Page `NNN`, or its first sub-page when it has several |
 | `NNN/SSSS.t42`, `NNN/SSSS.tti` | One sub-page, in a folder named for its page, at the path of its address |
 | `NNN/P.sub` | Part `P` of a page's list of sub-pages, 64 rows, with validators and titles |
-| `push` | The live connection, a WebSocket |
+| `NAME.js` | A script: a page's, or the channel-level script, named by `channel.ttx`'s `scripts` or a page file's `JS` line |
+| `NAME.ttau` | A sound file or a stream file a script loads by name |
+| `push` | The live connection of a channel run by the retired Rust server, a WebSocket |
 
 [DOC-2034](../PROTOCOL.html#DOC-2034) and [DOC-2039](../PROTOCOL.html#DOC-2039) propose `M.pag` and `NNN.ep1`. **Those names are not built**; the code and [DOC-1909](../PROTOCOL.html#DOC-1909) use the table above.
 
@@ -1225,22 +1199,28 @@ Every member is optional. An unknown or duplicate member refuses the file and th
 {
   "name": "Example",
   "initial_page": "100",
-  "push": {},
   "services": [
     { "name": "weather", "display_name": "Weather", "channel": "https://weather.example/" }
   ],
   "aliases": { "300": "weather:100" },
-  "refresh": 60
+  "refresh": 60,
+  "scripts": {
+    "channel": "channel.js",
+    "pages": { "101": "weather.js", "1A0/0002": "tides-2.js" }
+  }
 }
 ```
 
+(This file shows every member at once. A channel with `push` runs no script, so a real file has `push` or `scripts`, not both.)
+
 | Member | Holds | Default |
 |---|---|---|
-| `name` | The channel's name, at most 120 characters. Shown outside the page, never in row 0 | The address |
-| `initial_page` | Three decimal digits | `"100"` |
-| `push` | An object, whose presence makes the channel live. It declares nothing of input: a page asks for input with its rule table (section 16). `push.input` and `push.wheel` are withdrawn, and a receiver reads past them | None |
+| `name` | The channel's name, at most 64 bytes of UTF-8, with no control character. Shown outside the page, never in row 0 | The host and folder |
+| `initial_page` | Three decimal digits, `100` to `899` | `"100"` |
+| `scripts` | The channel's scripts: `channel`, the channel-level script's name, and `pages`, an object of at most 800 entries from a page, `NNN`, or a page and sub-page, `NNN/SSSS` (hexadecimal, capitals, exact: nothing is inherited), to a script's name. A script's name is 1 to 64 of `A` to `Z`, `a` to `z`, `0` to `9`, `-` and `_`, then `.js`, a file in the channel's own folder. Any other member refuses the file ([`script-api.md`](../docs/script-api.md) section 12.1) | No scripts |
+| `push` | An object, whose presence makes the channel live, served by the retired Rust server (section 15). **A channel with `push` runs no script:** its `scripts` member is ignored. `push.input` and `push.wheel` are withdrawn, and a receiver reads past them | None |
 | `region` | The default character set group, 0 to 15, for a page that names none | The reader's |
-| `services` | Linked channels, for `name:mpp` links | None |
+| `services` | Linked channels, for `name:mpp` links, at most 16 | None |
 | `aliases` | Up to 16: a page number and a target, `name:mpp` or a channel address | None |
 | `refresh` | Seconds, 5 to 86,400, between asking for the page on screen again | Never |
 
@@ -1261,7 +1241,7 @@ x	weather:100	Weather
 
 `s` starts a section. `p` is a page, a title and an optional date. `x` is a linked channel: `name:mpp`, or a channel's or page file's address. A title is cut at 120 characters. The file is at most 65,536 bytes and 1,000 lines, printable ASCII and tabs. `neottx contents FOLDER` writes it from a folder of page files.
 
-A live channel has no `contents.txt`: its program gives an index instead ([section 15](#15-live-channels)).
+A JavaScript page, which has no page file, is listed as any page.
 
 ## 12. Web addresses and the URL map
 
@@ -1272,7 +1252,7 @@ A live channel has no `contents.txt`: its program gives an index instead ([secti
 | `<channel>` | The channel, arriving at its initial page |
 | `<channel>302` | Page 302 |
 | `<channel>302/0002` | Sub-page 0002 of page 302 |
-| `<channel>302?name=value` | Page 302, with a query for the channel's program |
+| `<channel>302?name=value` | Page 302, with a query for the page's script |
 | `<channel>302/0002?name=value` | The sub-page, with a query |
 | `<channel>contents` | The channel's contents |
 | `<channel>wall` | The wall of pages, with nothing selected |
@@ -1285,7 +1265,7 @@ Rules a programmer needs:
 - **The whole address** is at most 8,000 octets.
 - **Local files** take a place after `#`: `file:///tmp/news.tti#200`. This is the one use of `#`.
 
-**The query** goes with one selection. A program receives it in `selected`. A static channel ignores it.
+**The query** goes with the page opened. The page's script reads it as `nt.page.query`, without its `?`; a page with no script ignores it.
 
 ## 13. neottx:// links
 
@@ -1298,7 +1278,7 @@ neottx://https://app.neottx.com/demosite/302/0002?a=1
 
 The browser registers the scheme with the operating system, and opens such a link at once with no confirmation (DEC-1667). `neottx` registers nothing, but takes the same link as an input; a fragment on it is refused. The name is defined once, `neoteletext_core::consts::LINK_SCHEME`, and the owner expects it to change (DEC-1726). It is not a page's link: inside a page, use a plain address.
 
-A channel's address asked for by a web browser answers a small page offering a `neottx://` link and a link to get NeoTeletext ([section 22](#22-other-additions)).
+A channel whose folder holds the `index.html` that `neottx html` writes answers a web browser with a small page offering a `neottx://` link ([section 22](#22-other-additions)).
 
 ## 14. Links beyond Fastext
 
@@ -1349,202 +1329,85 @@ In the browser:
 - **Only what a page declares is a link.** The browser used to find page numbers in text and no longer does, so a number you want clickable needs an `LT` line. A click on a declared link is the browser's and never reaches the channel.
 - A hover over a link takes the look of [section 18](#18-controls-cells-a-page-answers-itself).
 
-`LN` wins over `FL` when both are present. On a live channel these links travel as a LINKS record, type 9, straight after the sub-page's page frame, and a sub-page sent without one has none.
+`LN` wins over `FL` when both are present. `neottx convert --to channel` keeps a page with these lines as a TTI file, since packets cannot carry them.
 
-| | Key | Number | Text |
-|---|---|---|---|
-| TTI | `LN` | `LK` | `LT` |
-| TypeScript | `screen.keyLink("red", "101", "Headlines")` | `screen.numberLink(0x190, "tv:100")` | `screen.textLink(2, 0, 14, "300:0002")` |
-| Python | `screen.key_link("red", "101", "Headlines")` | `screen.number_link(0x190, "tv:100")` | `screen.text_link(2, 0, 14, "300:0002")` |
+A script does not write these lines: a page's links are its page file's. A script follows its own with `nt.navigate`, which goes to a page of the channel at any time and to another channel only while the viewer's key or click is being handled.
 
-## 15. Live channels
+## 15. Script pages
 
-A live channel is one whose `channel.ttx` has `push`. A program writes its pages, one instance serving every viewer. The server starts the program, or the program connects to a socket, and they talk in lines of JSON. [`servers.md`](servers.md) covers running it. A channel is listed in the server's channels file:
+A page may have a script, JavaScript the viewer's browser runs while the page is open, which draws on the page and answers the viewer. [`script-api.md`](../docs/script-api.md) defines the API, `nt`, version 3; [`creating-a-channel.md`](creating-a-channel.md) sections 12 to 15 show how a channel is given scripts, and [`getting-started.md`](getting-started.md) builds one.
 
-```json
-{"channels":[
-  {"folder":"home","name":"NeoTeletext","command":["node","src/main.ts"],"directory":"../my-channel","default_rules":"none"}
-]}
-```
+- **Where a script comes from.** A page file's `JS,NAME.js` line after its `PN`, or `channel.ttx`'s `scripts.pages`, whose keys are `NNN` or `NNN/SSSS`, exactly ([section 11.3](#113-channelttx)). The page file's wins when both name one. `scripts.channel` names the channel-level script, which lives while the tab stays on the channel.
+- **A script with a page file** starts after the page file is shown, and draws over it in the page file's renderer. **A script with no page file** is a JavaScript page, which opens blank in the renderer its manifest names.
+- **Its manifest**, the `/*! nt {...} */` comment at its first byte, names the API version, the renderer, and what it claims: keys, text, the pointer, the wheel, ticks, sound files, streams and the network. It is refused whole if any member is wrong.
+- **What it draws on teletext** is the page's own planes, through `nt.teletext`: the Level 1 page (`page.put`, `page.codes`), the local enhancement data (`enhancement`), objects, side panels, the Colour Map, sprites and controls, cell programs, mosaic surfaces and the sixel bitmap ([`script-api.md`](../docs/script-api.md) section 5). Each step's changes appear together, as one frame.
+- **A channel with `push` runs no script.** `push` belonged to the retired Rust server's live channels.
 
-The protocol is DOC-1964 to DOC-1978 of `PROTOCOL.html`, program protocol 15, with the schema `protocol/schema-15.json`, and the rule table's messages DOC-6600 and animation's DOC-6602. Every line is checked against it and refused whole if wrong. `default_rules` says what a page whose program gave it no rule table has: `"none"`, so it sends nothing of what the viewer does, or `"send_all"`, the default table that reports every kind of input, for a channel written before the rule table (section 16).
+The retired server's live channels, its program protocol and its kits, which this section once described, went with it (DEC-7644). The protocol is still written in [`PROTOCOL.html`](../PROTOCOL.html), DOC-1964 to DOC-1978, for the record.
 
-**A viewer's connection is one browser tab with one selection.** Selecting a page (sub-code 3F7F) brings its first sub-page in ascending sub-code order, which then is the selection. Selecting a sub-page brings that one. **Nothing rotates**: a sub-page changes only when the viewer selects another, or the program redirects them, or the program sends a change. Pages go one sub-page at a time, whole the first time and then as changed rows. The kits do all of this.
+## 16. Input
 
-```ts
-import { type Application, Colour, runChannel, Screen } from "neoteletext-server-ts-protocol";
+**A page hears only what its manifest claims.** The browser's trusted part decides which keys go to a page before they go anywhere:
 
-const hello: Application = {
-  pages: () => [{ page: 0x100, title: "Hello" }],
-  start(context) {
-    const screen = new Screen();
-    screen.header("HELLO");
-    screen.doubleHeight(2, 0, Colour.Yellow, "Hello, teletext");
-    screen.fastext([0x101, null, null, null]);
-    context.publish("channel", 0x100, screen);
-  },
-};
-
-await runChannel([hello]);
-```
-
-```python
-from neoteletext_app.app import App, run
-from neoteletext_app.screen import Colour, Screen
-
-class Hello(App):
-    async def on_start(self):
-        screen = Screen()
-        screen.header("HELLO")
-        screen.double_height(2, 0, Colour.YELLOW, "Hello, teletext")
-        self.publish("channel", 0x100, screen)
-
-run(Hello({0x100: "Hello"}))
-```
-
-| To | TypeScript | Python |
-|---|---|---|
-| Publish for everyone | `context.publish("channel", page, screen)` | `self.publish("channel", page, screen)` |
-| Publish for one tab | `context.publish(connection, page, screen)` | `self.publish(connection, page, screen)` |
-| Publish TTI | `context.publishTti(owner, page, text)` | `screen.load_tti(text)`, then `publish` |
-| Change one sub-page | `context.put(owner, page, [{ screen, subcode }])` | `self.put(owner, page, [subpage])` |
-| Remove sub-pages | `context.remove(owner, page, [subcode])` | `self.remove(owner, page, [subcode])` |
-| Move a viewer | `context.redirect(connection, page, sub)`, or an address | `self.redirect(connection, page, sub)` |
-| Title a page | `context.title(page, title)` | `self.title(page, title)` |
-| Give a page its rule table | `context.rules(audience, page, sub, table)` | `self.rules(hearer, page, sub, table)` |
-| Know the viewer across tabs | `context.viewer(connection)`, `requestState(connection)` | `self.viewer(connection)`, `self.request_state(connection)` |
-| Send raw packets | `context.packets(audience, bytes)` | `self.packets(hearer, bytes)` |
-| Log to the viewer's console | `context.authorLog(audience, "I", text)` | `self.author_log(hearer, "I", text)` |
-
-An audience is `{ connection }`, `{ page }` or `{ connections }`, and a hearer is `connection_hears(connection)`, `page_hears(page)`, `connections_hear([...])` or `everyone_hears()`.
-
-A page owned by a connection is that tab's alone. The channel's copy is shared, and `release` drops a tab's own copy. There are no cookies and no server session: a connection lasts until its `gone`, and a viewer known across tabs is the viewer's handle, given only when the viewer gives state ([DOC-1924](../PROTOCOL.html#DOC-1924)).
-
-A selection ends in one of these ways. The kits answer a selection for a page they hold.
-
-| Answer | Meaning |
+| Manifest | The script hears |
 |---|---|
-| A page | One sub-page goes to the viewer |
-| The message `denied`, status 403, 404, 429 or 503 | The selection ends at once with no page, and the connection stays. The receiver says so in its own words |
-| The message `redirect` | The viewer moves, to a page, or to another channel after a one-second notice |
-| Nothing for 5 seconds | The server sends DENIED 503 itself |
+| `"keys": ["Enter", "ArrowUp", "a"]` | `keydown` and `keyup` for those keys, by their W3C `KeyboardEvent.key` names, the Fastext colours (`ColorF0Red` to `ColorF3Blue`) and the digits included. No "any key" claim exists |
+| `"text": true` | `text` events: what is typed, after the viewer's layout and input method, and what is pasted |
+| `"pointer": "press"` or `"move"` | Pointer presses, releases, clicks, enters and leaves on the things it hits, and with `"move"` moves |
+| `"wheel": true` | Wheel events over things that ask for them |
+| `"tick": n` | A `tick` event every `n` ticks of the 60-a-second clock |
 
-Every selection has an ending. A viewer's query reaches `request`, as `{ path, query, queryText }`, all untrusted. In Python that is `on_request`.
+A claimed key goes to the script first and then does what it would have done, unless a handler calls `event.preventDefault()`: a game cancels, a page that only watches the digits lets them through. A key pressed with the browser's own modifier, and the browser's own keys, never reach a page, whatever it claims. While a page holds keys or the pointer, the browser's strip says so, because what a script hears it can send.
 
-**What is not on a live channel:** public object pages and the MOT ([section 5.7](#57-objects)).
+On teletext a pointer event gives the cell: `x` the column, 0 to 39, and `y` the row, 1 to 23. What it hits is a sprite or control the script made, a control or link of the page file, or else the cell ([`script-api.md`](../docs/script-api.md) section 4.4). `nt.keys.down(name)` and `nt.pointer` give the same as state.
 
-A live channel's index, given by the program, fills the receiver's list of pages, and each page's `subpages` list gives its sub-pages and their titles. `Application.pages()` declares what the index lists, and `Subpage.title` titles a sub-page, at most 40 characters.
+**Text is never translated into a teletext set by the receiver.** A script gets Unicode, and writes it with `page.put`, which encodes it in the page's sets or refuses a character they cannot show.
 
-## 16. The push WebSocket and the input protocol
-
-[DOC-1781](../PROTOCOL.html#DOC-1781) is the whole upstream protocol, and [the page rule table](../PROTOCOL.html#DOC-6581) how a page asks for input. This section is what a page author should know. A kit does the wire for you; the rule table is yours to write.
-
-**The connection.** A channel's WebSocket is always `<channel>push`: `wss` for `https`, `ws` for `http`. A receiver offers `Sec-WebSocket-Protocol: neottx.10`, sends no `Origin` and no cookie, and a server refuses anything else (426 and 403). It is one socket a tab, with no compression. Close codes 4000 and 4001 mean stop; 4100 means try again.
-
-**Downstream is teletext.** Binary messages are 42-byte packets. Everything beyond pages travels as records on data channel 12, carried in 4/31 packets (EN 300 708 clause 6.7.3.2):
-
-| Type | Record | Carries |
-|---|---|---|
-| 1, 2, 3 | OBJECT, DATA, CONTROL | Sound |
-| 4 | Cursor | The input cursor, and how much input was acted on |
-| 5 | WELCOME | The answer to HELLO |
-| 6 | Index | The channel's magazines and pages |
-| 7 | LOG | A line for the developer console |
-| 9 | LINKS | A sub-page's Link Extension links |
-| 10 | SUBPAGES | A page's list of sub-pages |
-| 11 | REDIRECT | Moves a viewer |
-| 12 | DENIED | A selection refused |
-| 21 | RULES | A page's rule table, or that it has none |
-| 22 | RULES_QUERY | A question for a page's local state |
-| 23 to 27 | ANIMATE, SPRITES, NAPLPS_OBJECTS, SHEET, FRAME | Animation |
-| 28 to 33 | LOCAL_MIDI, VARIABLE, TIMER, REPORT, RUN, SEQUENCE | A rule table's commands, sent directly |
-
-Type 8, SET_COOKIE, is retired: there are no cookies.
-
-**A page asks for its input.** A page (one page number and one sub-code: a sub-page is a page) may carry a rule table, which the server sends before the page at every selection. Each rule binds one to four events (a key, a pointer action on a target, a timer, the page opening or closing, a condition becoming true, a cue in a playing sound) to one group of protocol commands: play a sound or a note on a local sound, show, hide, move or re-look an object, change one of the sixteen variables `v0` to `v15`, start a timer or a sequence, or report to the channel. The receiver handles each event the moment it arrives and applies the group at once, so sound and picture answer the viewer with no round trip. **A page with no table is sent nothing of what the viewer does**: it is still shown, its links work and its sound plays. The full form, with worked examples, is neoteletext-common's `docs/page-rules.md`.
-
-```json
-{"type":"rules","connections":{"connection":7},"page":"101","sub":"0001","table":{
- "rules":[{"name":"typed","on":[{"event":"key","keys":"any","repeat":true},{"event":"text"}],"do":[{"type":"report"}]}]}}
-```
-
-That table sends the channel every key and every committed text on page 101/0001, and nothing else. A channel written before the rule table is given the server's default table by its `"default_rules": "send_all"` entry (section 15), which reports every kind of input.
-
-**Upstream is events, and the viewer's input travels only inside a report.** An event is `0xFF`, a type byte, and fields; any byte but `0xFF` begins raw UTF-8 text. At the top level go the session's messages, and the reports:
-
-| Type | Event | When |
-|---|---|---|
-| `0x07` | RESIZE | Always 40 by 25 cells; the drawn size or 0 |
-| `0x09` | HELLO | First, once: version 10 and capabilities |
-| `0x40` | SELECT | The tab's selection: `302`, `302/0002`, a query, or empty |
-| `0x45` | RESUME | Continues a lost session |
-| `0x4B` | RULE_EVENT | A REPORT of the page's table: the rule, its row, the page tick, a target, and the input events it reported, or a value |
-| `0x4C` | PAGE_STATE | The answer to a state query |
-| `0x4D` | RULES_FAULT | A fault of the page's table |
-
-The viewer's input events are encoded as before, and appear only in a RULE_EVENT's body; at the top level each is a protocol error that closes the connection:
-
-| Type | Event | Given to the table |
-|---|---|---|
-| `0x01` | KEY | Every press, repeat and release |
-| `0x02` | MOUSE | Press, release, move at most 60 a second, and gone |
-| `0x03` | WHEEL | Over the page, in 1/120ths of a line |
-| `0x04` | PASTE | The whole paste as one event, at most 4,000 bytes |
-| `0x05`, `0x06` | FOCUS_IN, FOCUS_OUT | The page gains and loses the keyboard |
-| `0x08` | COMPOSE | An input method's preedit |
-| `0x43` | HOVER | The pointer enters or leaves a control |
-| `0x44` | TOUCH | Contacts after the first |
-
-Each report is stamped with the page and sub-code on screen when it happened, and the receiver's trusted part builds it itself, from its own copy of an event it gave that page within the last 4 ticks: a table cannot make anything leave that the viewer did not do on that page.
-
-| An input event, as a RULE_EVENT carries it | Bytes |
-|---|---|
-| `a` pressed on page 100 | `FF 01 80 02 00 10 61 01 61` |
-| Enter pressed | `FF 01 80 02 00 04 02` |
-| Red (Fastext) pressed | `FF 01 80 02 00 04 5C` |
-| Click at column 10, row 5 | `FF 02 80 02 00 00 00 0A 05` |
-| `é` from an input method | `C3 A9` |
-
-| At the top level | Bytes |
-|---|---|
-| Page 302 selected | `FF 40 03 33 30 32` |
-
-**What a program hears.** The server turns a report into a typed `input` message, which names the rule that reported it (`rule`), the place of the firing row (`row`), its page tick (`tick`) and its target, or into `rule_event` for a report with no input event.
-
-| Event | TypeScript `Input` | Python `Event` |
-|---|---|---|
-| Key | `kind: "key"`, `action`, `key`, `text`, `base`, `lost`. `pressed(input, Key.Enter)` | `event.pressed_key("Enter")` |
-| Typing | `typed(input)`, `character(input)` | `event.typed`, `event.character` |
-| Click | `clicked(input)`, and `kind: "mouse"` with `column`, `row` | `event.clicked` |
-| Move | `kind: "mouse"`, `action: "move"`, `buttons` | |
-| Wheel | `kind: "wheel"`, `dx`, `dy` | |
-| Hover | `kind: "hover"`, `action`, `column`, `row` | `event.entered` |
-| Paste | `kind: "paste"`, `text`. Data, never keystrokes | |
-| Focus | `kind: "focus"`, `kind: "blur"` | |
-| The rule | `input.rule`, `input.ruleRow`, `input.tick`, `input.target` | `event.rule`, `event.rule_row`, `event.tick`, `event.target` |
-
-Key names are W3C `KeyboardEvent.key` names. Text is Unicode after the viewer's layout, in logical order and Normalization Form C. **A receiver never translates text into a teletext set**: the channel maps it onto the page's sets and decides what to show for a character they lack. `key` follows the layout and `base` the physical position, so a game's movement keys use `base`.
-
-A key held when the viewer leaves is released by the server and marked `lost`, but only for a press a rule reported, so a game can tell "let go" from "left". A lost release is no click.
-
-**When input goes.** In the browser, input of the open page of the active tab is given to that page's table, and leaves only as the table reports it. The browser always keeps for itself a key or click made with its own modifier (Command on macOS, Control-Shift elsewhere), every key of its own strip and dialogs, a press on a link the page declares, which it follows, the wheel over a page with several sub-pages unless a `wheel` rule's target is under the pointer, and everything outside the page. A page in a tab behind another is paused: it evaluates nothing and reports nothing. Page selection on a channel that takes input is the channel's: videotex's `*nnn#`, `#` and `*#` are a convention it may implement, and the kits' navigation handles digits and coloured keys for pages whose tables report them.
-
-`neottx view` is a terminal receiver of the same protocol: it holds each page's table and evaluates its key, text, focus and timer rules, with no pointer and no sound. Control-] leaves the channel and returns.
+The page rule table, the push WebSocket, its HELLO and the input protocol upstream ([DOC-1781](../PROTOCOL.html#DOC-1781)) were the retired server's, and a page of files and scripts has none of them. `neottx view` keeps its rule-table receiver for channels of that protocol.
 
 ## 17. Typing and forms
 
-**There are no forms in the engine.** The TTI Form Extension was withdrawn on 27 October 2026 (DEC-650), and nothing in a page declares a field. A channel that wants a form draws it and takes the viewer's keys. So a form needs a live channel, and a page whose rule table reports the keys and text the field takes (section 16).
+**There are no forms in the engine.** The TTI Form Extension was withdrawn on 27 October 2026 (DEC-650), and nothing in a page file declares a field. A page that wants a form is a script page that draws its fields and takes the viewer's keys and text.
 
 A field works like this:
 
-1. The page draws the field with ordinary characters.
-2. The page places the cursor: `CU,row,column,0,flags` in TTI, `screen.cursor(row, column, CursorFlag.Block)` in TypeScript, `screen.cursor(row, column, block=True)` in Python.
-3. The viewer types. Each key the page's table reports goes to the channel at once.
-4. The program draws what was typed, on the page, and publishes the changed rows.
+1. The script draws the field with ordinary characters.
+2. Its manifest claims `"text": true` and the keys it answers, such as `"Enter"` and `"Backspace"`.
+3. The viewer types. Each `text` event's `data` is what was typed.
+4. The script draws what was typed, and its own cursor: here an underscore.
 
-**The receiver draws nothing of what is typed.** Provisional echo was withdrawn (engine decision E.134). So a program answers every key by publishing the page.
+```ts
+/*! nt
+{ "api": 3, "renderer": "teletext", "text": true, "keys": ["Enter", "Backspace"] }
+*/
+const ROW = 5;
+const COLUMN = 7;
+const LONGEST = 20;
+let name = "";
 
-The cursor is drawn by the receiver, in a style no page can draw: an amber bar, or with BLOCK an amber outline. It shows only on the page it names, only while keys go to its channel. A cursor record's row is 1 to 23, or 255 for none; its column is 0 to 39. Flag value 4 is BLOCK, and 1 and 2 are reserved.
+const tt = nt.teletext;
+tt.page.put(ROW, 1, "Name:", { foreground: "cyan" });
+
+function show(): void {
+  tt.page.put(ROW, COLUMN, (name + "_").padEnd(LONGEST + 1, " "), { foreground: "white" });
+}
+
+nt.addEventListener("text", (event) => {
+  name = (name + event.data).slice(0, LONGEST);
+  show();
+});
+nt.addEventListener("keydown", (event) => {
+  if (event.key === "Backspace") name = name.slice(0, -1);
+  if (event.key === "Enter") tt.page.put(ROW + 2, 1, `Hello, ${name}`, { foreground: "yellow" });
+  event.preventDefault();
+  show();
+});
+show();
+```
+
+A character the page's sets cannot show makes `page.put` throw a `TypeError`, so a page that takes any text decides what to do with one it cannot show. The component library has fields done, with their keys claimed for them: `TextField`, `SegmentField`, `MultiTapField`, `Autocomplete`, `Checkbox`, `RadioGroup`, `Switch`, `Slider`, `NumberInput`, `Select` and `Button`, among others.
+
+**The receiver's cursor.** A page file's `CU,row,column,0,flags` line places a cursor the receiver draws, in a style no page can draw: an amber bar, or with flag 4, BLOCK, an amber outline. Its row is 1 to 23, its column 0 to 39. The third field once held the echo width, and is written 0. It was made for the retired server's forms, which answered each key by sending the page again.
 
 ```tti
 PN,23000
@@ -1552,34 +1415,6 @@ PS,8000
 OL,1,Name: ......
 CU,1,6,0,4
 ```
-
-The third field of `CU` once held the echo width. It is kept in place and written 0. The acknowledgement field is optional and a program never sets it by hand: a channel's server sends the cursor as a record, with the input count.
-
-```ts
-// The page's table reports keys and text: [{ event: "key", keys: "any", repeat: true }, { event: "text" }].
-function input(connection, page, input, context) {
-  const text = typed(input);
-  if (text !== undefined) {
-    name += text;
-    redraw(connection, context);   // screen.text(...), screen.cursor(...), context.publish(connection, ...)
-    return true;
-  }
-  return false;
-}
-```
-
-```python
-async def on_input(self, connection, page, event, sub):
-    if event.typed:
-        self.name += event.typed
-        self.redraw(connection)     # screen.text(...), screen.cursor(...), self.publish(connection, ...)
-        return True
-    return False
-```
-
-Answer true for what the page took. Anything else the kit uses for page selection and following links.
-
-The UI library has this done, and writes the page's table for its fields: `TextField`, `SegmentField`, `MultiTapField`, `Autocomplete`, `Checkbox`, `RadioGroup`, `Switch`, `Slider`, `NumberInput`, `Select`, `Button` and more, in its `docs/components/input.md`.
 
 A page still carrying the withdrawn form lines shows its rows alone.
 
@@ -1608,66 +1443,65 @@ OL,20, Yes       No
 OL,26,@|D@AeDKeD␡␡C␡␡C␡␡C␡␡C␡␡C␡␡C␡␡C␡␡C␡␡C␡␡C
 ```
 
-A control is only where a click lands, and a target a rule can name, `{"control": n}`. A click on it reaches the channel only when a `press` or `release` rule of the page's table reports it, as MOUSE at its cell with the control named as the target. What the control adds is in the receiver, whether or not the page has a table:
+A control is only where a click lands, and a thing a script's pointer events name. A script hears a click on a page file's control as a pointer event on that control, at its cell, when its manifest's `pointer` asks for presses. What the control adds is in the receiver, whether or not the page has a table:
 
 - The pointer is a hand over it.
 - **Hover:** each colour of its cells becomes the same entry of the adjacent CLUT, 0 with 1 and 2 with 3. With Table 30's colours, hover is CLUT 1's half intensity. A page chooses its own hover colours by defining CLUTs 2 and 3 in X/28/0 and drawing from them with Re-mapping 6.
 - **Pressed:** the hover colours, swapped.
 
-The receiver draws both at once and sends nothing, so a page lights up under the pointer without a copy for each viewer. A finger gets no hover look. Moving onto a control sends HOVER, `kind: "hover"`.
+The receiver draws both at once with no script running. A finger gets no hover look. Moving onto a control gives a script `pointerenter` and `pointerleave`.
 
-Rust: `triplets.control(column, width, joined)`. TypeScript's `Screen` has no call: the UI library writes these as `OL,26` lines (`src/core/controls.ts`), and every button in it declares one.
+Rust: `triplets.control(column, width, joined)`. A script: `nt.teletext.control(id, row, column, columns, { joined })`, at most 32 a page ([`script-api.md`](../docs/script-api.md) section 5.7). The component library declares one for every button.
 
-The pointer's units are in [DOC-1946](../PROTOCOL.html#DOC-1946): `col` and `row` the cell, `px` and `py` the dot of a 480 by 500 image. Test a click by its cell.
+A script's pointer events on teletext give the cell, as [`script-api.md`](../docs/script-api.md) section 4.4 says. Test a click by its cell.
 
 ## 19. Audio
 
-A page can make sound, carried as records on data channel 12. The profile is `docs/spec/design/audio.md` in the engine, and [DOC-1785](../PROTOCOL.html#DOC-1785).
+A page sounds in two ways: its script plays sound in the viewer's browser, or its page file carries sound records. The profile both rest on is `docs/spec/design/audio.md` in the engine, and [DOC-1785](../PROTOCOL.html#DOC-1785); how a script plays sound is [`script-api.md`](../docs/script-api.md) section 3.5, and every device's settings are in the generated reference `api/generated/nt-audio-settings.d.ts`.
 
-| | |
-|---|---|
-| Stored sounds | An object, sent once and played by commands. No fixed length: bounded by what the viewer holds, in the desktop browser 16,777,216 samples (about 349 seconds at 48 kHz); a synthesizer's event sound is at most 65,535 blocks (about 21 minutes 51 seconds) |
-| Live sounds | Blocks sent as they play |
-| Channels | Four, 0 to 3; the latest command on a channel wins |
-| A page's sound | Plays while the page is open, when the command names a page |
-| Formats | Opus, PCM16 and IMA ADPCM, at 8, 11.025, 16, 22.05, 24, 32, 44.1 and 48 kHz |
+**From a script.** A page's or the channel's script plays on the mixer's four channels, `nt.sound.channels[0]` to `[3]`:
 
-**Desktop and phone receivers play Opus alone.** A program encodes it and the server carries it unchanged: constant-rate 16 kbit/s, 20 ms packets. PCM, which the server encodes as IMA ADPCM, is for microcontrollers.
+| What | How | Made with |
+|---|---|---|
+| A synthesizer or an effect, played live | `nt.sound.channels[n].start(kind)`, then the device's own calls: notes, patches, settings | Nothing: the browser has sixteen kinds built in, thirteen instruments and three effects, which `nt.sound.kinds` lists and `api/generated/nt-audio-kinds.json` names |
+| A stored sound, a bank or a local instrument from a sound file | Name the file in the manifest's `sounds`, `await nt.sound.load("NAME.ttau")`, then `channel.play(file.handle(label))` | `neottx sound pack NAME.ttau --opus LABEL=FILE.opus`, and `--bank`, `--local` and `--events` for the synthesizers' banks, instruments and event sounds |
+| A long sound, streamed from the channel's folder | `"stream": true` in the manifest, then `nt.sound.stream(channel, "NAME.ttau")` | `neottx sound stream NAME.ttau --label TEXT FILE.opus` |
 
-| `kind` | Fields |
-|---|---|
-| `opus` | `handle`, `generation`, `packet_bytes`, `samples`, `packets` |
-| `opus_live`, `opus_packets` | A live Opus sound and its packets |
-| `object`, `live`, `blocks` | PCM, stored or live |
-| `play` | `channel`, `handle`, `generation`, `gain` 0 to 100, `fade_ms`, `loop`, `after`, `duck` 0 to 6, `page` |
-| `stop`, `gain` | `channel`, `fade_ms` |
+A sound file is at most 1,048,576 bytes and 32 sounds; a stream file has no size bound and is read by byte ranges, which the server must answer (every common one does). Both are served as `application/x-teletext-audio` or `application/octet-stream`, from the channel's own folder only. `neottx sound check FILE` reads either as the browser does. Opus is mono, 48 kHz, 20-millisecond packets at a constant rate; an encoder that writes it:
 
-```ts
-const opus = ffmpegOpus().sound(samples, 16000);   // Int16Array, needs ffmpeg with libopus
-context.sound({ connection }, { opus: { handle: 1, generation: 0, ...opus } });
-context.sound({ connection }, { play: { channel: 0, handle: 1, generation: 0, gain: 80 } });
+```sh
+ffmpeg -i in.wav -ac 1 -ar 48000 -c:a libopus -b:a 16k -vbr off -frame_duration 20 out.opus
 ```
 
-Python's `sound_object`, `play` and `stop` send PCM, and `neoteletext_app.sound` makes tones, noise and chimes, which reach a microcontroller and not a desktop receiver. The UI library has `sound`, `tone`, streams and an `AudioPlayer` (`docs/audio.md`).
+**In a page file.** `neottx sound --page 100 IN OUT.t42` writes a sound and the command that plays it as packets, to be appended to the page's `NNN.t42`: `--codec opus` takes an Ogg Opus file as above, `--codec ima` (the default) and `--codec pcm` take a 16-bit WAVE file at 8, 11.025, 16, 22.05, 24, 32, 44.1 or 48 kHz; `--channel`, `--gain`, `--handle`, `--loop`, `--repeat` and `--live` set the rest. **The desktop browser plays Opus alone**: IMA ADPCM and PCM are compiled out of its builds, and serve microcontroller receivers. A sound a page file announces can also be played by the page's script, `nt.sound.channels[n].play(handle)` with the page file's handle (1 to 191; handles 192 to 255 are the scripts' own). `neottx` itself plays no sound.
 
-For files, `neottx sound --page 100 chime.wav chime.t42` writes a sound as packets with the command that plays it. Append it to a channel's T42. `--codec pcm`, `--loop`, `--repeat N` and `--live` set the rest. `neottx` itself plays no sound.
+The program-protocol sound messages and the kits' sound calls this section once listed went with the retired Rust server (DEC-7644).
 
 ## 20. Pictures
 
-A picture is a page of mosaics. Nothing about it is special to a receiver, and there are no bitmaps.
+A page shows a picture in one of three ways.
+
+**Mosaics.** A picture reduced to teletext's own block graphics is an ordinary page, which every teletext receiver shows. `neottx-picture`, a program of the engine's, makes one from a photograph:
 
 ```sh
-uv run scripts/image-to-teletext.py picture.png page.tti --level 3.5
+cargo build --release -p neoteletext-picture-cli
+target/release/neottx-picture photo.jpg page.tti --t42 page.t42 --level 3.5
 ```
 
-`scripts/image-to-teletext.py`, in the engine, reduces a picture to 80 by 75 sixels. At Levels 1 and 1.5 it uses the eight colours with spacing attributes, and `--hold-mosaics` uses Hold Mosaics. At Levels 2.5 and 3.5 it redefines the CLUTs and changes colours with non-spacing attributes, so every column is picture. By default it carries the row data in Active objects on a POP, page `1A0`, linked by X/27/4. `--no-objects` keeps it in the page's own X/26, at most 208 triplets.
+At Levels 1 and 1.5 it uses the eight colours with spacing attributes, and `--hold-mosaics` uses Hold Mosaics. At Levels 2.5 and 3.5 it redefines the colours and changes them with X/26 triplets, and `--objects` carries those in Active objects on page 1A0, which holds far more of them but needs an objects build of `neottx` to show. The engine's `scripts/image-to-teletext.py` does the same. A script draws mosaics with `nt.teletext.mosaic` or the sixel bitmap, `nt.teletext.bitmap`, 80 by 69 sixels of any colour each ([section 3.5](#35-mosaics-contiguous-and-separated)).
 
-| Use | Works in |
-|---|---|
-| `--no-objects`, or Levels 1 and 1.5 | The browser and `neottx`, on any channel |
-| Default, with objects on a POP | The browser and an objects build of `neottx`, for a file or static channel holding the POP. Not on a live channel |
+**A ReGIS or NAPLPS picture in a page file.** A page may be a picture of 960 by 540 in ReGIS or NAPLPS in place of teletext, carried as records after its teletext packets in a T42 file: type 40 for ReGIS and 38 for NAPLPS. The teletext page goes with it, and a receiver that draws neither shows that. `neottx convert --to channel` writes it:
 
-To show one from a program: `context.publishTti(owner, page, text)`, or `screen.load_tti(text, first_row=..., last_row=...)` in Python. The UI library has `Picture`. Drawn pictures of your own go through `Sixels` ([section 3.5](#35-mosaics-contiguous-and-separated)), or `Mosaic` and `Icon` in the UI library.
+```sh
+neottx convert pages.tti --to channel -o site --page 200/0001 --regis map.regis --links links.json
+neottx render site/200.t42 200/0001 -o map.png
+```
+
+`--regis FILE` or `--naplps FILE` gives the picture, at most 1,048,576 bytes; `--links FILE` makes drawings or objects links, `[{"drawing": 3, "target": "300"}]`; `--cursor N` makes one the cursor; and `--objects FILE` gives a NAPLPS picture's objects. `neottx write-text --picture regis` or `--picture naplps` writes text as a picture, and `neottx-picture --to regis` or `--to naplps` a photograph. `neottx check` reads a picture as the browser does and reports what it refuses; `neottx render`, `show` and `view` draw it. Pictures made for the old screens, 800 by 480 for ReGIS, are converted by `neottx regis-convert` and `neottx naplps-convert`, and a file of the old record types, 14 and 17, is refused until it is.
+
+**A ReGIS or NAPLPS script page.** A script whose manifest names `"renderer": "regis"` or `"naplps"` draws through `nt.regis` or `nt.naplps` ([`script-api.md`](../docs/script-api.md) sections 6 and 7): numbered drawings, animation, objects that answer the pointer. `api/examples/` in this repository has worked examples, and the component library draws its components in either (`buildPage`'s `renderer`).
+
+`neottx html` draws a public page whose sub-page carries a picture as `neottx render` does, beside its HTML.
 
 ## 21. The phone keyboard and QR codes
 
@@ -1677,38 +1511,38 @@ To show one from a program: `context.publishTti(owner, page, text)`, or `screen.
 neottx qr "https://example.org/story" --page 150 --row 2 qr.tti
 ```
 
-Any phone camera reads it. `Screen.load_tti` in Python, and `Picture` or `QrPanel` in the UI library, place it in a page. This is the teletext way to give a web address, since a Level 1 set can follow no link.
+Any phone camera reads it. The page file it writes is a page of its own; `QrPanel` in the component library draws one in a script page. This is the teletext way to give a web address, since a Level 1 set can follow no link.
 
 **A phone as a keyboard.** A phone scans a QR code and becomes a keyboard, through qrkeyboard's relay and protocol 3 ([DOC-2029](../PROTOCOL.html#DOC-2029)).
 
 | | |
 |---|---|
-| In the browser | From its panel. The phone's keys are given to the open page's rule table, or choose pages, as the viewer's own |
-| On any channel from a terminal | `neottx keyboard wss://example.org/push` shows a QR, holds the rule table of the page the channel sends, and sends what is typed on the phone inside the reports its rules make. `--pin` pairs with a PIN, `--qr-page` and `--qr-output` write the QR as a page |
+| In the browser | From its panel. The phone's keys are given to the open page as the viewer's own |
+| From a terminal | `neottx keyboard` sends a phone's keys to a channel of the retired server's push protocol alone, so it has no use on a channel of files and scripts |
 
-A phone's text goes as raw text, and its named keys as their functional codes, with colour keys 92 to 97. It carries no modifiers. **A page needs nothing more to take a phone's keys** than to take the viewer's own: a table that reports keys and text. They arrive as `typed(input)` as any others. One phone at a time; whoever scans the code has the keyboard.
+A phone's keys stand for the viewer's own, with no modifiers. One phone at a time; whoever scans the code has the keyboard. How the browser hands a phone's keys to a script page was not read in its code for this guide.
 
 ## 22. Other additions
 
-**Sub-pages at the standard's maximum.** 8,190 a page, each addressable, with lists sent only when needed. A channel's lists are SUBPAGES records on a live channel, and `NNN/P.sub` with `NNN/SSSS.t42` on a static one.
+**Sub-pages at the standard's maximum.** 8,190 a page, each addressable, with lists fetched only when needed: `NNN/P.sub` with `NNN/SSSS.t42` in the channel's folder.
 
-**Page titles.** A sub-page's title is what its publisher gave it: `DE` on the first sub-page, or a program's `title`. Failing that, it is row 1's alphanumeric text, trimmed to 40 characters. Row 0 is never used.
+**Page titles.** A sub-page's title is what its page file gave it, `DE` on the first sub-page, or what its script set, `nt.page.title`. Failing that, it is row 1's alphanumeric text, trimmed to 40 characters. Row 0 is never used.
 
-**Author log lines.** `LG,level,text` in TTI, `I`, `W` or `E`, reaches the developer console, and `neottx -v` prints it. A program uses `authorLog`, up to 200 bytes.
+**Author log lines.** `LG,level,text` in TTI, `I`, `W` or `E`, and a script's `console` lines reach the developer console ([`debugging.md`](debugging.md)); `neottx -v` prints a page file's.
 
-**No cookies; viewer state.** NeoTeletext has no cookies and no server session ([DOC-1924](../PROTOCOL.html#DOC-1924)). A connection is one tab, until its `gone`. A channel that needs to know a viewer across tabs asks for state (`requestState`); when the viewer agrees, the browser proves a key it made for that channel alone, and the program is given an opaque handle (`viewer`). A program may use it only to provide what the viewer asked for on that channel. How a viewer logs in is not designed.
+**Cookies.** A script's requests carry the cookies of its own channel alone, as the web keeps them for a site ([`script-api.md`](../docs/script-api.md) section 9.3), so a channel's back end may know a viewer by a cookie it set. The retired server's viewer state and its handle went with it. How a viewer logs in is the channel's own.
 
-**Redirects.** A program's `redirect`, a REDIRECT record, is the only thing that moves a viewer. A redirect to another channel shows a notice for one second. The viewer's own choice overrides it.
+**Moving a viewer.** A script moves the viewer with `nt.navigate`: to a page of the same channel at any time, to another channel only while it handles the viewer's key or click, and the browser shows that the viewer is leaving.
 
-**A small page for web visitors.** A channel's address asked for by a web browser or search engine answers 200: a small page naming the channel, with a `neottx://` link and a link to get NeoTeletext. It runs no script.
+**A small page for web visitors.** `neottx html FOLDER --address ADDRESS` writes a channel's `index.html`, a small page naming the channel with an "Open in NeoTeletext" link, and `NNN/index.html` for each page, so that an address given to a web browser leads somewhere. They run no script.
 
-**Public pages.** A page is public on the web only when its program says so. The server asks with `describe`, carrying the page number and nothing else, and a kit says no unless told otherwise. A public page shows its title, a picture drawn by the server and its text. Everything in it is readable by anyone. TypeScript: `describe(page)` on an `Application`. Python: `describe(self, page)`. `neottx html`, which writes the same for a static channel, is on the engine's branch `req-1728-engine` and not in the build this guide was checked against.
+**Public pages.** A page named with `neottx html`'s `--public` also carries its title, a picture of it and its text, readable by anyone and declared for search engines. A page whose sub-page carries a ReGIS or NAPLPS picture is drawn as `neottx render` draws it, beside the page's HTML as `NNN/picture.png`.
 
-**The wall and contents.** The browser's overview of a channel's pages, drawn from its page cache, and its contents view. A channel gives them through `contents.txt` or its index.
+**The wall and contents.** The browser's overview of a channel's pages, drawn from its page cache, and its contents view. A channel gives them through `contents.txt`.
 
 **Reveal, hold, mix and zoom.** The viewer's own, in the browser and `neottx view`. Mix makes backgrounds transparent, as text over a picture.
 
-**`neottx`'s other tools.** `convert` between TTI and T42, `list`, `service-info`, `services`, `slice`, `view`, `probe` and `check`. `docs/user-guide.md` in the engine lists them all.
+**`neottx`'s other tools.** `convert`, `list`, `show`, `view`, `probe`, `render`, `text`, `contents`, `html`, `check`, `write-text`, `regis-convert`, `naplps-convert`, `sound`, `qr`, `font`, `service-info`, `services` and `slice`. `docs/user-guide.md` in the engine lists them all.
 
 **A channel's offline behaviour.** A page already received stays viewable when the network goes, and shows `?` in the status area once it is stale. That is the receiver's, with nothing for a page to do.
 
