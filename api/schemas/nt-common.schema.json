@@ -50,7 +50,7 @@
     },
     "NtBudgetUnit": {
       "description": "What a budget entry counts (script-api.md section 3.7; DEC-7732 version 5 item 2).",
-      "enum": ["bytes", "triplets", "entries", "codes", "drawings", "macrographs", "objects", "sprites", "controls", "work units", "per cent", "seconds", "ticks", "handles", "files", "streams", "timers", "listeners", "requests", "sockets", "operations", "failures"]
+      "enum": ["bytes", "triplets", "entries", "codes", "cells", "drawings", "macrographs", "objects", "sprites", "controls", "work units", "per cent", "seconds", "ticks", "steps", "handles", "files", "streams", "timers", "listeners", "requests", "sockets", "operations", "failures"]
     },
     "NtBudgetSource": {
       "description": "Where a limit comes from, so that a script can tell a limit of the standard from one of NeoTeletext's (script-api.md section 3.7; DEC-7732 version 5 item 2).",
@@ -69,8 +69,8 @@
       "description": "One entry of the budget report (script-api.md section 3.7): what is used of a limit, in a stated unit, from a stated source.",
       "type": "object",
       "properties": {
-        "used": { "description": "What is used now, in `unit` (section 3.7).", "type": "number" },
-        "limit": { "description": "The limit, in `unit`: the value of the named constant (section 10.6).", "type": "number" },
+        "used": { "description": "What is used, in `unit`: now, or for a maximum or a count the most or the total so far (section 3.7).", "type": "number" },
+        "limit": { "description": "The limit, in `unit`: the value of the named constant (section 10.6), or what the other context leaves of it; null when the figure has no bound of its own, as for timers and listeners, which are charged their bytes against `MAX_HOST_STATE_BYTES` (REQ-7743 item 2), and for `slowedSteps` (section 3.7).", "type": ["number", "null"], "x-typescript": "number | null" },
         "unit": { "description": "What the entry counts (section 3.7).", "$ref": "#/$defs/NtBudgetUnit" },
         "source": { "description": "Where the limit comes from (section 3.7).", "$ref": "#/$defs/NtBudgetSource" }
       },
@@ -82,26 +82,26 @@
       "type": "object",
       "properties": {
         "scriptBytes": { "description": "The script's size against `MAX_SCRIPT_BYTES` (section 3.1).", "$ref": "#/$defs/BudgetEntry" },
-        "heapBytes": { "description": "The container's memory against its 64 MiB cap (section 10.1 rule 7).", "$ref": "#/$defs/BudgetEntry" },
-        "timers": { "description": "Timers against `MAX_TIMERS` (section 3.3).", "$ref": "#/$defs/BudgetEntry" },
-        "listeners": { "description": "Listeners against `MAX_LISTENERS` (section 4).", "$ref": "#/$defs/BudgetEntry" },
-        "requests": { "description": "Requests in flight against `MAX_REQUESTS` (section 9).", "$ref": "#/$defs/BudgetEntry" },
-        "sockets": { "description": "Sockets against `MAX_SOCKETS` (section 9).", "$ref": "#/$defs/BudgetEntry" },
-        "callbackPercent": { "description": "The share of `STEP_TIME_BUDGET` the last callback used, a whole percentage so that it is no fine clock; past 100 the callback delayed its step's other work to the next tick (section 3.2).", "$ref": "#/$defs/BudgetEntry" },
+        "heapBytes": { "description": "QuickJS's heap against `QUICKJS_HEAP_BYTES`, 48 MiB, inside the container's `WASM_MEMORY_BYTES` (section 10.1 rule 7).", "$ref": "#/$defs/BudgetEntry" },
+        "timers": { "description": "The context's timers; the limit is null, each timer being charged its size against `MAX_HOST_STATE_BYTES` (section 3.3; REQ-7743 item 2).", "$ref": "#/$defs/BudgetEntry" },
+        "listeners": { "description": "The context's listeners; the limit is null, each being charged its size against `MAX_HOST_STATE_BYTES` (section 4; REQ-7743 item 2).", "$ref": "#/$defs/BudgetEntry" },
+        "requests": { "description": "Requests in flight and waiting against `MAX_REQUESTS_IN_FLIGHT` and `MAX_REQUESTS_QUEUED` together (section 9).", "$ref": "#/$defs/BudgetEntry" },
+        "sockets": { "description": "WebSockets and event streams against `MAX_SOCKETS` and `MAX_EVENT_STREAMS` together (section 9).", "$ref": "#/$defs/BudgetEntry" },
+        "callbackPercent": { "description": "The share of `CALLBACK_TIME_LIMIT` the last entry that returned used, a top level included, a whole percentage rounded down so that it is no fine clock; it may pass 100, since that figure stops nothing (section 3.2).", "$ref": "#/$defs/BudgetEntry" },
         "callbackPercentMax": { "description": "The largest `callbackPercent` so far (section 3.2).", "$ref": "#/$defs/BudgetEntry" },
-        "stepPercentMax": { "description": "The largest share of `STEP_TIME_BUDGET` a step used (section 3.2).", "$ref": "#/$defs/BudgetEntry" },
-        "secondPercent": { "description": "The share of `SECOND_TIME_BUDGET` used over the last `TICKS_PER_SECOND` ticks (section 3.2).", "$ref": "#/$defs/BudgetEntry" },
-        "pacedTicks": { "description": "The ticks of the last `TICKS_PER_SECOND` in which the context was paced and given no step, against `TICKS_PER_SECOND`, in ticks: a context over `SECOND_TIME_BUDGET`, or held back by the decoder's output or drawing meters, is slowed and never stopped (section 3.2 rule 3; REQ-7744).", "$ref": "#/$defs/BudgetEntry" },
+        "stepPercentMax": { "description": "The largest share of `STEP_TIME_BUDGET` a step used, which may pass 100 (section 3.2 rule 2).", "$ref": "#/$defs/BudgetEntry" },
+        "secondPercent": { "description": "The share of `SECOND_TIME_BUDGET` the container's scripts used over the last `TICKS_PER_SECOND` ticks, as of the end of the last step; at 100 or more the scripts are slowed (section 3.2 rule 3).", "$ref": "#/$defs/BudgetEntry" },
+        "slowedSteps": { "description": "The steps that ran nothing because the scripts were slowed, counted over the script host's life and carried from one container to the next, in steps, with a null limit: scripts over `SECOND_TIME_BUDGET` are slowed and never stopped (section 3.2 rule 3; REQ-7744; DEC-8021 item 9).", "$ref": "#/$defs/BudgetEntry" },
         "batchBytes": { "description": "The last step's output against `MAX_BATCH_BYTES` (section 10.1 rule 7).", "$ref": "#/$defs/BudgetEntry" },
         "hostBytes": { "description": "What the host holds for the container against `MAX_HOST_STATE_BYTES` (section 10.1 rule 7).", "$ref": "#/$defs/BudgetEntry" },
-        "failures": { "description": "Failures in a row against `MAX_CONSECUTIVE_FAILURES`; a callback interrupted at `RUNAWAY_TIME_LIMIT` counts one (sections 3.1 and 3.2).", "$ref": "#/$defs/BudgetEntry" },
+        "failures": { "description": "The context's handler failures in a row against `MAX_CONSECUTIVE_FAILURES` (sections 3.1 and 3.8).", "$ref": "#/$defs/BudgetEntry" },
         "sound": {
-          "description": "The sound entries, by the bounds' names in lower camel case (section 3.5; the sound API's own, version 2 and the audio work of version 3).",
+          "description": "The sound entries `soundCommands`, `meteredValues`, `scheduledBytes` and `renderShare` (section 3.7).",
           "type": "object",
           "additionalProperties": { "$ref": "#/$defs/BudgetEntry" }
         },
         "renderer": {
-          "description": "The renderer's own tables, named as its standard names them, each with its unit and source (DEC-7732 version 5 item 2): \"drawings\", \"contentsBytes\", \"macrographBytes\", \"outputMapLocations\" (ReGIS); \"macroBytes\", \"drcsCodes\", \"textures\", \"objectStateBytes\", \"pictureBytes\" (NAPLPS); \"localEnhancementTriplets\", \"objectDefinitions\", \"sprites\", \"controls\", \"colourMapEntries\" (teletext).",
+          "description": "The renderer's own tables, named as its standard names them, each with its unit and source (DEC-7732 version 5 item 2): \"localEnhancementTriplets\", \"colourMapEntries\", \"controls\", \"sprites\", \"bitmapCellsLossy\" (teletext); \"drawings\", \"contentsBytes\", \"stagedBytes\", \"animated\", \"cycling\", \"watched\", \"macrographBytes\", \"outputMapLocations\", \"rebuildWork\" (ReGIS); \"definableCodes\", \"macroBytes\", \"drcsCodes\", \"textures\", \"objectStateBytes\", \"waitTicks\", \"colorMapNames\" (NAPLPS) (section 3.7).",
           "type": "object",
           "additionalProperties": { "$ref": "#/$defs/BudgetEntry" }
         },
@@ -111,7 +111,7 @@
           "additionalProperties": { "$ref": "#/$defs/BudgetEntry" }
         }
       },
-      "required": ["scriptBytes", "heapBytes", "timers", "listeners", "requests", "sockets", "callbackPercent", "callbackPercentMax", "stepPercentMax", "secondPercent", "pacedTicks", "batchBytes", "hostBytes", "failures", "sound", "renderer", "components"],
+      "required": ["scriptBytes", "heapBytes", "timers", "listeners", "requests", "sockets", "callbackPercent", "callbackPercentMax", "stepPercentMax", "secondPercent", "slowedSteps", "batchBytes", "hostBytes", "failures", "sound", "renderer", "components"],
       "additionalProperties": false
     },
     "NtPointerType": {
