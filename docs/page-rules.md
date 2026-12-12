@@ -2010,8 +2010,8 @@ The voice's own fields follow:
 | 14 | `release` | 0 to 127 |
 | 15 | `sub_level` | 0 to 127 |
 | 16 | `range` | `feet_16`, `feet_8`, `feet_4` |
-| 17 | `pulse` | `false`, `true` |
-| 18 | `sawtooth` | `false`, `true` |
+| 17 | `pulse` | 0 to 1 |
+| 18 | `sawtooth` | 0 to 1 |
 | 19 | `chorus` | `off`, `one`, `two` |
 | 20 | `pwm` | `lfo`, `manual` |
 | 21 | `envelope_polarity` | `positive`, `negative` |
@@ -2039,14 +2039,14 @@ The voice's own fields follow:
 | 14 | `release` | 0 to 127 |
 | 15 | `sub_level` | 0 to 127 |
 | 16 | `range` | `feet_16`, `feet_8`, `feet_4` |
-| 17 | `pulse` | `false`, `true` |
-| 18 | `sawtooth` | `false`, `true` |
+| 17 | `pulse` | 0 to 1 |
+| 18 | `sawtooth` | 0 to 1 |
 | 19 | `chorus` | `off`, `one`, `two`, `both` |
 | 20 | `pwm` | `lfo`, `manual`, `envelope` |
 | 21 | `envelope_polarity` | `positive`, `negative` |
 | 22 | `vca` | `envelope`, `gate` |
 | 23 | `hpf` | 0 to 3 |
-| 24 | `sub_switch` | `false`, `true` |
+| 24 | `sub_switch` | 0 to 1 |
 
 ### A.5 synthD: family code 15
 
