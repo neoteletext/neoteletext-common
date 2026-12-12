@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Specification of 18 November 2026, written while the owner was away, for building at once. The owner's decision is DEC-6524; what this document decides beyond it is listed in section 12 and recorded in rdm as items 17 to 27 of DEC-6525, for the owner's confirmation. |
+| **Status** | Specification of 18 November 2026, written while the owner was away, for building at once. The owner's decision is DEC-6524; what this document decides beyond it is listed in section 12 and recorded in rdm as items 17 to 27 of DEC-6525, decided under DEC-7854 on 6 December 2026. |
 | **Second form** | Revised on 18 November 2026 with page-rules.md for the owner's decisions DEC-6587 (a rule runs a group of protocol commands; everything local dropped at a disconnect) and DEC-6599 (a sub-page is exactly a page). Section 15 lists every change this document took from them. |
 | **Asked for by** | The owner, 18 November 2026, of twenty ideas for animation: "drop 8 11 12 14 18 and DO ALL THE REST OF THE 20 IDEAS CREATE REQUIREMENTS". |
 | **Companion** | `page-rules.md` (requirements RULE-n): the rule table, whose actions and collision conditions act on the objects this document defines, and which shares this document's clock. |
@@ -443,7 +443,7 @@ class TimelineStep:   # each method returns the step
 
 ## 12. What this document decided without the owner
 
-Recorded in rdm as items 17 to 27 of DEC-6525, the one decision awaiting the owner.
+Recorded in rdm as items 17 to 27 of DEC-6525, decided under DEC-7854 on 6 December 2026.
 
 17. **Teletext flash on the 60-tick clock**: Level 1 flash 57 ticks shown and 19 hidden (the three-to-one ratio of decision E.12 kept exactly, 950 and 317 milliseconds against the SAA5050's 960 and 320; the cycle 1.267 seconds, not 1.28; 58 and 19 would be nearer in milliseconds and lose the ratio); the Additional Flash Functions' unit 5 ticks, exactly one twelfth of a second; the cursor's half period 32 ticks. The engine's and the browser's flash requirements (REQ-412, REQ-3676, REQ-5713, REQ-736) are to be restated in ticks when this is built.
 18. **Frames are a record**, type 27, for teletext and NAPLPS; ReGIS's commit is its frame marker and nothing is added to its stream. A frame that is not ended is applied, never dropped.

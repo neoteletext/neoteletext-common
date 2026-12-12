@@ -592,7 +592,7 @@ The kits read no outside input of their own for synthesizers (MIDI-22) and have 
 - Source: DEC-6410 ("When to reconsider"); MIDI-31, MIDI-106; DEVELOPMENT.md section 14. The figure of 5 milliseconds is NeoTeletext's own, a quarter of a block (section 16).
 - Verification: The timed tests of INT-84, each holding its family to the budget and printing its time.
 
-**INT-75. Memory is bounded.** Everything a receiver holds for synthesizers MUST be within bounds fixed at build time: the store's arena (4,194,304 bytes in the browser) for stored sounds and banks, a stored event sound only what the store's arena can hold once complete, its blocks plus its tables (MIDI-41, MIDI-45; *amended on 12 December 2026 under DEC-7854 by DEC-7974 item 7, a proposal:* the cap of 960,000 bytes is dropped), a live event sound's ring of 32 × 1,009 bytes (MIDI-103), a bank image at most 16,384 bytes read in place, at most 10 banks a sound, and four lanes; and the sound helper at most two seconds of samples a stream (INT-44). Nothing a sender does MUST make a receiver allocate.
+**INT-75. Memory is bounded.** Everything a receiver holds for synthesizers MUST be within bounds fixed at build time: the store's arena (4,194,304 bytes in the browser) for stored sounds and banks, a stored event sound only what the store's arena can hold once complete, its blocks plus its tables (MIDI-41, MIDI-45; *amended on 12 December 2026 under DEC-7854 by DEC-7974 item 7:* the cap of 960,000 bytes is dropped), a live event sound's ring of 32 × 1,009 bytes (MIDI-103), a bank image at most 16,384 bytes read in place, at most 10 banks a sound, and four lanes; and the sound helper at most two seconds of samples a stream (INT-44). Nothing a sender does MUST make a receiver allocate.
 - Reason: All input is untrusted (DEVELOPMENT.md section 6); a receiver must survive any sender with its memory fixed.
 - Source: MIDI-41, MIDI-45, MIDI-46, MIDI-55, MIDI-57, MIDI-103, MIDI-121; DOC-2295; the browser's `engine.rs`.
 - Verification: The bound tests of MIDI-121; the measurement of INT-40.
@@ -760,7 +760,7 @@ Each measurement below MUST be made on the build that implements this document, 
 
 ## 17. Open questions for the owner
 
-Every question of this section was answered by DEC-6477 (18 November 2026, at the owner's delegation, awaiting the owner's review), each answer the recommendation; the answer is recorded under each question, and the requirements cited follow it.
+Every question of this section was answered by DEC-6477 (18 November 2026, at the owner's delegation; decided under DEC-7854 on 6 December 2026), each answer the recommendation; the answer is recorded under each question, and the requirements cited follow it.
 
 **1. Two playings of one synthesizer sound at once** (INT-37). *Answered by DEC-6477 (integration answer 1): option A; the engine's voice-sink stream calls and the browser's voice-operation message carry the audio channel, so one sound can play on two audio channels at once; REQ-6415 is to be revised accordingly (INT-37).*
 Today a stream is named by its sound alone, so one stored synthesizer sound playing on two audio channels from two different moments cannot be told apart in the stream operations.

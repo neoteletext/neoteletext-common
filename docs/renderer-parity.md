@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Specification of 19 November 2026, written while the owner was away, for building at once by implementation agents in each repository working apart. The owner's decision is DEC-6638 (version 2) with the owner's later rulings DEC-6667 (the NAPLPS picture on the teletext raster) and DEC-6669 (only the provided character sets for text). What this document decides beyond them is listed in section 21 and recorded in rdm as one decision for the owner's confirmation. |
+| **Status** | Specification of 19 November 2026, written while the owner was away, for building at once by implementation agents in each repository working apart. The owner's decision is DEC-6638 (version 2) with the owner's later rulings DEC-6667 (the NAPLPS picture on the teletext raster) and DEC-6669 (only the provided character sets for text). What this document decides beyond them is listed in section 21 and recorded in rdm as one decision, DEC-6760, decided under DEC-7854 on 6 December 2026. |
 | **Asked for by** | The owner, 18 November 2026: every renderer has the same enhancements as the others except where that makes no sense, after the comparison of that day (`~/devel/teletext-reference/renderer-enhancements-comparison.html`). |
 | **Process** | DEVELOPMENT.md section 2.3 (a proposal with its own security analysis, section 19 here), section 3.5 (every record in full) and section 14 (security). |
 | **Companions** | `page-rules.md` (RULE-n) and `animation.md` (ANIM-n): the rule table, the objects, the records 21 to 33 and push protocol 10, on which this work builds and which it does not change. |
@@ -450,7 +450,7 @@ The two findings that were the renderers' are closed: the ReGIS renderer reports
 
 ## 21. What this document decided without the owner
 
-Recorded in rdm as one decision, for the owner's confirmation.
+Recorded in rdm as one decision, DEC-6760, decided under DEC-7854 on 6 December 2026.
 
 1. **No new record types or input events; push protocol stays 10.** `DRAWING_LINKS` and `REGIS_CURSOR` are widened to NAPLPS objects; NAPLPS hover and picking reach a channel through `RULE_EVENT`'s target.
 2. **Capability bits 23 and 24**, and their absence means the mosaic fallback; browsers built before this work see mosaics until updated, rather than being refused by a version change. *Amended on 12 December 2026 under DEC-7854 for the 960 by 540 screens (DEC-7716, DEC-7792; TODO-7719):* bit 24 is retired and NAPLPS has no capability (DEC-7716 item 8); the fallback is retired with the server (PAR-1, PAR-25).
@@ -475,7 +475,7 @@ Recorded in rdm as one decision, for the owner's confirmation.
 
 | Record | Repository | What |
 |---|---|---|
-| DEC-6760 | neoteletext-common | Section 21's choices, for the owner's confirmation; decides every requirement below, as DEC-6638 does |
+| DEC-6760 | neoteletext-common | Section 21's choices, decided under DEC-7854 on 6 December 2026; decides every requirement below, as DEC-6638 does |
 | REQ-6761 | neoteletext-renderer-teletext | Section 2: PAR-1, PAR-2 |
 | REQ-6762 | neoteletext-renderer-teletext | Section 3: PAR-3 to PAR-6 |
 | REQ-6763 | neoteletext-renderer-teletext | Section 4: PAR-7 to PAR-11 |
