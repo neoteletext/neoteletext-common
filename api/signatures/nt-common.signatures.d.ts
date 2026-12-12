@@ -115,20 +115,78 @@ interface NtUi {
    * An `at` outside it is a RangeError.
    */
   readonly grid: NtUiGrid;
+  /** The key names a kind of component uses, for the author to claim in the manifest (section 8, "Focus and keys"). */
+  keys(kind: string): string[];
 }
 
 // ---------------------------------------------------------------- signatures: nt (section 3.3)
 
+/** The channel a context belongs to (section 3.3). */
+interface NtChannel {
+  /** The channel's address: its folder, ending in `/` (section 3.3). */
+  readonly url: string;
+  /** The title its channel file gives (section 3.3). */
+  readonly title: string;
+}
+
+/**
+ * The store the two contexts of a container share (section 3.6). Values cross as JSON text; keys and values are
+ * charged at their size against `MAX_HOST_STATE_BYTES` (REQ-7743 item 2), with no count of keys.
+ */
+interface NtShared {
+  /** A fresh copy of the value, or `undefined` (section 3.6). */
+  get(key: string): unknown;
+  /** Anything `JSON.stringify` accepts; the other context hears `sharedchange` (section 3.6). */
+  set(key: string, value: unknown): void;
+  delete(key: string): void;
+  keys(): string[];
+}
+
+/** What `nt.scope(fn)` returns: ending it removes everything made during `fn` (section 3.3). */
+interface NtScope {
+  end(): void;
+}
+
+/** The pointer state's thing under the pointer (section 3.4), which JSON cannot carry and the schema so leaves out. */
+interface NtPointerState {
+  /**
+   * The thing under the pointer as the prelude holds it: a component the script made (section 8), or the object that
+   * stands for a renderer's thing while it lives; null when the pointer is over nothing detectable (section 3.4).
+   */
+  readonly target: object | null;
+}
+
 interface Nt {
   /** The API version, 3 (section 3.3). */
   readonly version: number;
+  /** Which context this is (section 3.3). */
+  readonly level: "channel" | "page";
+  /** Whether the tab is hidden (section 3.3). */
+  readonly hidden: boolean;
+  /** The channel (section 3.3). */
+  readonly channel: NtChannel;
+  /** The store the two contexts share (section 3.6). */
+  readonly shared: NtShared;
   now(): number;
   log(...values: unknown[]): void;
   budget(): Budget;
   navigate(target: string): void;
+  /** Runs `fn`; everything made during it belongs to the scope that is returned (section 3.3). */
+  scope(fn: () => void): NtScope;
   readonly keys: { down(name: string): boolean; pressed(name: string): boolean };
   readonly pointer: NtPointerState;
-  readonly page: { title: string; readonly renderer: NtRenderer };
+  /**
+   * The page shown (section 3.3): its number as three hexadecimal digits, its sub-page as four or null, its file's
+   * address, the query of the address it was opened at (without its `?`), its renderer and its title.
+   */
+  readonly page: {
+    title: string;
+    readonly renderer: NtRenderer;
+    readonly number: string;
+    readonly subpage: string | null;
+    readonly url: string;
+    readonly query: string;
+  };
   addEventListener<K extends keyof NtEventMap>(type: K, listener: (event: NtEventMap[K]) => void): void;
   /** The text tools (section 3.10). */
   readonly text: NtText;
