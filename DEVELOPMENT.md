@@ -64,15 +64,15 @@ Behaviour may be tried before it is recorded, but none is committed without its 
 ### 2.3 A feature's life
 
 A feature large enough to need design goes through these steps; the engine and the browser have done so (the browser's hyperlinks and interaction work, the engine's areas AUD and INT).
-1. **A proposal** (in rdm, as a decision waiting for the owner, or a document while it is shaped) and, for anything that reads outside input or adds an input or output, **its own security analysis**, whose findings are applied to the proposal.
-2. **An adoption decision** by the owner, which adds the requirements.
+1. **A proposal** (in rdm, as a decision, or a document while it is shaped) and, for anything that reads outside input or adds an input or output, **its own security analysis**, whose findings are applied to the proposal.
+2. **An adoption decision**, which adds the requirements. It is the owner's only when the proposal raises a high-importance question (section 5); otherwise it is taken and recorded as decided under DEC-7854.
 3. **The build.**
-4. **"What building changed"**: a section of the proposal listing every departure from it, and a decision recording the build that names the departures for the owner to confirm.
+4. **"What building changed"**: a section of the proposal listing every departure from it, and a decision recording the build that names the departures. Under the owner's standing rule DEC-7854 (6 December 2026: "only ask me high importance questions - you know the criteria for making decisions"; it supersedes DEC-7824) such a decision, and a clean-room record of an emulator's or effect's writer, is created as decided, naming that rule, and is not put to the owner unless a departure raises a high-importance question (section 5); the owner may still read and overrule it.
 5. **A confirming decision**, recorded in every repository whose decisions the departures touched.
 
 ### 2.4 Decisions while the owner is away
 
-When the owner asks for work to continue without questions, decisions are taken and recorded in rdm as usual, created with `needs_confirmation`, which lists them for the owner's review; only the owner's own words confirm one. An implementation log row records each question met.
+Whether or not the owner is present, decisions are taken and recorded in rdm under DEC-7854 (section 5): a high-importance question is created with `needs_confirmation`, which lists it for the owner, and only the owner's own words confirm it; every other decision is created as decided, naming DEC-7854, and reported to the owner in one line. An implementation log row records each question met.
 
 ## 3. Tracking work: rdm
 
@@ -164,7 +164,8 @@ Decisions are rdm records (section 3). Each repository's series stays valid as o
 
 - **Record before committing behaviour.** Behaviour the standard or the design leaves open is recorded in rdm, or the decision revised, before the change is committed (the engine's REQ-DOC-004). During iteration it is an rdm to-do, decided at integration.
 - **A decision says who decided and when**, what was chosen, in numbered items where there are several, its reason, the alternatives considered, what it withdraws or changes, and when to reconsider (section 3.5). rdm records who made each version and the conversation it came from.
-- **A decision taken without the owner needs the owner's confirmation:** it is created with `needs_confirmation`, and only the owner's words confirm it (`set_status` confirmation `confirmed`, quoting them).
+- **Only high-importance questions wait for the owner**, under the owner's standing rule DEC-7854 of 6 December 2026, which supersedes DEC-7824: "only ask me high importance questions - you know the criteria for making decisions". They are: adding any library or changing the architecture; weakening the security posture, or removing a security or safety bound without one at least as strong in its place; anything outward-facing (deploys, pushes, publishing, anything sent to an outside service); anything destructive or irreversible; money, signing, keys and licences; and a real matter of taste in what users see or hear that the owner's recorded requirements, decisions and preferences do not settle. Such a decision is created with `needs_confirmation`, and only the owner's words confirm it (`set_status` confirmation `confirmed`, quoting them).
+- **Every other decision is taken without the owner**, from the owner's recorded rules (the global instructions, this document and the rdm records): written in full as any decision, created as decided naming DEC-7854 and quoting the owner's words, and reported to the owner in one line so the owner can still overrule it. This includes what DEC-7824 allowed (a build's departures, readings and choices, and clean-room records) and design proposals that raise no high-importance question. The owner's standing limits are unchanged: no production deploy, merge to `main`, push, signed release or Cloudflare change without the owner's own word.
 - **A dependency of a microcontroller crate** of the engine needs a decision (section 7).
 - **Decisions keep their history.** They are never deleted or renumbered.
 
@@ -201,6 +202,13 @@ Decisions are rdm records (section 3). Each repository's series stays valid as o
 - **Every library needs the owner's approval by name**, whatever its licence and whichever crate uses it, before it is added. Record the approval in a decision. A system library is recorded in the repository's licensing document before it is used.
 - **The engine's microcontroller crates** take a dependency only by a decision in rdm, and only one that builds `no_std` without allocation for `thumbv6m`, `riscv32imc` and Xtensa, uses no compare-and-swap or floating point, has no build script or native code, has its flash cost measured and passes the symbol check (REQ-GEN-017). `cargo xtask check-deps` compares each crate's dependencies with its permitted list.
 - **Licences.** The projects are MIT, and nothing linked may change that: MIT, Apache-2.0 (with or without the LLVM exception), BSD-2-Clause, BSD-3-Clause, Zlib, ISC and CC0 are accepted; OFL for fonts; LGPL only as a system library linked dynamically and not shipped. Never GPL or AGPL; MPL or EPL only by the owner's decision. An exception in `deny.toml` names one crate and one licence, with its reason. The engine's `LICENSING.md` is the full rule; the browser's `docs/licensing.md` applies it.
+- **Cryptography: aws-lc-rs, in its measured size-minimal configuration** (the owner's DEC-7820 of 6 December 2026, after the NSA's post-quantum advisory of 1 December 2026; the move is TODO-7821, the research and measurements neoteletext-browser `tmp/aws-lc-rs-2026-12/FINDINGS.md`). aws-lc-rs replaces ring for TLS, signatures and key agreement, so that post-quantum algorithms (X25519MLKEM768 key exchange, ML-DSA signatures) are available everywhere; rustls has deprecated its ring provider, which has none. In every workspace:
+  - `rustls` with `default-features = false` and only `std` and `aws_lc_rs` (no `tls12` unless a program must reach a TLS 1.2-only server: +187 KB; no `logging`: +92 KB), at 0.23.48 or later, which always prefers X25519MLKEM768; on an older rustls, an own `CryptoProvider` with X25519MLKEM768 first. Without either, rustls 0.23.46 was measured negotiating plain X25519.
+  - `aws-lc-rs` with `default-features = false` and `non-fips` (a guard that makes any `fips` feature elsewhere a compile error); no `bindgen`, `fips`, `unstable` or ring-compatibility features. ML-DSA-87 is stable API.
+  - `default-features = false` on every crate that wraps rustls (tokio-rustls, hyper-rustls, quinn-proto with `rustls-aws-lc-rs`), so that ring is not compiled in beside it; a gate step fails when `cargo tree -i ring` finds ring.
+  - A test asserts the negotiated key exchange group is X25519MLKEM768.
+  - Clients take the size build (section 13.1); a server that does many handshakes does not.
+  - **Signatures that must be trusted for years** (the browser's update signatures and The Update Framework's roles) are a pair, Ed25519 and ML-DSA-87 over the same bytes, both required, from the first key ceremony (the browser's DEC-7823). Short-lived signatures use ML-DSA-87 alone. Key agreement that protects data beyond the moment mixes an ML-KEM secret into its keys beside the classical exchange, as qrkeyboard's PIN pairing does. The inventory of every use and what it moves to is the browser's `docs/post-quantum.md`, with its security analysis.
 - **No GPL code**, ever: vbit2 and QTeletextMaker may run as separate programs or test oracles only; never copy their code or test files.
 - **Versions.** `Cargo.lock` is committed in every workspace, including fuzzing's, and its changes are reviewed. Application crates (the browser's, and the engine's `neoteletext-app`, `neoteletext-cli` and `neoteletext-qrkeyboard`) pin their own dependencies' exact versions (`=x.y.z`), each with a comment giving its licence and reason. The engine's library crates use ordinary version requirements, so that a program depending on them can resolve; their lockfile is the pin for the engine's own builds.
 - **When a lockfile must change, change only what has to.** `cargo update` without arguments upgrades every dependency; to move one source, let Cargo re-resolve (`cargo metadata`) or name the package (`cargo update -p <name>`), then check that the lockfile's diff touches nothing else.
@@ -293,6 +301,7 @@ There is no continuous integration; the gates are local (the owner's instruction
 
 | Host | Use |
 |---|---|
+| `chunko` (Ubuntu Linux, x86_64, 20 threads) | Development since late November 2026, the commit and push gates, and the local half of the full gates, whose engine feature check alone peaks near 100 GB of build output (section 13.2). It holds rdm's database. |
 | This Mac (macOS, Apple silicon) | Development, both gates; the engine's `x86_64-apple-darwin` tests run under Rosetta. Never install qemu here. |
 | `foundintelquiet4060` (Linux, x86_64) | Both full gates' Linux stage: the engine's tests, every target (`scripts/build-targets.sh`, qemu-user tests), size and symbols, coverage and fuzzing; the browser's Linux build and tests. Its disk `/mnt/usb` holds the Linux builds and the Windows virtual machine. |
 | Windows 11 virtual machine on `foundintelquiet4060` | The browser's Windows build and tests, run by hand (no gate yet). See section 12.1. |
@@ -317,6 +326,41 @@ The engine's targets are its REQ-GEN-015: Arm Cortex-M0 to M33 and Arm Linux; RI
 - **Pinned.** `rust-toolchain.toml` pins the compiler release, components and targets in both repositories; the minimum supported Rust version is at most three stable releases old.
 - **Tools are installed per repository, at exact versions,** into the ignored `tools/` folder by `scripts/tools.sh`, and the check script refuses other versions; the nightly compiler used for fuzzing is pinned by date. Nothing is installed for the whole machine.
 - **Don't install reflexively.** Check what the machine already has; a "not found" is often a broken path, not a missing tool. Python tools run with `uvx`, never a permanent install.
+
+### 13.1 Native C code in the build: aws-lc-sys
+
+aws-lc-rs builds AWS-LC, a C and assembly library, through its crate `aws-lc-sys` (DEC-7820). What each build needs, measured on 6 December 2026 with aws-lc-rs 1.19.0 and aws-lc-sys 0.47.0:
+
+| Target | Needs | Notes |
+|---|---|---|
+| x86_64 and aarch64 Linux | A C compiler | No CMake, Go, NASM or libclang: the cc builder and the crate's pregenerated bindings. |
+| armv7, aarch64 and riscv64 Linux, cross-compiled | A cross gcc and the target's C library headers | Install `libc6-dev-armhf-cross`, `libc6-dev-arm64-cross` and `libc6-dev-riscv64-cross`; without them ring fails the same way (`bits/libc-header-start.h` missing). A GCC that rejects AWS-LC's code under `-Werror` (as armv7 once did, aws-lc-rs#632) is answered with `AWS_LC_SYS_CFLAGS_<triple>=-Wno-...`, never by turning warnings off for our own code. |
+| aarch64 macOS | Xcode's command-line clang | Build on the Mac: a `cargo check` for an Apple target from Linux fails, because build scripts compile C even under `cargo check` (ring too). |
+| x86_64 Windows (MSVC) | MSVC (or clang-cl with the Windows SDK), and NASM | Without NASM the crate's prebuilt objects are used (measured +1.5 KB); with neither the build stops ("NASM command not found"). Put NASM on the build machine so the size definitions reach the assembly. |
+| aarch64 Windows | clang-cl | aws-lc-sys finds it itself. |
+
+**Size.** At its defaults aws-lc-rs adds about 2.2 MB over ring to an x86_64 Linux program; with AWS-LC's size build it adds about 0.44 MB. The size build (`OPENSSL_SMALL`, no AVX-512) removes the precomputed curve tables and the AVX-512 code paths, 1.25 MB, the two AVX-512 AES-GCM routines alone 680 KB. It turns on by itself when aws-lc-sys is compiled at opt-level `s` or `z`, so a client workspace's release profile names that crate alone:
+
+```toml
+[profile.release.package.aws-lc-sys]
+opt-level = "z"
+```
+
+which compiles AWS-LC for size while every other crate keeps opt-level 3 (better by 207 KB than `AWS_LC_SYS_SMALL=1`). Also set `AWS_LC_SYS_NO_JITTER_ENTROPY=1` under `[env]` in the workspace's `.cargo/config.toml` (-20 KB; AWS-LC then seeds from the operating system). The size build costs about 0.4 ms of P-256 work per TLS handshake, nothing beside a network round trip; a server doing the server side of every handshake keeps opt-level 3 and no size build. Section garbage collection is already on (turning it off cost 255 KB); cross-language LTO saved 31 KB and is too fragile across three systems to use.
+
+**Versions.** aws-lc-rs and aws-lc-sys are pinned exactly, and the cross builds stay in the full gate: minor updates have broken armv7 and Windows builds before. Each aws-lc-sys version carries its own symbol prefix, so two versions in one dependency graph link two copies of AWS-LC; `cargo tree -d` must not show two. rustls 0.24 moves its provider to the crate `rustls-aws-lc-rs`, which turns on `prebuilt-nasm`; plan the feature names when it comes.
+
+### 13.2 Build issues met, and what to do
+
+Each was met in the full gates of 5 and 6 December 2026.
+
+- **Build output fills the disks.** One browser full gate writes about 150 GB on the development machine (the browser's debug build about 70 to 90 GB, the engine check's four parallel feature builds near 100 GB at their peak) and fills the Linux host's `/mnt/usb` from about 75 GB free to under 10. Before a full gate, see that each machine has the room. **Never delete inside a build folder a gate is using**, and **never prune build output by age**: Cargo keeps the old timestamps of crates that did not change, so an age cut removed test programs a running gate still needed (gate 18 failed so). Delete a build folder whole, and only when nothing builds in it: between gates, or a step's own folder once that step has finished (the engine check's `target/features` once its step is past). On the Linux host, clearing the build folders' stale outputs between gates is the safe moment.
+- **A pin and neoteletext-common move together.** The browser's full gate runs the engine's full gate at the pinned commit against the live neoteletext-common checkout, whose wire vectors must match the engine's copy. A merge into neoteletext-common's `main` that adds wire-vector rows (a new codec or family) makes every engine branch without them fail its commit gate, and a browser gate at an older pin fail. Merge the engine's and neoteletext-common's halves of such a change one straight after the other, and move the browser's pin with them; hold such merges while a browser full gate runs.
+- **The Linux host needs the pinned engine commit.** The host builds the engine from its own copy (`/Users/andrewstuart/devel/neoteletext-renderer-teletext` there), so an unpublished pin must reach it first, as a branch `browser-pin-<sha>`: by `git push` to that copy when the commit's push gate has passed, or as a `git bundle` copied and fetched there (the full gate then checks the commit itself).
+- **Timing tests under emulation.** The full gate runs the Arm and RISC-V Linux targets' tests under qemu-user, where wall time measures the emulator: a test that times a release build against a deadline is ignored on Linux targets other than x86-64, with that reason (`#[cfg_attr(any(debug_assertions, all(target_os = "linux", not(target_arch = "x86_64"))), ignore = "...")]`), and still runs natively.
+- **Feature shapes.** The full gate builds each crate with no optional area and each area alone (`cargo xtask features`, decision E.61) under `-D warnings`; the push gate builds only the default shape. A test helper used only by feature-gated tests carries the same `#[cfg(feature = ...)]`, or the full gate fails on dead code the push gate never saw.
+- **Timed tests under load.** A test that times real processes against a budget measures the scheduler's delay when other builds run on the machine. Such tests run with no other test beside them (`threads-required = "num-test-threads"` in `.config/nextest.toml`) and are tried again twice (`retries = 2`): a path that really grew slower fails all three times. Each such setting says the measurement that led to it.
+- **Leaks in fuzz targets.** A fuzz target that runs a component meant to run once per process (the decoder's snapshot mode) must not leak per input: the gate runs fuzzing with leak detection and `-rss_limit_mb=2048`, so a per-input leak fails it either way. Make the component give its storage back, never switch the leak check off.
 
 ## 14. Security process
 
