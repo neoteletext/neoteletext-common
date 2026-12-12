@@ -5,7 +5,10 @@ What the neoteletext repositories share:
 - [`DEVELOPMENT.md`](DEVELOPMENT.md): how we work, the one document for every NeoTeletext repository, with rdm as the record of all work; every repository's `CLAUDE.md` imports it.
 - [`PROTOCOL.html`](PROTOCOL.html): the protocol document, the one definition of NeoTeletext's protocol and the documentation of the whole system (the engine, the browser, the server, the kits and the component library, in informative parts after the protocol's; DEC-2252), generated from rdm's documentation items.
 - `gates/`: the gate machinery every repository shares (`DEVELOPMENT.md` section 9).
+- [`docs/`](docs): the scripting interface's specification (`docs/script-api.md`) and the other specifications, with `docs/audio/` and `docs/quick-reference/`.
+- `api/`: the scripting interface's JSON schemas, the TypeScript declarations generated from them, and the example scripts.
 - [`guides/`](guides): teaching, which points to the protocol document for the rules.
+- `docs-build/`: the documentation build, which makes all of the above one set of HTML pages (below).
 
 Each repository's own `CLAUDE.md` says what is particular to it and points here for the rest.
 
@@ -28,4 +31,8 @@ All of NeoTeletext's documentation is published as HTML (rdm DEC-8010): the Mark
 (cd docs-build && cargo build --locked) && docs-build/target/debug/neoteletext-docs-build build dist/docs
 ```
 
-and open `dist/docs/index.html`. `neoteletext-docs-build check` runs the checks alone; the commit gate runs them, and the push gate builds the pages and runs every example of `api/examples/` in `neoteletext-script-run` (`scripts/run-examples.sh`). A disagreement already known is listed in `docs-build/known-drift.txt`: the check fails on any other, and on a line there that is no longer found.
+and open `dist/docs/index.html`. `neoteletext-docs-build check` runs the checks alone; the commit gate runs them, and the push gate builds the pages and runs every example of `api/examples/` in `neoteletext-script-run` (`scripts/run-examples.sh`, with `--bless` to keep what each run makes as its expected result). The runner is built in the browser's repository and named by `NEOTELETEXT_SCRIPT_RUN`; it runs the examples confined, so on chunko it must be a build under the browser's main checkout's `native/target/` (`DEVELOPMENT.md` section 13.2). A disagreement already known is listed in `docs-build/known-drift.txt`: the check fails on any other, and on a line there that is no longer found, so the list only shrinks. Correct the document and remove its line; write the list again only with `neoteletext-docs-build report`, and read what it adds.
+
+## The gates
+
+`scripts/check.sh commit | push | full`, run by the hooks once the checkout has `git config core.hooksPath gates`. It needs Node 24 or later, the tools `scripts/tools.sh` installs into the ignored `tools/`, and Rust through rustup, which installs the release `docs-build/rust-toolchain.toml` pins. After any change to `gates/`, run `gates/test`, commit, then `gates/sync` (`DEVELOPMENT.md` section 9.3).
