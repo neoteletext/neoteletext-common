@@ -1,12 +1,14 @@
-// Generates the script API's TypeScript declarations from its JSON Schemas (TODO-7733 step 2).
+// Generates the script API's TypeScript declarations from its JSON Schemas (TODO-7733 step 2), and through sound.mts
+// the sound API's settings types and the data of `nt.sound.kinds` from the instruments' tables (TODO-7908).
 //
-//   node api/tools/generate.mts            writes api/generated/*.d.ts
+//   node api/tools/generate.mts            writes api/generated/*.d.ts and api/generated/nt-audio-kinds.json
 //   node api/tools/generate.mts --check    fails if a generated file differs from what it would write (the gate)
 //   node api/tools/generate.mts --limits   re-reads each limits card's Rust constants and rewrites their values
 //   node api/tools/generate.mts --only nt-regis
 //                                          reads and writes only the common file and the one named, so that work on
 //                                          one renderer is not held up by another's; a $ref into a schema not read
-//                                          names its type unchecked. The gate never uses it.
+//                                          names its type unchecked. `--only nt-audio` reads and writes the common
+//                                          file and the sound files alone. The gate never uses it.
 //
 // Each renderer's declaration file is made of three parts, in this order:
 // 1. the types of its schema's `$defs` (api/schemas/nt-<name>.schema.json), the one home of every data shape a
@@ -28,15 +30,16 @@ import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
+import { LINE_WIDTH, jsdoc, wrap } from "./text.mts";
+import { TablesError, soundFiles } from "./sound.mts";
 
 const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** The four declaration files, in the order a script's global scope reads them; common first. */
 const NAMES = ["nt-common", "nt-regis", "nt-naplps", "nt-teletext"] as const;
+/** What `--only` names for the sound files (sound.mts), which no schema makes. */
+const SOUND_ONLY = "nt-audio";
 type Name = (typeof NAMES)[number];
-
-/** Lines of generated text are wrapped to this many columns, the width of the hand-written declarations. */
-const LINE_WIDTH = 120;
 
 /** The keywords a schema node may use: draft 2020-12's that have one TypeScript meaning, and our two annotations. */
 const KEYWORDS = new Set([
@@ -153,34 +156,6 @@ function check(node: Node, path: string, from: Name, needsDescription: boolean):
 }
 
 // ---------------------------------------------------------------- writing TypeScript
-
-/** Wraps text to the line width, after the prefix on each line; a line that starts with "- " keeps its own line. */
-function wrap(text: string, prefix: string): string[] {
-  const out: string[] = [];
-  const width = LINE_WIDTH - prefix.length;
-  for (const paragraph of text.split("\n")) {
-    const hanging = paragraph.startsWith("- ") ? "  " : "";
-    let line = "";
-    for (const word of paragraph.split(/\s+/).filter((part) => part !== "")) {
-      if (line !== "" && line.length + 1 + word.length > width) {
-        out.push(prefix + line);
-        line = hanging + word;
-      } else {
-        line = line === "" ? word : `${line} ${word}`;
-      }
-    }
-    out.push(prefix + line);
-  }
-  return out.map((line) => line.trimEnd());
-}
-
-function jsdoc(description: Json | undefined, indent: string): string[] {
-  if (typeof description !== "string") return [];
-  const lines = wrap(description, `${indent} * `);
-  const single = `${indent}/** ${description} */`;
-  if (!description.includes("\n") && single.length <= LINE_WIDTH) return [single];
-  return [`${indent}/**`, ...lines, `${indent} */`];
-}
 
 function literal(value: Json): string {
   return JSON.stringify(value);
@@ -510,10 +485,13 @@ function main(): void {
   if (mode === "--limits") {
     refreshLimits();
   }
+  const files = new Map<string, string>();
+  for (const name of loaded.keys()) files.set(join(apiRoot, "generated", `${name}.d.ts`), generate(name));
+  if (only === undefined || only === SOUND_ONLY) {
+    for (const [path, text] of soundFiles(apiRoot)) files.set(path, text);
+  }
   const differing: string[] = [];
-  for (const name of loaded.keys()) {
-    const path = join(apiRoot, "generated", `${name}.d.ts`);
-    const text = generate(name);
+  for (const [path, text] of files) {
     if (mode === "--check") {
       if (!existsSync(path) || readFileSync(path, "utf8") !== text) differing.push(path);
     } else {
@@ -521,7 +499,7 @@ function main(): void {
     }
   }
   if (differing.length > 0) {
-    process.stderr.write(`these differ from what the schemas, limits cards and signatures generate; run node api/tools/generate.mts:\n${differing.join("\n")}\n`);
+    process.stderr.write(`these differ from what the schemas, limits cards, signatures and sound tables generate; run node api/tools/generate.mts:\n${differing.join("\n")}\n`);
     process.exit(1);
   }
 }
@@ -529,7 +507,7 @@ function main(): void {
 try {
   main();
 } catch (error) {
-  if (error instanceof SchemaError) {
+  if (error instanceof SchemaError || error instanceof TablesError) {
     process.stderr.write(`${error.message}\n`);
     process.exit(1);
   }
