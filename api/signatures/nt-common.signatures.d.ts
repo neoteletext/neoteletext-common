@@ -128,7 +128,19 @@ interface Nt {
   navigate(target: string): void;
   readonly keys: { down(name: string): boolean; pressed(name: string): boolean };
   readonly pointer: NtPointerState;
-  readonly page: { title: string; readonly renderer: NtRenderer };
+  /**
+   * The page shown (section 3.3): its number as three hexadecimal digits, its sub-page as four or null, the address of
+   * its file, the query of the address it was opened at without its `?` (`""` when it had none), its renderer, and its
+   * title, which the page context may set.
+   */
+  readonly page: {
+    title: string;
+    readonly number: string;
+    readonly subpage: string | null;
+    readonly url: string;
+    readonly query: string;
+    readonly renderer: NtRenderer;
+  };
   addEventListener<K extends keyof NtEventMap>(type: K, listener: (event: NtEventMap[K]) => void): void;
   /** The text tools (section 3.10). */
   readonly text: NtText;

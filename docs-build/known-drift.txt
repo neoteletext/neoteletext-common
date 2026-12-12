@@ -13,7 +13,6 @@ name	docs/script-api.md	nt.every
 name	docs/script-api.md	nt.hidden
 name	docs/script-api.md	nt.level
 name	docs/script-api.md	nt.onKey
-name	docs/script-api.md	nt.page.query
 name	docs/script-api.md	nt.report
 name	docs/script-api.md	nt.scope
 name	docs/script-api.md	nt.shared
@@ -22,7 +21,5 @@ name	docs/script-api.md	nt.sound.play
 name	docs/script-api.md	nt.sound.stop
 name	docs/script-api.md	nt.synth
 name	docs/script-api.md	nt.ui.keys
-name	guides/creating-a-channel.md	nt.page.query
 name	guides/creating-a-channel.md	nt.shared
 name	guides/creating-a-channel.md	nt.ui.menu
-name	guides/teletext-reference.md	nt.page.query
