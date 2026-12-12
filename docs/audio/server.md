@@ -155,18 +155,18 @@ The types MAY be written by a macro in the source, but each MUST be a named, con
 - Source: MIDI-67 (channels 1 to 16 in prose, 0 to 15 in the status byte); MIDI 1.0 4.2, Table I, note on `nnnn` ("N-1, where N = Channel #", PDF 100).
 - Verification: A test sends a note on channel 1 and channel 16 and checks status bytes `0x90` and `0x9F`; channel 0 and 17 are refused `out_of_range`.
 
-**SRV-8. Time is whole microseconds from the sound's start.** Every timed event MUST carry `time_us`: `u64`, whole microseconds from the start of the sound, where 0 is the first sample of block 0. For a stored sound `time_us` MUST be 0 to `MOST_STORED_TIME_US` − 1 (119,999,999); for a live sound 0 to `SAFE_INTEGER_LIMIT`. The server MUST place an event at the absolute tick `floor((time_us + 50) ÷ 100)`, in block `floor(tick ÷ 200)` at tick `tick mod 200` within it, computing each event's tick from its own time and never from another event's (MIDI-17). For a stored sound an event whose tick falls in a block at or past the sound's block count MUST be refused with `beyond_length` (SRV-14), which also refuses the times 119,999,950 to 119,999,999 that round into block 6,000.
+**SRV-8. Time is whole microseconds from the sound's start.** Every timed event MUST carry `time_us`: `u64`, whole microseconds from the start of the sound, where 0 is the first sample of block 0. For a stored sound `time_us` MUST be 0 to `MOST_STORED_TIME_US` − 1 (1,310,699,999); for a live sound 0 to `SAFE_INTEGER_LIMIT`. The server MUST place an event at the absolute tick `floor((time_us + 50) ÷ 100)`, in block `floor(tick ÷ 200)` at tick `tick mod 200` within it, computing each event's tick from its own time and never from another event's (MIDI-17). For a stored sound an event whose tick falls in a block at or past the sound's block count MUST be refused with `beyond_length` (SRV-14), which also refuses the times 1,310,699,950 to 1,310,699,999 that round into block 65,535. *Amended on 12 December 2026 under DEC-7854 by DEC-7974 item 7 (a proposal awaiting the owner's ruling), carrying out DEC-7904 item 14:* the server's bounds are the engine's (`MOST_INSTRUMENT_BLOCKS` is `neoteletext_audio::MOST_EVENT_SOUND_BLOCKS`), which no longer caps a stored sound at two minutes; the server's assertions of 6,000 and 120,000,000 change with them when it takes the engine's branch `audio-gaps`, and until it does it keeps the former figures.
 - Reason: MIDI-17's rule, stated with its field name. The range of MIDI-17 for a stored sound admits 50 microseconds of times that round past the last block, so the check is made on the tick.
 - Source: MIDI-17, MIDI-36; S6581-41, S6581-53 item 2.
-- Verification: The tests of MIDI-17; the test of S6581-53 (times 0, 19,900, 20,000 and 1,234,500 microseconds land in blocks 0, 0, 1 and 61 at ticks 0, 199, 0 and 145; times 1,234,549 and 1,234,550 at absolute ticks 12,345 and 12,346); a test refuses a stored event at 119,999,950.
+- Verification: The tests of MIDI-17; the test of S6581-53 (times 0, 19,900, 20,000 and 1,234,500 microseconds land in blocks 0, 0, 1 and 61 at ticks 0, 199, 0 and 145; times 1,234,549 and 1,234,550 at absolute ticks 12,345 and 12,346); a test refuses a stored event at 1,310,699,950.
 
 **SRV-9. A stored sound's length.** Every stored synthesizer sound MUST carry `length`: `SoundLength`, an externally tagged enum (`#[serde(rename_all = "snake_case")]`) of exactly one of:
-- `{"length_us": n}`: the sound's length, `n` a `u64` from 1 to `MOST_STORED_TIME_US` (120,000,000); its blocks are `ceil(n ÷ 20,000)`;
+- `{"length_us": n}`: the sound's length, `n` a `u64` from 1 to `MOST_STORED_TIME_US` (1,310,700,000); its blocks are `ceil(n ÷ 20,000)`;
 - `{"tail_us": n}`: how long the sound rings after its last event, `n` a `u64` from 0 to `MOST_STORED_TIME_US`; its blocks are the larger of `ceil((T + n) ÷ 20,000)` and `floor(K ÷ 200) + 1`, where K is the absolute tick of the last event (or, for a Standard MIDI File, the later of the last event's tick and the last end-of-track's tick, MIDI-120) and T is `K × 100`, and at least 1; with no event at all, `ceil(n ÷ 20,000)`, at least 1.
-The blocks MUST be 1 to `MOST_INSTRUMENT_BLOCKS` (6,000); a sound whose blocks would be more MUST be refused with `beyond_length` on the path `length`, naming the blocks it would need.
+The blocks MUST be 1 to `MOST_INSTRUMENT_BLOCKS` (65,535, the engine's `MOST_EVENT_SOUND_BLOCKS`); a sound whose blocks would be more MUST be refused with `beyond_length` on the path `length`, naming the blocks it would need. *Amended on 12 December 2026 under DEC-7854 by DEC-7974 item 7 (a proposal awaiting the owner's ruling), carrying out DEC-7904 item 14:* the server's bounds are the engine's (`MOST_INSTRUMENT_BLOCKS` is `neoteletext_audio::MOST_EVENT_SOUND_BLOCKS`), which no longer caps a stored sound at two minutes; the server's assertions of 6,000 and 120,000,000 change with them when it takes the engine's branch `audio-gaps`, and until it does it keeps the former figures.
 - Reason: The OBJECT needs the block count (MIDI-19, MIDI-40); a program states how long the sound rings after its last event, which no event says. The second term of the tail's formula makes the last event's own block always part of the sound, so that a tail of 0 never cuts it off.
 - Source: MIDI-19, MIDI-104, MIDI-120; `protocol.rs` (`MOST_INSTRUMENT_BLOCKS`).
-- Verification: A server test checks the OBJECT's block count for `length_us` of 1, 20,000, 20,001 and 120,000,000; for `tail_us` 0 after an event at tick 199 (1 block) and at tick 200 (2 blocks); refuses `length_us` 0 and 120,000,001.
+- Verification: A server test checks the OBJECT's block count for `length_us` of 1, 20,000, 20,001 and 1,310,700,000; for `tail_us` 0 after an event at tick 199 (1 block) and at tick 200 (2 blocks); refuses `length_us` 0 and 1,310,700,001.
 
 ### 3.4 Timed events
 
@@ -755,8 +755,8 @@ The master fields of `Synth80Panel`, each `u8` 0 to 127:
 **SRV-47. `sound_built`.** `ServerMessage` MUST gain one variant, `SoundBuilt(SoundBuilt)`, `type` `sound_built`, sent to the program once for every stored synthesizer sound the server has accepted and sent, after its records have been given to every connection named, naming the sound it concerns by its kind, handle and generation (DEC-6477 typescript answer 3), with exactly these fields:
 - `kind`: the stored sound's kind, as a string of the 11 stored kinds;
 - `handle`: `u8`; `generation`: `u16`;
-- `blocks`: `u16`, 1 to 6,000, the blocks of the sound;
-- `bytes`: `u32`, 0 to 960,000, the total bytes of its blocks (MIDI-41's tag 8);
+- `blocks`: `u16`, 1 to 65,535, the blocks of the sound;
+- `bytes`: `u32`, 0 to 65,862,675, the total bytes of its blocks (MIDI-41's tag 8);
 - `longest_block`: `u16`, 0 to 1,005, the OBJECT's block bytes field (MIDI-40);
 - `banks_lifted`: a list of the `BankName`s of the banks lifted from its music (SRV-15), in order;
 - `dropped`: `DroppedCounts`, the counts of what a Standard MIDI File held that the server dropped (MIDI-118), each a `u32`: `not_taken` (messages the family document does not list), `unmapped_channel` (messages of a channel the channel map maps to none), `system_messages` (system common and real-time messages inside `F7` escape events), `escapes` (other `F7` escape events), `meta_events` (meta events other than set tempo and end of track); every count 0 for a sound given as events.
@@ -797,7 +797,7 @@ It MUST NOT be sent for a live sound, an events message or a bank.
 | `system_exclusive_too_long` | A system exclusive message of more than 256 bytes after `0xF0` in the music, that is not a bank dump the server lifts | MIDI-28, MIDI-51 |
 | `block_full` | A block that would hold more than 1,005 bytes or 256 events, or for the synth6581 family more than 20 register data messages or more than one start or one stop message | MIDI-30, MIDI-31; S6581-42, S6581-54 item 7 |
 | `no_room_to_restate` | Fifty blocks pass without room for a part's restatement | MIDI-98 |
-| `beyond_length` | An event in a block at or past the stored sound's block count; a sound needing more than 6,000 blocks or 960,000 bytes | MIDI-17, MIDI-19, MIDI-104; SRV-8, SRV-9 |
+| `beyond_length` | An event in a block at or past the stored sound's block count; a sound needing more than 65,535 blocks or 65,862,675 bytes | MIDI-17, MIDI-19, MIDI-104; SRV-8, SRV-9 |
 | `late_event` | An event of an events message whose block the server has already sent | MIDI-20 |
 | `not_before_until` | An event of an events message whose `time_us` is not less than the message's `until_us` | SRV-74 |
 | `until_moved_back` | An events message whose `until_us` is less than the live sound's last `until_us` | SRV-74 |
@@ -986,7 +986,7 @@ A bank dump after the first note on, or any bank dump in a live sound's events, 
 
 ### 4.7 Records of a stored sound
 
-**SRV-79. The records of a stored sound.** For a stored synthesizer sound the server MUST write, through the engine's encoder: the OBJECT record of MIDI-40 and MIDI-41 (codec of MIDI-107 for the kind's family; rate code 7; block bytes the longest block; samples the blocks times 960; blocks 1 to 6,000; tags 3, 4, 5, 7 and 8 as MIDI-48 gives them from the kind and its fields, tag 4 holding `banks` then the lifted banks); then its DATA records, each holding as many whole blocks as fit (MIDI-42, MIDI-47), with the byte offset of its first block. It MUST refuse a sound whose blocks total more than 960,000 bytes with `beyond_length`. It MUST send, to each connection named, the banks of SRV-61, then the OBJECT, then the DATA records in block order; then it MUST send `sound_built` (SRV-47).
+**SRV-79. The records of a stored sound.** For a stored synthesizer sound the server MUST write, through the engine's encoder: the OBJECT record of MIDI-40 and MIDI-41 (codec of MIDI-107 for the kind's family; rate code 7; block bytes the longest block; samples the blocks times 960; blocks 1 to 65,535; tags 3, 4, 5, 7 and 8 as MIDI-48 gives them from the kind and its fields, tag 4 holding `banks` then the lifted banks); then its DATA records, each holding as many whole blocks as fit (MIDI-42, MIDI-47), with the byte offset of its first block. It MUST refuse a sound whose blocks total more than `MOST_STORED_SOUND_BYTES` (65,862,675; 960,000 until DEC-7974 item 7 of 12 December 2026) with `beyond_length`. It MUST send, to each connection named, the banks of SRV-61, then the OBJECT, then the DATA records in block order; then it MUST send `sound_built` (SRV-47).
 - Reason: MIDI-40 to MIDI-48, MIDI-104, MIDI-107.
 - Source: The same.
 - Verification: The record tests of MIDI-40 to MIDI-47 through the server; MIDI-47's test (no record could have held the next block).
@@ -1070,14 +1070,14 @@ The `interface` feature MUST compile without allocation, without floating point 
 | `TICK_US` | 100 | MIDI-17: a tick is 0.1 millisecond |
 | `BLOCK_TICKS` | 200 | The engine's constant (MIDI-25) |
 | `BLOCK_US` | 20,000 | `TICK_US × BLOCK_TICKS`, asserted |
-| `MOST_INSTRUMENT_BLOCKS` | 6,000 | As today (MIDI-104) |
-| `MOST_STORED_TIME_US` | 120,000,000 | `MOST_INSTRUMENT_BLOCKS × BLOCK_US`, asserted |
+| `MOST_INSTRUMENT_BLOCKS` | 65,535 | The engine's `MOST_EVENT_SOUND_BLOCKS` (MIDI-104; 6,000 until DEC-7974 item 7, 12 December 2026) |
+| `MOST_STORED_TIME_US` | 1,310,700,000 | `MOST_INSTRUMENT_BLOCKS × BLOCK_US`, asserted |
 | `MOST_LIVE_INSTRUMENT_BLOCKS` | 100 | As today (MIDI-20) |
 | `MOST_LIVE_ADVANCE_US` | 2,000,000 | `MOST_LIVE_INSTRUMENT_BLOCKS × BLOCK_US`, asserted |
 | `LIVE_SEND_LEAD_BLOCKS` | 25 | `integration.md` INT-18; asserted below the engine's `LIVE_RING_BLOCKS − LIVE_LOOKAHEAD_BLOCKS` (29) (SRV-77) |
 | `MOST_BLOCK_BYTES` | 1,005 | The engine's (MIDI-30) |
 | `MOST_BLOCK_EVENTS` | 256 | The engine's (MIDI-31) |
-| `MOST_STORED_SOUND_BYTES` | 960,000 | The engine's (MIDI-41) |
+| `MOST_STORED_SOUND_BYTES` | 65,862,675 | The engine's `MOST_EVENT_SOUND_BYTES` (MIDI-41; 960,000 until DEC-7974 item 7) |
 | `MOST_STORED_EVENTS` | 100,000 | MIDI-122 |
 | `MOST_LIVE_EVENTS` | 25,600 | `MOST_LIVE_INSTRUMENT_BLOCKS × MOST_BLOCK_EVENTS`, asserted (MIDI-122) |
 | `MOST_EVENT_BYTES` | 16,384 | Equal to `MOST_BANK_IMAGE_BYTES`, asserted: the longest message an event may give is a bank dump to lift |
@@ -1100,7 +1100,7 @@ The protocol 12 constants of SRV-99 MUST be deleted with the types that used the
 - Source: MIDI-121, MIDI-122; DEVELOPMENT.md section 6.
 - Verification: A server test at each bound and one past it; the compile-time assertions.
 
-**SRV-91. The work per message is bounded by its bytes.** The server's work on one sound message MUST be at most a constant times the message's bytes plus a constant times the blocks it writes, the constants named and measured: reading and checking are linear in the message; placing events is linear (events arrive in time order, SRV-14, SRV-18; a file's tracks are merged by a heap of at most 1,024 tracks, so at most 10 comparisons an event); writing a block is linear in its events; restatements are bounded by the tracker's fixed size (SRV-68) per part per block; a bank is built and checked in one pass over at most 16,384 bytes. A timed test MUST send the largest message of each kind the bounds allow (a stored sound of 100,000 events over 6,000 blocks; a 1,048,576-byte file of 1,024 tracks; an events message of 25,600 events; a bank of 128 patches as fields) and MUST print its time against a budget stated in the test.
+**SRV-91. The work per message is bounded by its bytes.** The server's work on one sound message MUST be at most a constant times the message's bytes plus a constant times the blocks it writes, the constants named and measured: reading and checking are linear in the message; placing events is linear (events arrive in time order, SRV-14, SRV-18; a file's tracks are merged by a heap of at most 1,024 tracks, so at most 10 comparisons an event); writing a block is linear in its events; restatements are bounded by the tracker's fixed size (SRV-68) per part per block; a bank is built and checked in one pass over at most 16,384 bytes. A timed test MUST send the largest message of each kind the bounds allow (a stored sound of 100,000 events over 65,535 blocks; a 1,048,576-byte file of 1,024 tracks; an events message of 25,600 events; a bank of 128 patches as fields) and MUST print its time against a budget stated in the test.
 - Reason: MIDI-122: "Its work on one message MUST be proportional to the message's bytes"; DEC-6462's "When to reconsider" asks for the server's work per message to be watched; DEVELOPMENT.md section 2.1: measure.
 - Source: MIDI-122; DEC-6462; DEVELOPMENT.md section 8 (timed tests hold a budget and print their numbers).
 - Verification: The timed test.
