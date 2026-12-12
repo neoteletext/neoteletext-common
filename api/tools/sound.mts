@@ -34,6 +34,8 @@ const BOOLEAN_POSITIONS: ReadonlyMap<string, boolean> = new Map([
   ["false", false],
   ["true", true],
 ]);
+/** A position named by a whole number written in decimal, which `set` also takes as that number: the vocoder's band counts. */
+const NUMBER_NAME = /^(?:0|[1-9][0-9]*)$/u;
 /** A name written as a TypeScript property without quotes. */
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
@@ -232,13 +234,15 @@ function union(lead: string, types: readonly string[], indent: string): string {
 }
 
 /**
- * What `set` takes for a setting (section 3.5.4, as the prelude's `settingValue` takes it): a position by name, and a
- * position named false or true also as the boolean; a number in its own scale, and a switch or a number of 0 to 1 also
- * as a boolean.
+ * What `set` takes for a setting (section 3.5.4, as the prelude's `settingValue` takes it): a position by name, a
+ * position named false or true also as the boolean, and a position named by a number also as that number; a number in
+ * its own scale, and a switch or a number of 0 to 1 also as a boolean.
  */
 function valueTypes(one: Setting): string[] {
   if (one.positions.length > 0) {
-    return one.positions.flatMap((position) => (BOOLEAN_POSITIONS.has(position) ? [JSON.stringify(position), position] : [JSON.stringify(position)]));
+    return one.positions.flatMap((position) =>
+      BOOLEAN_POSITIONS.has(position) || NUMBER_NAME.test(position) ? [JSON.stringify(position), position] : [JSON.stringify(position)],
+    );
   }
   return one.unit === SWITCH_UNIT || (one.least === 0 && one.greatest === 1) ? ["number", "boolean"] : ["number"];
 }
