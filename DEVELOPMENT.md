@@ -3,12 +3,17 @@
 **The one document of how we work**, for every NeoTeletext repository (the owner's instruction of 3 November 2026: "we need a SINGLE document that unifies how we work, and rdm is the baseline"). **rdm is the baseline:** every requirement, decision, checklist, term, source, documentation item and piece of work owed is an rdm record, and nothing else tracks work (section 3). Each repository's `CLAUDE.md` imports this document and adds only what is particular to that repository.
 
 The repositories, each in `~/devel/`:
-- **`neoteletext-renderer-teletext`**: the teletext engine, its libraries and the `neottx` program;
-- **`neoteletext-browser`**: NeoTeletext, the browser, built on the engine at a pinned commit;
-- **`neoteletext-app-server`**: the NeoTeletext server;
-- **`neoteletext-server-ts-protocol`** and **`neoteletext-server-ts-ui-components`**: the TypeScript protocol kit and component library channels are written with;
-- **`neoteletext-server-channels`**, **`neoteletext-server-channel-demosite`**, **`neoteletext-server-channel-hackaday`**, **`neoteletext-server-channel-home-www.neoteletext.com`** and **`neoteletext-server-channel-uicomponentsdemo`**: the channels;
-- **`neoteletext-common`**: this document, the gate machinery every repository shares (section 9), the protocol document generated from rdm, and the guides.
+- **The three renderers:**
+  - **`neoteletext-renderer-teletext`**: the teletext engine, its libraries and the `neottx` program;
+  - **`neoteletext-renderer-regis`**: the ReGIS renderer;
+  - **`neoteletext-renderer-naplps`**: the NAPLPS renderer;
+- **`neoteletext-browser`**: NeoTeletext, the browser, built on the renderers at pinned commits, with the script host that runs channels' JavaScript and the standalone script runner `neoteletext-script-run`;
+- **`neoteletext-common`**: this document, the gate machinery every repository shares (section 9), the protocol document generated from rdm, the scripting interface's specification and schemas, and the guides for channel authors (`guides/`);
+- **`neoteletext-ui-components`**: the component library for pages written on the scripting interface;
+- **`neoteletext-backend-python`** and **`neoteletext-backend-node`**: the two generic web servers a channel's back end is written on, with no knowledge of teletext (DEC-7644);
+- **the channels**, each a folder of static files built from its repository, some with a back end: **`neoteletext-channel-audiodemo`**, **`neoteletext-channel-demosite`**, **`neoteletext-channel-hackaday`**, **`neoteletext-channel-home`**, **`neoteletext-channel-musicplayer`**, **`neoteletext-channel-naplpsdemo`**, **`neoteletext-channel-oldhackaday`**, **`neoteletext-channel-regisdemo`**, **`neoteletext-channel-scriptdemo`** and **`neoteletext-channel-uicomponentsdemo`**.
+
+Retired by DEC-7644, and kept only until the deployed channels move to the back ends: **`neoteletext-app-server`**, the Rust server, with its program protocol and push protocol; the TypeScript kits **`neoteletext-server-ts-protocol`** and **`neoteletext-server-ts-ui-components`**; and the server-era channels, **`neoteletext-server-channels`** (with the Python kit) and every **`neoteletext-server-channel-*`**. Nothing new is built on them.
 
 It replaces the two shorter documents on the gates and on working with rdm, folded in here on 3 November 2026 (sections 3 and 9). This document was first written on 21 October 2026 by merging the owner's global instructions (`~/.claude/CLAUDE.md`), the engine's `CLAUDE.md`, `README.md`, `IMPLEMENTATION-LOG.md`, `TECH-DEBT.md`, `LICENSING.md`, `docs/spec/` and gate scripts, and the browser's `docs/requirements.md`, `docs/architecture.md`, `docs/licensing.md` and gate scripts. Where they disagreed, the rule chosen and its reason are in appendix A; appendix B lists what each repository still has to change to follow this document.
 
