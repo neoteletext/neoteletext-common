@@ -1,4 +1,4 @@
-/*! nt { "pointer": "press" } */
+/*! nt { "api": 3, "renderer": "naplps", "pointer": "press" } */
 // Task 9, NAPLPS: the map is painted in the picture stream; each region is a region of the objects record over
 // it, picked by its rectangle, whose hover look is a macro in gold drawn from the region's lower-left corner.
 // Rectangles are laid out so they do not overlap.

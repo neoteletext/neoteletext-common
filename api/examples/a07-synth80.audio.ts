@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "keys": ["s"], "tick": 1 } */
 // synth80: the CS-80 from two of its preset tones (S80-42), SUSTAIN II, a chord, BRILLIANCE watched by name; S swaps
 // the second tone for another preset.
 const cs = nt.sound.channels[0].start("synth80", { tones: ["BRASS 1", "BRASS 2"] });

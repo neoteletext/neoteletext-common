@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "regis" } */
 // The ReGIS-text twin of 01-hello-picture.regis.ts (DEC-7818): the same picture and logic, written in ReGIS's own text
 // through the `regis` template; both forms produce the same commands.
 // Task 1, ReGIS (960 by 540, DEC-7789; colours in ReGIS's HLS, hue 0 blue): sky, sea, a sun disc, and the caption "Harbour" near the top, in layer 0 (kept as its own raster).

@@ -1,4 +1,4 @@
-/*! nt { "tick": 6 } */
+/*! nt { "api": 3, "renderer": "regis", "tick": 6 } */
 // The ReGIS-text twin of 18-base-screen.regis.ts (DEC-7818): the same picture and logic, written in ReGIS's own text
 // through the `regis` template; both forms produce the same commands.
 // A chart recorder on the base, ReGIS as the VT340 runs it (chapter 2). S(A) gives the 960 by 540 raster the

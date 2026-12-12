@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "keys": ["d"] } */
 // synth808: drums by name on a clock at 118 beats a minute, the first step of each bar accented (S808-4); D lengthens
 // BD DECAY by its name.
 const clock = nt.sound.clock({ tempo: 118 });

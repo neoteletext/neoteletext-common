@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "keys": [" "], "tick": 1 } */
 // synth6581: the SID by its own voices (S6581-52 as DEC-7904 item 9 amends it): a 440 Hz sawtooth on voice 1 gated by
 // Space, its envelope level watched.
 const sid = nt.sound.channels[0].start("synth6581", { clock: "pal" });

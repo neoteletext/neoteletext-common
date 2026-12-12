@@ -1,4 +1,4 @@
-/*! nt { "tick": 60 } */
+/*! nt { "api": 3, "renderer": "regis", "tick": 60 } */
 // The ReGIS-text twin of 05-clock.regis.ts (DEC-7818): the same picture and logic, written in ReGIS's own text
 // through the `regis` template; both forms produce the same commands.
 // Task 5, ReGIS: an analogue clock. Each hand's contents are defined again every second (D(B n) … D(E));

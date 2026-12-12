@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "teletext" } */
 // A right side panel of 16 columns (clause 12.5) holding a tide table. Side-panel data "is transmitted via objects
 // only" (12.5): a Passive Object whose characters are G0 characters (column mode 01001), invoked with an Origin
 // Modifier whose column offset of 40 reaches the panel ("The valid range is 0 to 71 ... allowing access to the

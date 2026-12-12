@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "naplps" } */
 // NAPLPS's own text (5.3.2.3, 6.1.2, 6.2.7), not the grid: characters at the cursor in the character field TEXT
 // sets; the C1 sizes; APS to place the cursor in fields of the current size, row 0 at the bottom; TEXT's
 // intercharacter and interrow spacing, rotation and path; word wrap, underline and reverse video; and colour mode

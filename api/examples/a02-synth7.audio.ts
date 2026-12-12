@@ -1,16 +1,21 @@
+/*! nt { "api": 3, "sounds": ["synth7-bank.ttau"], "pointer": "move" } */
 // synth7: a loaded 32-voice bank and two parts; a voice by its memory number (S7-50), operator 2 brightened by name,
 // and after touch from the pointer (S7-22).
-const file = await nt.sound.load("synth7-bank.ttau");
-const handle = file.handle("synth7");
-const dx = handle === undefined ? null : nt.sound.channels[0].play(handle);
-if (dx?.kind === "synth7") {
-  const bass = dx.part(2);
-  dx.program({ memory: "internal", number: 11 });
-  bass.program({ memory: "internal", number: 4 });
-  nt.log(dx.voiceName);
-  dx.operator(2).set("output_level", 92);
-  dx.functions.set({ after_touch_range: 70, after_touch_assign: 1 }); // bit 0 of the assign: PITCH (S7-33)
-  dx.note(["C4", "E4", "G4"], { velocity: 90, length: 2000 });
-  bass.note("C2", { velocity: 110, length: 2000 });
-  nt.addEventListener("pointermove", (event) => dx.afterTouch(Math.round((event.y / 540) * 127)));
-}
+// A script is a classic script, which has no top-level await (script-api.md section 3.1), so the page's work
+// after its first await runs in an async function.
+(async () => {
+  const file = await nt.sound.load("synth7-bank.ttau");
+  const handle = file.handle("synth7");
+  const dx = handle === undefined ? null : nt.sound.channels[0].play(handle);
+  if (dx?.kind === "synth7") {
+    const bass = dx.part(2);
+    dx.program({ memory: "internal", number: 11 });
+    bass.program({ memory: "internal", number: 4 });
+    nt.log(dx.voiceName);
+    dx.operator(2).set("output_level", 92);
+    dx.functions.set({ after_touch_range: 70, after_touch_assign: 1 }); // bit 0 of the assign: PITCH (S7-33)
+    dx.note(["C4", "E4", "G4"], { velocity: 90, length: 2000 });
+    bass.note("C2", { velocity: 110, length: 2000 });
+    nt.addEventListener("pointermove", (event) => dx.afterTouch(Math.round((event.y / 540) * 127)));
+  }
+})();

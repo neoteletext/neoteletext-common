@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "naplps" } */
 // Task 1, NAPLPS: sky, sea, a sun disc, and the caption "Harbour" on text row 2 of the 80 by 27 grid.
 // Coordinates are the unit screen's (ANSI X3.110 4.2.2): y up; the display area is 1 wide and 0.5625 high.
 const n = nt.naplps;

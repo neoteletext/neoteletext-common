@@ -1,4 +1,4 @@
-/*! nt { "pointer": "press" } */
+/*! nt { "api": 3, "renderer": "naplps", "pointer": "press" } */
 // Task 15, NAPLPS: a supplied historical fragment painted raw, a refused fragment caught and logged, a gull
 // object over it that flaps (ANIMATE cycle) and flies (host-run moves), and one clickable region.
 const n = nt.naplps;

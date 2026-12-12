@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "tick": 1 } */
 // synth8: the Jupiter-8 split at G3, the lower half a solo bass with its filter closed, the upper a chord: each half
 // addressed by its own name, not by a MIDI channel (S8-2, S8-18, S8-19).
 const jupiter = nt.sound.channels[0].start("synth8", { keyMode: "split", split: "G3" });

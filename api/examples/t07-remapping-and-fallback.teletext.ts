@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "teletext" } */
 // One page for every level. Colour Table Re-mapping (X/28/0 Format 1, Table 4 triplet 13 bits 16 to 18): code 111
 // takes the Level 1 page's spacing foreground colours from CLUT 2 and its backgrounds from CLUT 3, so the page's
 // own spacing attributes show a redefined palette at Levels 2.5 and 3.5, and the eight colours of CLUT 0 at Levels

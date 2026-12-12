@@ -1,4 +1,4 @@
-/*! nt { "tick": 3 } */
+/*! nt { "api": 3, "renderer": "teletext", "tick": 3 } */
 // A ball bouncing in a box drawn on a one-bit mosaic surface (DEC-7699 item 10's G2, operations 140 to 143;
 // script-api.md section 5.10). The surface covers rows 3 to 20 and columns 2 to 37: 36 by 18 cells, so 72 by 54
 // pixels, two across and three down a cell (clause 15.6.1). Its Mosaic Green code (1/2, set-after; Table 26) lies in

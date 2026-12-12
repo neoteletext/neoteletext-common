@@ -1,4 +1,4 @@
-/*! nt { "tick": 1, "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", " "] } */
+/*! nt { "api": 3, "renderer": "regis", "tick": 1, "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", " "] } */
 // The ReGIS-text twin of 12-asteroids.regis.ts (DEC-7818): the same picture and logic, written in ReGIS's own text
 // through the `regis` template; both forms produce the same commands.
 // Task 12, ReGIS: a vector ship in 16 headings, bullets, and eight rocks that split. ReGIS drawings only

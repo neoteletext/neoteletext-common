@@ -1,3 +1,4 @@
+/*! nt { "api": 3 } */
 // synth80: the CS-80's touch. A chord is held; for a second the top note alone swells under key pressure (S80-5),
 // then the whole chord takes channel pressure (S80-6) and the ribbon falls for a second (S80-48), then it is let go.
 // A clock of 20-millisecond steps paces the gestures, each sent at its step's time.

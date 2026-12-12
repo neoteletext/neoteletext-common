@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "naplps" } */
 // INCREMENTAL POINT (5.3.3.6.3): a picture of 4 by 2 logical pels packed four bits a colour-map address. The field
 // is placed with its origin at the upper left and a negative height, and the logical pel has a negative height,
 // so the scan runs left to right along the top row and then down ("if dy is positive, the drawing point moves

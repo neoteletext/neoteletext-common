@@ -1,4 +1,4 @@
-/*! nt { "tick": 1, "keys": ["ArrowLeft", "ArrowRight"] } */
+/*! nt { "api": 3, "renderer": "naplps", "tick": 1, "keys": ["ArrowLeft", "ArrowRight"] } */
 // Task 8, NAPLPS: a four-frame walker. Each frame is a macro drawn from the object's lower-left corner, its legs in
 // the relative form of LINE; the object cycles its frames by itself (ANIMATE cycle) while it moves (ANIMATE move).
 const n = nt.naplps;

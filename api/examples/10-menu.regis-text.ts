@@ -1,4 +1,4 @@
-/*! nt { "pointer": "press", "keys": ["Tab", "ArrowUp", "ArrowDown", "Enter"] } */
+/*! nt { "api": 3, "renderer": "regis", "pointer": "press", "keys": ["Tab", "ArrowUp", "ArrowDown", "Enter"] } */
 // The ReGIS-text twin of 10-menu.regis.ts (DEC-7818): the same picture and logic, written in ReGIS's own text
 // through the `regis` template; both forms produce the same commands.
 // Task 10, ReGIS: four buttons with the receiver's hover (H) and pressed (A) looks, and the focus as the

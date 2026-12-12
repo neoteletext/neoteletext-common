@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "naplps" } */
 // A harbour wall in a programmable texture (DEF TEXTURE, 6.2.4; TEXTURE's mask A, 5.3.2.4.4) and a buoy line drawn
 // with a thick logical pel (DOMAIN, 5.3.2.2.6).
 const n = nt.naplps;

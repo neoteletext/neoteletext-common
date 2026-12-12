@@ -1,4 +1,4 @@
-/*! nt { "tick": 6, "keys": ["ArrowLeft", "ArrowRight", " "] } */
+/*! nt { "api": 3, "renderer": "teletext", "tick": 6, "keys": ["ArrowLeft", "ArrowRight", " "] } */
 // script-api.md section 5.8's small game on the revised teletext API: the boat and rocks are Local Objects
 // (clause 13), defined once and invoked by NeoTeletext's SPRITES record (ANIM-7), moved by ANIMATE operations.
 // The sea is one Full Row Colour triplet down to the bottom with Black Background Colour Substitution, not a

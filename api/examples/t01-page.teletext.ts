@@ -1,4 +1,4 @@
-/*! nt { "tick": 60, "keys": ["1", "2"], "pointer": "press" } */
+/*! nt { "api": 3, "renderer": "teletext", "tick": 60, "keys": ["1", "2"], "pointer": "press" } */
 // script-api.md section 5.8's page, on the revised teletext API: a title, an index, a band and a clock.
 const tt = nt.teletext;
 tt.page.put(1, 2, "HARBOUR NEWS", { foreground: "yellow", size: "double-height" }); // attributes in columns 0-1

@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "keys": ["ArrowUp", "c"] } */
 // tapeecho: an echo on channel 1 fed by channel 0's synth7, repeating every dotted eighth of the clock's beat, heads 1
 // and 3, a 16.5-second tape and the spring in (TE-3). Up turns the repeat rate while it sounds, bending the repeats.
 const clock = nt.sound.clock({ tempo: 120 });

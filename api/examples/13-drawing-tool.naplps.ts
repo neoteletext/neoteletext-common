@@ -1,4 +1,4 @@
-/*! nt { "pointer": "move", "keys": ["c", "z"] } */
+/*! nt { "api": 3, "renderer": "naplps", "pointer": "move", "keys": ["c", "z"] } */
 // Task 13, NAPLPS: the same tool, in NAPLPS's own way. The picture stream is append-only: a stroke is LINE
 // instructions appended as the pen moves, with a thick logical pel (DOMAIN, 5.3.2.2.6) and four-byte operands, whose
 // step of 1/2048 is finer than a dot. Undo is a new generation that paints every stroke but the last again, which

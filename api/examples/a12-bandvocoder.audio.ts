@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "keys": ["a", "s", "d", "f", "g", "h", "j", "k", " "], "stream": true } */
 // bandvocoder: a stream's speech on channel 0 as modulator, set in one call (level, routing and taken out of the
 // mix together), sixteen bands, its own carrier played from the keys with Space as its hold (BV-2, BV-3).
 const talk = nt.sound.stream(0, "talk.ttau", { gain: 100 });

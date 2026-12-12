@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "pointer": "move" } */
 // synth303: a sixteen-step line on a clock at 125 beats a minute, played step by step: accents and slides only where
 // marked (S303-3, S303-13); the pointer turns the cutoff.
 const clock = nt.sound.clock({ tempo: 125 });

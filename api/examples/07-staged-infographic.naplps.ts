@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "naplps" } */
 // Task 7, NAPLPS: three panels revealed a second apart by the receiver's WAIT, and a caption in English, Greek and Arabic.
 const n = nt.naplps;
 const NOMINAL_WHITE = 7;

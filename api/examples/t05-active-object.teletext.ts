@@ -1,4 +1,4 @@
-/*! nt { "keys": ["ArrowUp", "ArrowDown"] } */
+/*! nt { "api": 3, "renderer": "teletext", "keys": ["ArrowUp", "ArrowDown"] } */
 // An Active Object defined once and invoked where it is needed (clause 13.3): "the triplets in the object
 // definition have the same effect as they would have if they were placed in the local enhancement data ... at the
 // current Active Position", and its attributes run "to the end of the row on which they are invoked, regardless of

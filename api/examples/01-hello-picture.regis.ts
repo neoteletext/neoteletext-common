@@ -1,3 +1,4 @@
+/*! nt { "api": 3, "renderer": "regis" } */
 // Task 1, ReGIS (960 by 540, DEC-7789; colours in ReGIS's HLS, hue 0 blue): sky, sea, a sun disc, and the caption "Harbour" near the top, in layer 0 (kept as its own raster).
 // ReGIS has no rectangle: its filled box is one horizontal line shaded to a reference line, W(S1[,y]) (section 3.7.2).
 // Expected contents: P[0,0]V(W(I8,S1[,289]))[959]P[,290]V(W(I9,S1[,539]))[959]W(I(Y))P[720,145]F(C[+50])W(I(W))P[40,40]T(S3)'Harbour'
