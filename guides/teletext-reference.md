@@ -1626,7 +1626,7 @@ A page can make sound, carried as records on data channel 12. The profile is `do
 
 | | |
 |---|---|
-| Stored sounds | An object, sent once and played by commands. At most two minutes |
+| Stored sounds | An object, sent once and played by commands. No fixed length: bounded by what the viewer holds, in the desktop browser 16,777,216 samples (about 349 seconds at 48 kHz); a synthesizer's event sound is at most 65,535 blocks (about 21 minutes 51 seconds) |
 | Live sounds | Blocks sent as they play |
 | Channels | Four, 0 to 3; the latest command on a channel wins |
 | A page's sound | Plays while the page is open, when the command names a page |

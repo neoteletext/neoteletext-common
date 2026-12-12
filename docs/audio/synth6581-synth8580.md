@@ -657,7 +657,7 @@ Verification: a server protocol test that each of the six kinds is accepted with
 3. the command is not 0x4C, 0x4D or 0x4E (requirements S6581-9 and S6581-19 to S6581-25);
 4. a start or stop message has a payload (requirement S6581-18);
 5. a register data message has fewer than 8 payload bytes, or a count of data bytes different from the count of mask bits, or bit 7 set in a mask or most-significant-bit byte, or a most-significant bit set for an ID that is not present (requirements S6581-10, S6581-12 and S6581-14);
-6. the updates are not in time order; or, for a stored sound, an update's time lies at or beyond the end of the longest stored sound (6,000 blocks, 120,000,000 microseconds, MIDI-17 and MIDI-104), or at or beyond the sound's stated length (MIDI-19); or, for a live sound, an update falls in a block already sent, or a message advances `until` by more than 2,000,000 microseconds (requirement S6581-53; MIDI-20);
+6. the updates are not in time order; or, for a stored sound, an update's time lies at or beyond the end of the longest stored sound (65,535 blocks, 1,310,700,000 microseconds, MIDI-17 and MIDI-104; 6,000 blocks, 120,000,000 microseconds, until DEC-7974 item 7 of 12 December 2026), or at or beyond the sound's stated length (MIDI-19); or, for a live sound, an update falls in a block already sent, or a message advances `until` by more than 2,000,000 microseconds (requirement S6581-53; MIDI-20);
 7. more than 20 register updates, or more than one start or one stop message, fall in one block (requirement S6581-42);
 8. a stored sound, or a live sound's first update, is not a full register update at tick 0 (requirements S6581-45 and S6581-46).
 
