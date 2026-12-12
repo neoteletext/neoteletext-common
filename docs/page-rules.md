@@ -410,10 +410,10 @@ Withdrawn: RULE-20 (the nineteen action kinds). DEC-6587 item 1 removes the rule
 | `CONTROL` | 1 | gain | 0 to 100 | any |
 | `CONTROL` | 2 | fade, in milliseconds | 0 to 10,000 | any |
 | `ANIMATE`, operation `move` | 2, 3 | x, y | −32,768 to 32,767 | any |
-| `ANIMATE`, operation `frame` | 4 | frame | 0 to 15 | any |
+| `ANIMATE`, operation `frame` | 4 | frame | 0 to 255 | any |
 | `ANIMATE`, operation `look` | 5 | look | 0 to 3 | any |
 | `ANIMATE`, operation `order` | 6 | order within the layer | −128 to 127 | any |
-| `ANIMATE`, operation `cycle` | 7 | period, in ticks | 1 to 3,600 | any |
+| `ANIMATE`, operation `cycle` | 7 | period, in ticks | 1 to 65,535 | any |
 | `ANIMATE`, every operation | 1 | the target's number | 1 to 32 for a control, 1 to 65,535 for an object | the row's `p` (`0x20`), the firing's target (`0x31`) or the firing's row (`0x32`), **never a variable** |
 
 - A binding's **item** byte is the place of the operation within an `ANIMATE` record, from 0, and 0 for every other record. A field has at most one binding. The target's number is the one field that is an identity and not a quantity: it is not held to a range — a number outside its range makes that one operation do nothing and be counted — and it never takes a variable, because a variable choosing which object is acted on would be a computed address (RULE-1); the row's `p` and the row's place are constants of the table, and the firing's target is the object the viewer's own pointer event named. No audio channel, handle, generation, page, sub-code, status byte, group, timer, sequence, variable designator, layer, flag or count takes a binding. `VARIABLE` has its own operands (RULE-99) and takes none; `TIMER`, `REPORT`, `RUN`, `SEQUENCE`, `SPRITES` and `NAPLPS_OBJECTS` take none. A record the server sends directly has no bindings: its fields are constants.
@@ -440,7 +440,7 @@ Every value is a signed 32-bit integer. A value is named in a record by 8 bytes:
 - **Verification.** Covered by RULE-15's tests; and: on a timer started at tick 3, the phase in a period of 8 reads 0 at tick 12 and 20, 7 at tick 19; a period of 0 or above `MAX_TIMER_TICKS` refuses the table.
 
 **RULE-26 [engine: neoteletext-rules]. Space 4: target state.**
-- **Statement.** `a` is the target's kind (1 control, 2 object), `b` its number, `c` the property: 0 exists (1 or 0), 1 shown, 2 frame (0 to 15), 3 x and 4 y (the object's position in its renderer's units, ANIM-6; a control's first column and row), 5 the look in force (0 to 3), 6 layer, 7 order, 8 cycling (1 or 0), 9 pointer inside (1 or 0). All are read as they stand (RULE-7); 9 is input state.
+- **Statement.** `a` is the target's kind (1 control, 2 object), `b` its number, `c` the property: 0 exists (1 or 0), 1 shown, 2 frame (0 to 255), 3 x and 4 y (the object's position in its renderer's units, ANIM-6; a control's first column and row), 5 the look in force (0 to 3), 6 layer, 7 order, 8 cycling (1 or 0), 9 pointer inside (1 or 0). All are read as they stand (RULE-7); 9 is input state.
 - **Reason and source.** DEC-6522 item 8 names these as local state.
 - **Verification.** Tests after each animation operation: the next event's condition reads the new state.
 
@@ -1136,21 +1136,22 @@ The server encodes each message for receivers as a record in the audio profile's
 | `MAX_EVENT_REPORTS_PER_TICK` | 32 | `REPORT` commands applied by the runs of the events handled in one tick (a per-tick budget): `2 × MAX_EVENTS_PER_TICK`, asserted, so that every event of a full tick may report its firing and one value |
 | `MAX_QUEUED_EVENTS` | 64 | events waiting for a later tick, in arrival order |
 | `MAX_KEYS_DOWN` | 16 | keys tracked as down |
-| `MAX_POINTER_OBJECTS` | 16 | objects the pointer is followed inside at once |
+| `MAX_POINTER_OBJECTS` | 1,000 | objects the pointer is followed inside at once: the ReGIS renderer's `MAX_DRAWING_DEPTH`, the most ancestors a drawing can have, asserted equal where both are linked (TODO-7749 step 18) |
 | `MAX_TABLE_VALUES` | 64 | distinct values a table reads |
 | `MAX_TABLE_TARGETS` | 64 | distinct controls and objects a table names by a constant |
 | `MAX_WATCHED` | 32 | distinct metered values a table reads (RULE-33) |
 | `MAX_TABLE_BYTES` | 32,768 | a table's image |
 | `MAX_TABLE_FRAGMENT` | 8,172 | image bytes in one RULES record: `MAX_FRAMED_BODY` less the 12 bytes before them, asserted |
 | `MAX_STATE_BYTES` | 1,800 | a PAGE_STATE payload, asserted from its parts |
-| `MAX_CYCLE_PERIOD` | 3,600 | ticks a frame of a cycle (ANIM-14) |
-| `MAX_FRAME` | 15 | the highest frame number (ANIM-14) |
+| `MAX_CYCLE_PERIOD` | 65,535 | ticks a frame of a cycle: every period the `ANIMATE` record's 16-bit field carries (ANIM-14; TODO-7749 step 14) |
+| `MAX_FRAME` | 255 | the highest frame number: the byte the frame is held in (ANIM-6, ANIM-14; TODO-7749 step 14, DEC-8009) |
 | `MAX_CATCH_UP_TICKS` | 6 | overdue ticks run in one wake |
 | `TICKS_PER_SECOND` | 60 | the clock (ANIM-1 asserts the engine's and this agree) |
 
 - **The per-tick budgets.** `MAX_EVENTS_PER_TICK`, `MAX_EVENT_COMMANDS_PER_TICK` and `MAX_EVENT_REPORTS_PER_TICK` are the owner's "maximum once in 1/60 second" (DEC-6635 item 4): they count against the tick an event is handled in, and an event over any of them waits for the next tick in the queue of `MAX_QUEUED_EVENTS`, never dropped while the queue has room; the first event of a tick is always handled. They bound events, not the table: a table at every other limit is never refused for them, and they do not apply to a tick step. A rule is not limited to one firing a tick.
 - There is no limit on the work a run of a group costs (the owner: "i agree with constraining the number of commands in a group but not work cap"). The receiver's general budgets, which apply to every command however it arrives — the repaint budget (REQ-6368), the animation budget (ANIM-16), the trusted core's report and sound command budgets (RULE-52) and the sound helper's queue and overrun figures (RULE-62) — are not limits of the rule table; each is stated once, in the requirement named, and defined in its own crate.
 - Withdrawn with the first form: `MAX_ACTIONS` (actions a rule), `MAX_VARIABLES` (declared variables), `MAX_TIMERS` as a count of declarations, `MAX_SUBPAGE_MASKS`, `MAX_ACTIONS_PER_TICK`, and the server's `MAX_KEPT_TABLES` (the server keeps no table, RULE-40).
+- *Amended on 13 December 2026 for the owner's DEC-8009 and TODO-7749 steps 14 and 18:* `MAX_CYCLE_PERIOD` was 3,600, `MAX_FRAME` 15 and `MAX_POINTER_OBJECTS` 16, with RULE-26's frame and the bindings' frame and period held to them. The engine built the period and the pointer bound at `f8ba46c6` and `86c9c417`; the frame follows in DEC-8009's build. Item 3 of section 17 records the 16 as it was then.
 - Withdrawn by DEC-6635, with the mechanisms they bounded: `MAX_ARMED_RUNS` and `MAX_ARM_TICKS` (armed runs, item 6; `MAX_START_TICKS` bounds a sequence's start instead); `MAX_HOLD_TICKS`, `MAX_DOUBLE_TICKS` and `MAX_RECENT_PRESSES` (the held and double-press triggers, item 7); `ROW_PARAMETERS` (a row is one parameter, item 8); and `MAX_CUES_PER_TICK` and `MAX_QUEUED_COMMANDS`, whose events are now handled at once in one arrival order and are counted by `MAX_EVENTS_PER_TICK` and `MAX_QUEUED_EVENTS` (item 1; section 15, item 46).
 - **Reason and source.** The owner, 18 November 2026: "ensure that set of limits is put into a single requirement" (REQ-6608); DEC-6587 items 2, 6 and 7; DEC-6522 items 6 and 10; the engine's rule that every constant is defined once (REQ-GEN-014, DEC-646). The limits REQ-6608's first version did not name (from `MAX_CONDITION_NODES` down in the table) are this document's (section 15, item 41), and REQ-6608 was revised to hold them; DEC-6635 items 4, 6, 7 and 8 removed the limits of the mechanisms it withdrew and set the per-tick budgets, whose figures are section 15, item 45, and REQ-6608's third version holds them.
 - **Verification.** In the engine, for each constant that bounds a table: a table exactly at the limit is accepted and one over is refused whole with that limit's name; for each per-tick budget, events up to it are handled in one tick and the next waits for the following tick (RULE-5's tests); a table with a cycle of groups is refused; a test asserts the constants' values are this table's; `cargo xtask check-constants`. In the server: the same pairs of tables as program messages. In the kits: the documents' table of limits generated from, or compared with, the constants. A check script step fails if one of these figures appears as a literal beside the name of a limit outside `neoteletext-rules`.
