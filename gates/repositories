@@ -1,17 +1,21 @@
 # The repositories gates/sync writes the gate machinery into, as folders
-# beside neoteletext-common.
-neoteletext-browser
+# beside neoteletext-common: the renderers and the browser, the component
+# library, the back ends and the channels. The server-era repositories
+# DEC-7644 retired are left out: they build nothing new (TODO-8040).
 neoteletext-renderer-teletext
-neoteletext-app-server
-neoteletext-server-channel-demosite
-neoteletext-server-channel-hackaday
-neoteletext-server-channel-home-www.neoteletext.com
-neoteletext-server-channel-uicomponentsdemo
-neoteletext-server-ts-protocol
-neoteletext-server-ts-ui-components
-neoteletext-server-channels
 neoteletext-renderer-naplps
 neoteletext-renderer-regis
-neoteletext-server-channel-regisdemo
-neoteletext-server-channel-naplpsdemo
-neoteletext-server-channel-audiodemo
+neoteletext-browser
+neoteletext-ui-components
+neoteletext-backend-python
+neoteletext-backend-node
+neoteletext-channel-audiodemo
+neoteletext-channel-demosite
+neoteletext-channel-hackaday
+neoteletext-channel-home
+neoteletext-channel-musicplayer
+neoteletext-channel-naplpsdemo
+neoteletext-channel-oldhackaday
+neoteletext-channel-regisdemo
+neoteletext-channel-scriptdemo
+neoteletext-channel-uicomponentsdemo
