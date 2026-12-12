@@ -1023,10 +1023,12 @@ interface TeletextLimits {
    */
   readonly maxControls: 32;
   /**
-   * `MAX_TEXT_CHARS`: the characters of one text a script gives (script-api.md section 10.6). Source: host,
-   * script::teletext::limits::MAX_TEXT_CHARS.
+   * `MAX_TEXT_CHARS`: the characters of one text a script gives (script-api.md section 10.6), in every renderer: the
+   * engine's bound on a run of picture text, `MAX_PART_CHARACTERS` (renderer parity PAR-3), which the script host takes
+   * by name (TODO-7754 step 4; it was 1,024). Source: receiver, neoteletext_formats::picture_text::MAX_PART_CHARACTERS
+   * (script::limits::MAX_TEXT_CHARS).
    */
-  readonly maxTextChars: 1024;
+  readonly maxTextChars: 1000;
   /**
    * `BITMAP_WIDTH`: sixels across the bitmap, two a cell over 40 columns (clause 15.6.1; DEC-7245). Source: receiver,
    * neoteletext_picture::bitmap::BITMAP_WIDTH.

@@ -184,16 +184,16 @@
     },
     {
       "name": "maxTextChars",
-      "value": 1024,
-      "description": "`MAX_TEXT_CHARS`: the characters of one text a script gives (script-api.md section 10.6).",
+      "value": 1000,
+      "description": "`MAX_TEXT_CHARS`: the characters of one text a script gives (script-api.md section 10.6), in every renderer: the engine's bound on a run of picture text, `MAX_PART_CHARACTERS` (renderer parity PAR-3), which the script host takes by name (TODO-7754 step 4; it was 1,024).",
       "source": {
-        "kind": "host",
-        "reference": "script::teletext::limits::MAX_TEXT_CHARS"
+        "kind": "receiver",
+        "reference": "neoteletext_formats::picture_text::MAX_PART_CHARACTERS (script::limits::MAX_TEXT_CHARS)"
       },
       "rust": {
-        "repository": "neoteletext-browser",
-        "file": "native/script/src/teletext/limits.rs",
-        "constant": "MAX_TEXT_CHARS"
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-formats/src/picture_text.rs",
+        "constant": "MAX_PART_CHARACTERS"
       }
     },
     {
@@ -250,5 +250,8 @@
         "reference": "DEC-7699 item 10"
       }
     }
-  ]
+  ],
+  "rustCommits": {
+    "neoteletext-renderer-teletext": "14b088bd9522"
+  }
 }

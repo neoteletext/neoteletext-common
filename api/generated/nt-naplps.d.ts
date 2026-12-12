@@ -1032,10 +1032,15 @@ interface NaplpsLimits {
    */
   readonly maxFrames: 256;
   /**
-   * Memory the objects, their frames, labels, animation states and looks may hold together (ANIM-6, ANIM-11; DEC-7745).
-   * Source: receiver, naplps::limits::MAX_OBJECT_STATE_BYTES.
+   * Memory the objects, their frames, labels, animation states and looks may hold together (ANIM-6, ANIM-11): the
+   * largest NAPLPS_OBJECTS record, 65,360 bytes, with which 300 objects of one frame and no label fit (DEC-8027, which
+   * replaced DEC-7745's 21,088). The renderer derives it with a constant function (`largest_objects_record_bytes`) that
+   * this tool's evaluator cannot read, so the value is the renderer's at commit 10b4dda, copied here; the browser's
+   * script host asserts the renderer's constant against the engine's record bounds
+   * (native/script/src/host/naplps/limits.rs). Source: receiver, naplps::limits::MAX_OBJECT_STATE_BYTES at
+   * neoteletext-renderer-naplps 10b4dda (DEC-8027).
    */
-  readonly maxObjectStateBytes: 21088;
+  readonly maxObjectStateBytes: 65360;
   /**
    * Bytes of an object's label, UTF-8: the objects record's one-byte length (ANIM-11; DEC-7745). Source: record,
    * naplps::limits::MAX_LABEL_BYTES.
