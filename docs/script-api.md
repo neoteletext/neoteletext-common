@@ -275,7 +275,7 @@ clock.start();
 #### 3.5.4 Settings, patches, programs and presets
 
 - **`set`, `watch` and `describe` by name, on every device.** `set(name, value, { at })` and `set({ name: value, … }, { at })` move controls; `watch(name)` watches one (3.5.8); `describe(name)` gives its `Setting`. The names are the family tables' (`page-rules.md` appendix A; the instruments' `PARAMETERS`), and once published a name never changes: a rename is a new API version (CLAP's stable parameter identity, the review's web research A.3). Under `set`, the host sends the one message the family document names for that setting, which the instruments' core builds from pieces the families publish (the engine's tested `set_field`, promoted into the devices' core, gap M3): a control change; a 14-bit pair (synthd, SD-18); a four-message parameter number (the synth53 family, S53-22 and S53-23); a parameter change (synth7, S7-43); a register write (the SID); an effect's controller or the tape echo's `time` pair (EFX-3, TE-3). So `set` and `watch` agree by construction, and a family's own switch threshold (64 on most, 65 on synth80, S80-14) is never the author's concern.
-- **Values in the device's own scale.** 0 to 99 on the DX7, 0 to 16,383 on synthd's 14-bit knobs, 0 to 127 on the TR-808's knobs, milliseconds on the echo's `time`. Nothing is normalised to 0 to 1, which would lose the DX7's hundred steps and the Voyager map's fourteen bits and make every manual's numbers useless (DEC-7830 choice 6 kept the field's own scale). A switch or selector is set by the name of its position (`waveform: "square"`, `chorus: "both"`); a two-position switch whose positions are `false` and `true` also takes a boolean, and a position named by a number (the vocoder's band counts, `bands: "20"`) also takes that number (`bands: 20`). Any other number within the setting's `least` and `greatest` is the place of a position, from 0, as `watch` reads it; the declared types leave the place out, so that a script names the position.
+- **Values in the device's own scale.** 0 to 99 on the DX7, 0 to 16,383 on synthd's 14-bit knobs, 0 to 127 on the TR-808's knobs, milliseconds on the echo's `time`. Nothing is normalised to 0 to 1, which would lose the DX7's hundred steps and the Voyager map's fourteen bits and make every manual's numbers useless (DEC-7830 choice 6 kept the field's own scale). A switch or selector is set by the name of its position (`waveform: "square"`, `chorus: "both"`, the Jupiter-8's `assign_mode: "poly_2"`); a two-position switch whose positions are `false` and `true` also takes a boolean, and a position named by a number (the vocoder's band counts, `bands: "20"`; the Jupiter-8's arpeggio ranges, `arpeggio_range: "2"`) also takes that number (`bands: 20`, `arpeggio_range: 2`). A selector whose positions are named by numbers takes no other number: a number that is none of its names, its places among them, is refused with the same `RangeError` (`FIELD_RANGE`) as a number outside a setting's range, so that `set("bands", 5)` is an error and never the sixth count. A selector whose positions are named by words also takes a number within its `least` and `greatest` as the place of a position, from 0, as `watch` reads it; the declared types leave the place out, so that a script names the position. `watch` reads every selector as the place of its position, whatever its names, and `describe(name).positions[place]` gives the name. The selectors a family reads in bands of a controller's values (the Minimoog's and the Jupiter-8's waveforms, the CS-80's FEET, SUB OSCILLATOR FUNCTION and GLIDE MODE, the Jupiter-8's assign and key modes and arpeggio, the vocoder's band count and waveform) are named so too: the host sends each position as the value its family document gives it, its band's canonical value, and reads any value in a band as that band's position, so neither the bands nor their values are ever the author's concern (DEC-7854, TODO-8006).
 - **The description.** `describe(name)` gives a `Setting`, and `nt.sound.kinds[kind].settings` all of a kind's in table order. Every field has a written value, none absent (MIDI Property Exchange's missing default is the cautionary tale, the review's web research A.2):
 
 | Field | Meaning |
@@ -394,7 +394,7 @@ Several of these share one register (a voice's waveform, gate, sync, ring and te
 
 | Member | Sends |
 |---|---|
-| `set` | a 14-bit knob from one value, 0 to 16,383, as its coarse and fine pair in the right order (SD-18) |
+| `set` | a 14-bit knob from one value, 0 to 16,383, as its coarse and fine pair in the right order (SD-18); a WAVEFORM selector by its position's name (`oscillator_3_waveform: "reverse_sawtooth"`), sent as the lowest value of its band (SD-20 item 5) |
 | `glide(rate or false, { at })` | the GLIDE switch (controller 65) and the GLIDE knob (controllers 5 and 37) together (SD-16, SD-17); a rate of 0 is a `RangeError`, since a glide switched on at rate 0 does not glide (SD-21) |
 | `modulation(amount)` | the modulation wheel, controllers 1 and 33 (SD-9) |
 
@@ -415,11 +415,11 @@ The synth53 family takes no pressure: the revisions modelled had none (`synth53-
 
 | Member | Sends |
 |---|---|
-| `upper`, `lower` | the two halves (MIDI channels 1 and 2, S8-2), each with its own settings, `Keys`, `Bend`, `Programs` and `assign("poly-1" | "poly-2" | "solo" | "unison")` (S8-19, field `assign_mode`) |
-| `keyMode(mode, { split, at })` | whole, dual or split, live; today a start option only (OBJECT tag 7, S8-18), the instrument has `set_key_mode`; **gap M5** for the message |
+| `upper`, `lower` | the two halves (MIDI channels 1 and 2, S8-2), each with its own settings, `Keys`, `Bend`, `Programs` and `assign("poly-1" | "poly-2" | "solo" | "unison")` (S8-19), which sets the field `assign_mode` to the position of that name (`"poly_1"`, `"poly_2"`, `"solo"`, `"unison"`); the waveforms are set by name too (`vco2_waveform: "noise"`), each sent at its canonical value (S8-21 item 4) |
+| `keyMode(mode, { split, at })` | whole, dual or split, live: the setting `key_mode` by that name, controller 111 at its canonical value, and `split_point` (S8-18); **gap M5** |
 | `portamento({ rate, mode: "upper" | "off" | "on" })` | controllers 118 and 5 (S8-15) |
 | `balance(amount)` | controller 8 (S8-10) |
-| `arpeggio({ mode, range, clock } or false)` | the Jupiter-8's arpeggiator, following the page's clock (DEC-7904 item 11); **gap M5** |
+| `arpeggio({ mode, range, clock } or false)` | the Jupiter-8's arpeggiator, following the page's clock (DEC-7904 item 11): the settings `arpeggio_mode` (`"up"`, `"down"`, `"up_and_down"`, `"random"`), `arpeggio_range` (`"1"` to `"4"` octaves, or the number) and `arpeggio_clock` by name, each sent at its canonical value (S8-32); **gap M5** |
 
 Start options `keyMode` and `split` stay, carried by the local start as the OBJECT's tag 7 carries them.
 
@@ -432,7 +432,7 @@ Start options `keyMode` and `split` stay, carried by the local start as the OBJE
 | `ribbon(movement, { at })` | the ribbon, the finger's movement from where it first touched, −1 to 1 of the ribbon's length, 0 at rest: the whole length rightwards an octave up, leftwards down towards a sub-audio pitch, linear in frequency (the CS-80 owner's manual, page 14, item [19]), with its behaviour under SUSTAIN I and II (S80-48, restored beside the bend by DEC-7904 item 2); **gap M5** |
 | `tones[0]`, `tones[1]` | the two tone channels, each its 26 settings without the `channel_n_` prefix and `preset(name, { at })` from the 22 (S80-42) |
 | `sustain("I" or "II")` | the SUSTAIN mode (S80-32) |
-| `glide("portamento" or "glissando" or "off", speed)` | `glide_mode` and `glide_speed` (S80-27) |
+| `glide("portamento" or "glissando" or "off", speed)` | `glide_mode` by that name, sent as the lowest value of its band (S80-27), and `glide_speed`; FEET I and II and SUB OSCILLATOR FUNCTION are set by name too (`feet_1: "feet_5_1_3"`, `sub_oscillator_function: "noise"`, S80-15) |
 | `tune(coarse, fine)` | controllers 93 and 94 (S80-47) |
 | `program({ bank: "user 1" or "user 2" or "factory", program })` | Deckard's Dream's banks (S80-35, S80-36) |
 | `memory(tones, master)` | a patch built from two tones (preset names or settings) and a master section, as the CS-80's four memories are (S80-43) |
@@ -486,7 +486,8 @@ The drums are named in snake case (DEC-7904 item 1): `bass_drum`, `snare_drum`, 
 |---|---|
 | `modulator(from, { level, keep })` | sets the modulator's channel (`modulator`, controller 102), its input level (controller 20 + `from`) and takes it out of the mix unless `keep` (controller 24), at once: the three that had to agree in version 3's first draft |
 | `carrier("own" or a channel)` | `carrier`, controller 103 |
-| `set("bands", 8 | 12 | 16 | 20 | 24 | 32)` | the band count, a selector whose six positions are named by the counts it has, set by that name (`"20"`) or by the count as a number (`20`), as a position named by a number is (3.5.4); a number 0 to 5 is a place, not a count. The host sends each as the first value of its range of controller 104 (BV-3: 0, 22, 43, 64, 85, 106); `describe("bands")` gives the six names as its `positions` and `"20"` as its start, and `watch("bands")` reads the place of the count, 0 for 8 bands to 5 for 32 (appendix A.13 of `page-rules.md`) |
+| `set("bands", 8 | 12 | 16 | 20 | 24 | 32)` | the band count, a selector whose six positions are named by the counts it has, set by that name (`"20"`) or by the count as a number (`20`), as a position named by a number is (3.5.4); any other number, 0 to 5 included, is refused (`FIELD_RANGE`). The host sends each as the first value of its range of controller 104 (BV-3: 0, 22, 43, 64, 85, 106); `describe("bands")` gives the six names as its `positions` and `"20"` as its start, and `watch("bands")` reads the place of the count, 0 for 8 bands to 5 for 32 (appendix A.13 of `page-rules.md`) |
+| `set("waveform", "sawtooth" | "pulse")` | the own carrier's waveform, controller 112, sent as the first value of its range, 0 or 64 (BV-3); `watch("waveform")` reads 0 for the sawtooth and 1 for the pulse |
 | `hold(down)` | controller 64, its carrier's sustain (BV-2) |
 | `freeze(on)` | `release` at 127, the bands' levels held (BV-3, BV-5) |
 

@@ -34,7 +34,10 @@ const BOOLEAN_POSITIONS: ReadonlyMap<string, boolean> = new Map([
   ["false", false],
   ["true", true],
 ]);
-/** A position named by a whole number written in decimal, which `set` also takes as that number: the vocoder's band counts. */
+/**
+ * A position named by a whole number written in decimal, which `set` also takes as that number, and no other number: the
+ * vocoder's band counts, the Jupiter-8's arpeggio ranges.
+ */
 const NUMBER_NAME = /^(?:0|[1-9][0-9]*)$/u;
 /** A name written as a TypeScript property without quotes. */
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
@@ -91,7 +94,7 @@ function closed(value: unknown, path: string, names: readonly string[]): Readonl
   return object;
 }
 
-/** An object whose every member is read by `read`: a preset's tone, or the selectors' bands. */
+/** An object whose every member is read by `read`: a preset's tone. */
 function eachMember<T>(value: unknown, path: string, read: Read<T>): void {
   if (typeof value !== "object" || value === null || Array.isArray(value)) throw new TablesError(`${path}: not an object`);
   for (const [member, item] of Object.entries(value)) read(item, `${path}.${member}`);
@@ -209,9 +212,8 @@ function readTables(path: string): Tables {
   } catch (error) {
     throw new TablesError(`${path}: ${error instanceof Error ? error.message : String(error)}`);
   }
-  const node = closed(parsed, path, ["$comment", "engine", "kinds", "bands"]);
+  const node = closed(parsed, path, ["$comment", "engine", "kinds"]);
   text(node["$comment"], `${path}.$comment`);
-  eachMember(node["bands"], `${path}.bands`, list(whole));
   const tables: Tables = { engine: name(node["engine"], `${path}.engine`), kinds: list(kind)(node["kinds"], `${path}.kinds`) };
   distinct(
     tables.kinds.map((one) => one.kind),

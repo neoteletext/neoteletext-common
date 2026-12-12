@@ -822,6 +822,5 @@
       {"name": "detune", "least": 0, "greatest": 127, "positions": [], "start": 25, "settable": true, "inert": null, "group": "The own carrier", "priority": null, "unit": "position", "law": {"text": "floor((0 + v × 300) ÷ 127) ÷ 10 cents", "offset": 0, "numerator": 300, "denominator": 127, "fraction": 10, "onFrom": null, "low": null, "high": null}},
       {"name": "carrier_noise", "least": 0, "greatest": 127, "positions": [], "start": 0, "settable": true, "inert": null, "group": "The own carrier", "priority": null, "unit": "position", "law": null}
     ], "presets": [], "drums": []}
-  ],
-  "bands": {"keyMode": [0, 43, 86], "arpeggioMode": [0, 32, 64, 96], "arpeggioRange": [0, 32, 64, 96], "arpeggioClock": [0, 32, 64, 96], "cs80Glide": [0, 43, 85]}
+  ]
 }

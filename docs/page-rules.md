@@ -2084,10 +2084,10 @@ The voice's own fields follow:
 | 29 | `tune` | 0 to 16383 |
 | 30 | `modulation_mix` | 0 to 127 |
 | 31 | `oscillator_1_range_lo_hi` | 0 to 127 |
-| 32 | `oscillator_1_waveform` | 0 to 127 |
+| 32 | `oscillator_1_waveform` | `triangular`, `sawtooth_triangular`, `sawtooth`, `square`, `wide_rectangular`, `narrow_rectangular` |
 | 33 | `oscillator_2_range_lo_hi` | 0 to 127 |
-| 34 | `oscillator_2_waveform` | 0 to 127 |
-| 35 | `oscillator_3_waveform` | 0 to 127 |
+| 34 | `oscillator_2_waveform` | `triangular`, `sawtooth_triangular`, `sawtooth`, `square`, `wide_rectangular`, `narrow_rectangular` |
+| 35 | `oscillator_3_waveform` | `triangular`, `reverse_sawtooth`, `sawtooth`, `square`, `wide_rectangular`, `narrow_rectangular` |
 | 36 | `main_output_volume` | 0 to 127 |
 | 37 | `oscillator_modulation` | 0 to 127 |
 | 38 | `noise_colour` | 0 to 127 |
@@ -2174,7 +2174,7 @@ On synth8 part 1 is the upper patch and part 2 the lower (synth8.md S8-18).
 |---|---|---|
 | 0 | `lfo_rate` | 0 to 127 |
 | 1 | `lfo_delay_time` | 0 to 127 |
-| 2 | `lfo_waveform` | 0 to 127 |
+| 2 | `lfo_waveform` | `sine`, `inverted_sawtooth`, `square`, `random` |
 | 3 | `vco_lfo_mod` | 0 to 127 |
 | 4 | `vco_env_mod` | 0 to 127 |
 | 5 | `vco_modulator` | 0 to 127 |
@@ -2182,12 +2182,12 @@ On synth8 part 1 is the upper patch and part 2 the lower (synth8.md S8-18).
 | 7 | `pulse_width_mod_source` | 0 to 127 |
 | 8 | `cross_mod` | 0 to 127 |
 | 9 | `vco1_range` | 0 to 127 |
-| 10 | `vco1_waveform` | 0 to 127 |
+| 10 | `vco1_waveform` | `triangle`, `sawtooth`, `pulse`, `square` |
 | 11 | `vco2_sync` | 0 to 127 |
 | 12 | `vco2_low_freq` | 0 to 127 |
 | 13 | `vco2_range` | 0 to 127 |
 | 14 | `vco2_fine_tune` | 0 to 127 |
-| 15 | `vco2_waveform` | 0 to 127 |
+| 15 | `vco2_waveform` | `sine`, `sawtooth`, `pulse`, `noise` |
 | 16 | `vco1_level` | 0 to 127 |
 | 17 | `vco2_level` | 0 to 127 |
 | 18 | `hpf_cutoff` | 0 to 127 |
@@ -2209,7 +2209,7 @@ On synth8 part 1 is the upper patch and part 2 the lower (synth8.md S8-18).
 | 34 | `env2_decay` | 0 to 127 |
 | 35 | `env2_sustain` | 0 to 127 |
 | 36 | `env2_release` | 0 to 127 |
-| 37 | `assign_mode` | 0 to 127 |
+| 37 | `assign_mode` | `poly_1`, `solo`, `unison`, `poly_2` |
 | 38 | `env1_key_follow` | 0 to 127 |
 | 39 | `env2_key_follow` | 0 to 127 |
 | 40 | `vco1_bend` | 0 to 127 |
@@ -2219,8 +2219,8 @@ On synth8 part 1 is the upper patch and part 2 the lower (synth8.md S8-18).
 
 | Number | Field | Range |
 |---|---|---|
-| 0 | `feet_1` | 0 to 127 |
-| 1 | `feet_2` | 0 to 127 |
+| 0 | `feet_1` | `feet_16`, `feet_8`, `feet_5_1_3`, `feet_4`, `feet_2_2_3`, `feet_2` |
+| 1 | `feet_2` | `feet_16`, `feet_8`, `feet_5_1_3`, `feet_4`, `feet_2_2_3`, `feet_2` |
 | 2 | `detune_channel_2` | 0 to 127 |
 | 3 | `mix` | 0 to 127 |
 | 4 | `brilliance` | 0 to 127 |
@@ -2229,7 +2229,7 @@ On synth8 part 1 is the upper patch and part 2 the lower (synth8.md S8-18).
 | 7 | `keyboard_brilliance_high` | 0 to 127 |
 | 8 | `keyboard_level_low` | 0 to 127 |
 | 9 | `keyboard_level_high` | 0 to 127 |
-| 10 | `sub_oscillator_function` | 0 to 127 |
+| 10 | `sub_oscillator_function` | `sine`, `sawtooth`, `inverted_sawtooth`, `square`, `noise`, `external` |
 | 11 | `sub_oscillator_speed` | 0 to 127 |
 | 12 | `sub_oscillator_vco` | 0 to 127 |
 | 13 | `sub_oscillator_vcf` | 0 to 127 |
@@ -2245,7 +2245,7 @@ On synth8 part 1 is the upper patch and part 2 the lower (synth8.md S8-18).
 | 23 | `ring_modulator_modulation` | 0 to 127 |
 | 24 | `sustain_mode` | 0 to 127 |
 | 25 | `sustain` | 0 to 127 |
-| 26 | `glide_mode` | 0 to 127 |
+| 26 | `glide_mode` | `portamento`, `off`, `glissando` |
 | 27 | `glide_speed` | 0 to 127 |
 | 28 | `tremolo_chorus` | 0 to 127 |
 | 29 | `chorus` | 0 to 127 |
@@ -2347,7 +2347,7 @@ On synth8 part 1 is the upper patch and part 2 the lower (synth8.md S8-18).
 
 ### A.11 tapeecho, an effect: family code 22
 
-An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes; bandvocoder's `bands` reads the place of the band count its controller 104 chooses, 0 for 8 bands to 5 for 32, whatever value in that count's range chose it (`docs/audio/bandvocoder.md` BV-3: 0 to 21, 22 to 42, 43 to 63, 64 to 84, 85 to 105 and 106 to 127), and starts at 3, 20 bands. Every part reads the same.
+An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes; bandvocoder's `bands` reads the place of the band count its controller 104 chooses, 0 for 8 bands to 5 for 32, whatever value in that count's range chose it (`docs/audio/bandvocoder.md` BV-3: 0 to 21, 22 to 42, 43 to 63, 64 to 84, 85 to 105 and 106 to 127), and starts at 3, 20 bands; its `waveform` likewise reads the place of the waveform its controller 112 chooses, 0 for the sawtooth (0 to 63) and 1 for the pulse (64 to 127), and starts at 0. Every part reads the same.
 
 | Number | Field | Range |
 |---|---|---|
@@ -2380,7 +2380,7 @@ An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 th
 
 ### A.12 hallreverb, an effect: family code 23
 
-An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes; bandvocoder's `bands` reads the place of the band count its controller 104 chooses, 0 for 8 bands to 5 for 32, whatever value in that count's range chose it (`docs/audio/bandvocoder.md` BV-3: 0 to 21, 22 to 42, 43 to 63, 64 to 84, 85 to 105 and 106 to 127), and starts at 3, 20 bands. Every part reads the same.
+An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes; bandvocoder's `bands` reads the place of the band count its controller 104 chooses, 0 for 8 bands to 5 for 32, whatever value in that count's range chose it (`docs/audio/bandvocoder.md` BV-3: 0 to 21, 22 to 42, 43 to 63, 64 to 84, 85 to 105 and 106 to 127), and starts at 3, 20 bands; its `waveform` likewise reads the place of the waveform its controller 112 chooses, 0 for the sawtooth (0 to 63) and 1 for the pulse (64 to 127), and starts at 0. Every part reads the same.
 
 | Number | Field | Range |
 |---|---|---|
@@ -2403,7 +2403,7 @@ An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 th
 
 ### A.13 bandvocoder, an effect: family code 24
 
-An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes; bandvocoder's `bands` reads the place of the band count its controller 104 chooses, 0 for 8 bands to 5 for 32, whatever value in that count's range chose it (`docs/audio/bandvocoder.md` BV-3: 0 to 21, 22 to 42, 43 to 63, 64 to 84, 85 to 105 and 106 to 127), and starts at 3, 20 bands. Every part reads the same.
+An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 the common controllers 7 and 20 to 25, then the family's own in controller order from 102. Each reads its controller's value as last given, from the setup block or a `LOCAL_MIDI` command, or its value at the start; `take` reads the mask's low four bits, tapeecho's `time` its controllers 27 and 59 as one 14-bit value in milliseconds, and its `tape_length` the setup's controller 119, which nothing later changes; bandvocoder's `bands` reads the place of the band count its controller 104 chooses, 0 for 8 bands to 5 for 32, whatever value in that count's range chose it (`docs/audio/bandvocoder.md` BV-3: 0 to 21, 22 to 42, 43 to 63, 64 to 84, 85 to 105 and 106 to 127), and starts at 3, 20 bands; its `waveform` likewise reads the place of the waveform its controller 112 chooses, 0 for the sawtooth (0 to 63) and 1 for the pulse (64 to 127), and starts at 0. Every part reads the same.
 
 | Number | Field | Range |
 |---|---|---|
@@ -2424,6 +2424,6 @@ An effect's fields are its settings (`docs/audio/effects.md`): numbers 0 to 6 th
 | 14 | `sibilance` | 0 to 127 |
 | 15 | `air` | 0 to 127 |
 | 16 | `gate` | 0 to 127 |
-| 17 | `waveform` | 0 to 127 |
+| 17 | `waveform` | `sawtooth`, `pulse` |
 | 18 | `detune` | 0 to 127 |
 | 19 | `carrier_noise` | 0 to 127 |
