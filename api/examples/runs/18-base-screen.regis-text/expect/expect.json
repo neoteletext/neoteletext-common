@@ -1,8 +1,8 @@
 {
   "form": 1,
-  "version": 1,
+  "version": 2,
   "files": {
-    "budget.json": "96c871669c78ff81e3ef6f5e6431c51570f06566f92cba0f9ce18118232f0145",
+    "budget.json": "3ddfb6d318b9cff2c52842687185c1b5e161ad85694e400669342877d8dfbdf3",
     "log.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "sound.wav": "e294409b36a8ac1893b23336eeab5202d3e84ce4f66c7572aa1589c43d43c1ff",
     "tick-000119.png": "7b467f28d1d76a90349a7f847f4bbb305e4adf068a966e4af8e23a5a1d731e7a"

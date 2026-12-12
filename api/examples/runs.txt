@@ -36,7 +36,7 @@
 06-lighthouse.naplps 120 119
 07-staged-infographic.naplps 120 119
 08-walking-sprite.naplps 120 119
-09-clickable-map.naplps 120 119 fails TODO-8014 the browser's NAPLPS regions are never picked, so the click never reaches the listener
+09-clickable-map.naplps 120 119
 09-clickable-map.regis-text 120 119
 09-clickable-map.regis 120 119
 10-menu.regis-text 120 119
@@ -52,7 +52,7 @@
 15-own-art.naplps 120 119 fails TODO-8014 the error the host throws carries no detail, so its path is not logged
 16-patterns-and-complement.regis-text 120 119
 16-patterns-and-complement.regis 120 119
-16-text.naplps 120 119 fails TODO-8014 the host refuses a NAPLPS TEXT instruction that leaves out the rotation, which section 7.4 leaves unchanged
+16-text.naplps 120 119
 17-plane-select.regis-text 120 119
 17-plane-select.regis 120 119
 17-texture-and-pel.naplps 120 119

@@ -16,7 +16,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-runner="${NEOTELETEXT_SCRIPT_RUN:-$HOME/devel/neoteletext-browser/native/target/integrate-final-d5d23b5f/neoteletext-script-run}"
+runner="${NEOTELETEXT_SCRIPT_RUN:-$HOME/devel/neoteletext-browser/native/target/integrate-final-f30d3748/neoteletext-script-run}"
 [[ -x "$runner" ]] || {
     echo "no standalone runner at $runner: build neoteletext-script-run in the browser's repository and name it with NEOTELETEXT_SCRIPT_RUN" >&2
     exit 1
