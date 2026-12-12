@@ -386,7 +386,7 @@ Each was met in the full gates of 5 and 6 December 2026, unless it gives another
 ## 14. Security process
 
 - **Every input is untrusted** and every reader of one is bounded and fuzzed.
-- **No executable content**, ever, unless the engine's REQ-SEC-004 is first changed by an explicit, recorded owner decision; no script engine, web engine or interpreter in the browser (its requirement 1.3).
+- **No executable content**, ever, unless the engine's REQ-SEC-004 is first changed by an explicit, recorded owner decision; in the browser, no executable content but the decoder's bounded rule table and a channel's JavaScript, run in the confined script host by wasmtime from QuickJS compiled ahead of time when the browser is built (DEC-7693; its requirement 1.3, REQ-661), and no web engine, script engine or interpreter in the trusted core (REQ-668).
 - **A feature that adds an input or output** gets a security analysis before adoption (section 2.3); the engine's `THREAT-MODEL.md` and the browser's `docs/security-analysis.md` are updated, and the review is recorded with its date.
 - **A security review** closes each engine milestone and is recorded (REQ-SEC-023); every security fault gets a regression test that fails on the faulty code.
 - **Reporting.** The engine's `SECURITY.md` is the procedure for a reported vulnerability, for both repositories: acknowledge within seven days, reproduce with a failing test, release the fix and the test together, credit the reporter, update the threat model.
