@@ -135,6 +135,8 @@ Because the kit's session number is the connection number since DEC-6443, and co
 | neoteletext-server-channels, old Python Hackaday (`hackaday/src/hackaday/channel.py`) | `viewers` per session (line 179) and a poll of one vote per session (lines 187, 432 to 437, 891 and 892). |
 | neoteletext-server-channel-regisgallery | No per-viewer state. |
 
+*Noted on 13 December 2026:* these are the server-era channels as they were on 18 November 2026, every one retired by DEC-7644 with the server and kits above. Each now lives in a repository of its own as a folder of static files and scripts, with a back end on neoteletext-backend-python or neoteletext-backend-node where it keeps anything between viewers: neoteletext-channel-demosite, neoteletext-channel-uicomponentsdemo, neoteletext-channel-home (from neoteletext-server-channel-home-www.neoteletext.com), neoteletext-channel-hackaday, neoteletext-channel-audiodemo, neoteletext-channel-naplpsdemo, neoteletext-channel-regisdemo (which had absorbed neoteletext-server-channel-regisgallery) and neoteletext-channel-oldhackaday (the old Python Hackaday channel). The paths above are the old repositories' and are kept as the record of what this design replaced.
+
 ---
 
 ## 2. Terms

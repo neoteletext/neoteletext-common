@@ -1,37 +1,30 @@
 # Creating a channel
 
-This guide takes a programmer who has never heard of teletext from nothing to a published channel. You will write pages by hand, put them on a web host, then write a program that serves live pages, in TypeScript and in Python. It takes you through each step. For depth, read [`servers.md`](servers.md) on the server and the kits, and [`teletext-reference.md`](teletext-reference.md) on everything a page can do.
+This guide takes a programmer who has never heard of teletext from nothing to a published channel. You will write pages by hand and put them on a web host, then give pages scripts that the browser runs, draw pages with the component library, add pictures and sound, test the scripts with no browser, and deploy the channel. [`getting-started.md`](getting-started.md) is the same road in half an hour. [`teletext-reference.md`](teletext-reference.md) covers everything a teletext page can hold, [`script-api.md`](../docs/script-api.md) everything a script can do, and [`backends.md`](backends.md) the servers a channel's pages may talk to.
 
-The examples were run for this guide on a local machine, and the output is what the tools printed, with the local ports written as `8000` and `8090`. Three kinds of command were not run, and the guide marks them: release builds, anything on a public host or behind TLS, and anything in the NeoTeletext browser.
-
-Sections 12 to 15, the live channel, describe program protocol 15 and push protocol 10, with the page rule table, and were checked on 19 November 2026 against these commits, none of them merged or deployed then:
-
-| What | Commit or version |
-|---|---|
-| `neottx`, from `neoteletext-renderer-teletext`, branch `rules-2` | `24b6a96a` |
-| `teletext-server`, from `neoteletext-app-server`, branch `protocol-15` | `3446386` |
-| TypeScript kit, branch `protocol-15` | 18.0.0, `3ae7b21` |
-| Python kit, in `neoteletext-server-channels`, branch `protocol-15` | 0.1.0, `0b9df38` |
-
-The other sections were checked on 1 and 2 November 2026 against `neottx` at `fecedf4` and `teletext-server` at `cce8d80`.
-
-What a viewer sees was checked with `neottx view`, the terminal receiver. Where the browser matters, the guide says what its code does. Section 19 lists what is not built yet.
+Sections 3 to 11, the static pages, were run against `neottx` at `fecedf4` on 1 and 2 November 2026, and the output shown is what the tools printed, with the local port written as `8000`. Sections 12 to 22 were written on 13 December 2026 from the code of the browser's integration branch `integrate-2026-12-06b`, the engine's `integrate-2026-12-12`, the component library at `67e0657` and the channels of that day. Each says what in it was run and what was only read.
 
 ## 1. What you are making
 
 Teletext was the text service of analogue television. A broadcaster sent a set of numbered pages round and round in the spare lines of the picture, and a television caught the page you asked for by number. The pages were 40 characters by 25 rows, in eight colours, with blocky graphics made of characters.
 
-NeoTeletext keeps the pages and replaces the broadcast. A **channel** is a teletext service on the web. A **receiver** opens it: the NeoTeletext browser, or the `neottx` command. There are two kinds of channel.
+NeoTeletext keeps the pages and replaces the broadcast. A **channel** is a teletext service on the web: a folder of files on a web server. A **receiver** opens it: the NeoTeletext browser, or the `neottx` command. The folder holds:
 
-| | Static channel | Live channel |
-|---|---|---|
-| What it is | A folder of files on any web host | A program behind the Rust server |
-| Pages | Files you write or generate | Whatever your program draws, for each viewer if it likes |
-| Changes | When you upload new files | The moment your program says so |
-| Takes the viewer's keys | No | Yes |
-| Needs | Any host that serves files | A machine that runs the server and your program |
+| File | What it is |
+|---|---|
+| `channel.ttx` | The channel's settings, as JSON |
+| `NNN.tti`, `NNN.t42` | Page files: a page as text (TTI) or as packets (T42) |
+| `NNN/SSSS.t42`, `NNN/P.sub` | A large page's sub-pages, each in a file of its own, and the lists of them |
+| `index.t42` | Pages bundled, so the channel opens with one request |
+| `contents.txt` | The channel's table of contents |
+| `NAME.js` | Scripts: JavaScript the browser runs to draw a page or answer the viewer |
+| `NAME.ttau` | Sound files and stream files a script plays |
 
-Start with a static channel even if you want a live one. The page is the same in both, and it is quicker to learn with a file.
+A page is a page file, a page file and a script, or a script alone. A script runs in the viewer's browser, confined, and can draw, take the viewer's keys and pointer, play sound, and reach the network through the web's own `fetch`, `EventSource` and `WebSocket`. So any page can answer the viewer, and a channel needs no program of its own on the server. A channel whose pages keep shared state, such as a guestbook or a poll, adds an app on one of the two generic back ends ([`backends.md`](backends.md)).
+
+The Rust server and its TypeScript and Python kits, which once ran a channel as a program speaking a push protocol, are retired (DEC-7644), and nothing new is built on them.
+
+Start with static pages even if you want scripts. A script page is drawn on the same grid, and it is quicker to learn with a file.
 
 The words used in this guide:
 
@@ -44,7 +37,8 @@ The words used in this guide:
 | TTI | The text file format pages are written in |
 | T42 | The binary format of packets, 42 bytes each |
 | Fastext | The four coloured keys that lead to other pages |
-| Selection | The page or sub-page a connection is showing |
+| Script | A JavaScript file the browser runs for a page, or for the whole channel |
+| Manifest | The comment a script begins with, saying what it asks for |
 
 ## 2. Get the tools
 
@@ -55,13 +49,15 @@ cd neoteletext-renderer-teletext
 cargo build --release -p neoteletext-cli
 ```
 
-The program is `target/release/neottx`. Put it on your path. On macOS it prints a note on standard error that its sandbox is not built there; the output below leaves that note out.
+The program is `target/release/neottx`. Put it on your path. On macOS it prints a note on standard error that its sandbox is not built there; the output below leaves that note out. Its picture converter, `neottx-picture`, is a program of its own: `cargo build --release -p neoteletext-picture-cli`.
 
-**For a live channel you also need:**
+**For scripts you also need:**
 
-- **`teletext-server`**, from `neoteletext-app-server`: `cargo build --release -p teletext-native`. The program is `target/release/teletext-server`.
-- **For TypeScript,** Node 22.18 or later. It runs `.ts` files directly, so there is no build step.
-- **For Python,** Python 3.13 or later and `uv`.
+- **Node 22.18 or later.** It runs `.ts` files itself, so a channel's build is TypeScript with no compile step of its own.
+- **TypeScript,** from npm by the channel's `package.json`, and the script API's declarations, `types/nt.d.ts` of the component library `neoteletext-ui-components` (section 14).
+- **`neoteletext-script-run`,** which runs a script page with no browser (section 19). Build it in the browser's repository: `cd native && cargo build --release -p neoteletext-script-run`.
+- **The NeoTeletext browser,** built from the same repository; [`getting-started.md`](getting-started.md) section 8 says how to open a channel in it.
+- **`ffmpeg` with libopus,** for sound.
 
 ## 3. What a page is
 
@@ -81,7 +77,8 @@ A page is a grid of 40 columns by 25 rows. Each cell holds one 7-bit code. There
 
 **Page numbers are three hexadecimal digits**, `100` to `8FF`. The first digit is the **magazine**, 1 to 8, which is only a way of grouping pages. A viewer types digits, so the 800 pages from `100` to `899` can be typed. A page such as `1A0` can be reached only by a link. Do not use `mFD`, `mFE` or `mFF` in any magazine, or `1BE` or `1F0`: the standard reserves them. A channel opens at page 100 unless it says otherwise.
 
-**A page can have sub-pages:** several screens under one number, up to 8,190. Each has a four-digit hexadecimal sub-code, `0000` to `3F7E`. `3F7F` means "no particular sub-page". A page with one screen normally has sub-code `0000`. On television sub-pages rotated by themselves. In NeoTeletext they do not on a live channel, where a sub-page changes only when the viewer or the program changes it.
+**A page can have sub-pages:** several screens under one number, up to 8,190. Each has a four-digit hexadecimal sub-code, `0000` to `3F7E`. `3F7F` means "no particular sub-page". A page with one screen normally has sub-code `0000`. On television sub-pages rotated by themselves. In NeoTeletext a sub-page is exactly a page, with an address of its own, and the viewer steps through them.
+
 
 ## 4. A static channel in five minutes
 
@@ -135,7 +132,7 @@ selection   100: a page in 9 ms
 result      no fault
 ```
 
-That folder is a channel. The address must end in `/`. `probe` waits 10 seconds for a live connection before it says a channel is static, so give it a moment.
+That folder is a channel. The address must end in `/`. `probe` waits 10 seconds for a push connection, which only a channel of the retired server had, before it says a channel is static, so give it a moment.
 
 To look at it properly, in a terminal:
 
@@ -253,7 +250,7 @@ To see a page as a picture, not as text:
 neottx render 300.tti 300 -o 300.png --scale 2
 ```
 
-`neottx qr TEXT --page PAGE OUT.tti` writes a QR code as mosaics. The engine's `scripts/image-to-teletext.py` turns a picture into a page.
+`neottx qr TEXT --page PAGE OUT.tti` writes a QR code as mosaics. `neottx-picture photo.jpg page.tti` turns a photograph into a page of mosaics, and the engine's `scripts/image-to-teletext.py` does the same. A picture drawn in lines and fills rather than mosaics is a ReGIS or NAPLPS page (section 16).
 
 ### Sub-pages
 
@@ -467,7 +464,7 @@ Keep the page number of every link visible in the page's text, such as "Sport 10
 
 ### `channel.ttx`
 
-The channel's entry file: its settings, as JSON, whatever the extension says. It is optional, and with no such file a channel takes the defaults. The name is for now, and is expected to change.
+The channel's entry file: its settings, as JSON, whatever the extension says. It is optional, and with no such file a channel takes the defaults and has no scripts. It is at most 65,536 bytes.
 
 ```sh
 cat > channel.ttx <<'EOF'
@@ -482,12 +479,13 @@ EOF
 | Member | Holds | Default |
 |---|---|---|
 | `name` | The channel's name, at most 64 bytes | Its host and folder |
-| `initial_page` | The page it opens at, three hexadecimal digits | `"100"` |
+| `initial_page` | The page it opens at, `100` to `899` | `"100"` |
 | `refresh` | Seconds, 5 to 86,400: how often the page on screen is fetched again | Never |
 | `services` | Linked channels, for `name:mpp` targets. At most 16 | None |
 | `aliases` | At most 16 page numbers that lead elsewhere on every page | None |
 | `region` | The default character set group, 0 to 15 | The receiver's |
-| `push` | An object that makes the channel live, section 12 | Not live |
+| `scripts` | The channel-level script and each page's script (section 12): `{ "channel": "channel.js", "pages": { "110": "clock.js" } }`. At most 800 pages | None |
+| `push` | The retired server's live channel. A channel with `push` runs no script: its `scripts` member is ignored | None |
 
 The reader is strict. **An unknown or repeated member refuses the whole file, and the channel does not open.** So does a value of the wrong form. `neottx probe` says why:
 
@@ -552,9 +550,15 @@ A folder with `channel.ttx` and `index.t42` and nothing else is a whole channel:
 
 A page file may be `NNN.t42` in place of `NNN.tti`. A reader tries `.tti` first, then `.t42`. `neottx convert` makes one.
 
-A very large page can keep its sub-pages in a folder named for the page: `602/0101.t42` or `602/0101.tti` for sub-page 0101, the same path as its address `602/0101`. `602.t42` then holds the first sub-page, and `602/0.sub`, `602/1.sub` and so on list them, 64 to a file. A T42 sub-page file is at most 3,108 bytes. [DOC-2038](../PROTOCOL.html#DOC-2038) gives the format of the lists.
+A page of many sub-pages keeps them in a folder named for the page: `602/0101.t42` for sub-page 0101, the same path as its address `602/0101`. `602.t42` then holds the first sub-page, and `602/0.sub`, `602/1.sub` and so on list them, 64 to a file, each line with a validator for its sub-page. A sub-page file's teletext packets are at most 3,108 bytes; a picture's records (section 16) come on top. [DOC-2038](../PROTOCOL.html#DOC-2038) gives the format of the lists.
 
-Nothing writes these files for you yet: there is no build command (TODO-1224), and the lists hold a validator for each sub-page and a version for the page. `neottx` opens a sub-page you name or key from its file, and steps with Left and Right only through the sub-pages it already holds. The browser reads these files once it takes the engine that writes them. Keep sub-pages in one `NNN.tti` unless the page passes the 256 KiB a page file may be.
+`neottx convert --to channel` writes all of it, from TTI pages or any other input `neottx` reads:
+
+```sh
+neottx convert pages.tti --to channel -o site
+```
+
+`-o` names a folder, which is created; a file already there is never written over, so write to a fresh folder and copy from it. Each page becomes `NNN.t42`; a page of several sub-pages also becomes `NNN/SSSS.t42` for each and its lists `NNN/P.sub`; and the pages are bundled into `index.t42`. A page with link lines packets cannot carry (`LK`, `LT`, or `LN` to another service, an address or the web) is written as `NNN.tti` instead, with all its sub-pages, and left out of the bundle. It writes no `channel.ttx` and no `contents.txt`. `--page 602` keeps one page and `--page 602/0101` one sub-page. It holds 4,096 pages and sub-pages in memory unless `--pages` says more, as neoteletext-channel-demosite's build does with `--pages 16384`.
 
 ## 10. Checking a channel
 
@@ -598,7 +602,7 @@ neottx: 3 error(s)
 
 `check` looks at links and at rows longer than the page, and not much else. A row of 50 characters is an error on its line. It passes a line it does not know and an `OL` for a row that does not exist. For those use `list -v`, which reports them as diagnostics and prints your `LG` lines. `check --descriptor channel.ttx` also checks that a link to another service names one the file lists.
 
-`probe` opens a channel and makes each selection you name, then reports how it ended. Use capitals in page numbers. On a live channel it also asks for page `8FC`, to see a page refused.
+`probe` opens a channel and makes each selection you name, then reports how it ended. Use capitals in page numbers.
 
 ```sh
 neottx probe http://127.0.0.1:8000/news/ --allow-local 127.0.0.1 --select 102 --select 102/0002 --select 300
@@ -620,14 +624,14 @@ On a static channel a page that is missing ends the probe with a fault, because 
 
 `neottx view` keys: digits for a page number, `r` `g` `y` `c` or F1 to F4 for the coloured keys, `i` for Index, Left and Right for sub-pages, Up and Down for the next and previous page, `?` to reveal concealed text, `q` to quit. The engine's `docs/user-guide.md` has the rest.
 
-## 11. Publishing a static channel, and what a web browser sees
+## 11. Publishing a channel, and what a web browser sees
 
 Copy the folder to any host that serves files. There is nothing to configure, and no program runs. The folder's address is the channel: `https://example.org/news/`, or the root of a site, `https://example.org/`.
 
 Before you tell anyone, check these:
 
 - **Names.** `100.tti`, not `100.TTI`. Hexadecimal digits in capitals: a receiver asks for `1A0.tti`, and a case-sensitive host does not answer `1a0.tti`. The folder may be any name that is not a page number, `contents` or `wall`.
-- **Media types.** A page file may arrive as `text/plain` or `application/octet-stream`, or as `text/x-teletext-tti` for TTI and `application/x-teletext-t42` for T42. `channel.ttx` may arrive as anything but `text/html`. `contents.txt` needs `text/plain` or `application/octet-stream`. Anything served as `text/html` is refused. Python's server sends `application/octet-stream` for all but `contents.txt`, and that works. What GitHub Pages and other hosts send was not measured.
+- **Media types.** A page file may arrive as `text/plain` or `application/octet-stream`, or as `text/x-teletext-tti` for TTI and `application/x-teletext-t42` for T42. `channel.ttx` may arrive as anything but `text/html`. `contents.txt` needs `text/plain` or `application/octet-stream`. A script must arrive with a JavaScript type, such as `text/javascript`, and a sound file as `application/x-teletext-audio` or `application/octet-stream`. Anything served as `text/html` is refused, and nothing is sniffed. Python's server sends `application/octet-stream` for all but `contents.txt` and scripts, and that works. What GitHub Pages and other hosts send was not measured; [`backends.md`](backends.md) section 4 has the types NeoTeletext's own back ends send.
 - **`https`.** Plain `http` works, and the receiver marks the page. An `https` channel may not link to an `http` one.
 - **Probe it,** from outside your network, with no `--allow-local`.
 
@@ -656,887 +660,251 @@ Every host serves `index.html` at a folder, and no reader asks for it, so these 
 
 A page's file has `noindex` and shows nothing of the page, unless you name the page with `--public`. A public page's file holds its title, a picture of the page and its text, hidden and declared for search engines. Give `--public` once for each page. Link previews and lists of public pages for search engines are not built (TODO-1992). Without `index.html` a channel still works, and a web visitor gets whatever the host gives.
 
-Nothing on a static host can stop `100.tti` being read as a file by anyone who asks. A page that only some viewers may see needs a live channel.
+Nothing on a host can stop `100.tti`, or a script, being read as a file by anyone who asks. A page that only some viewers may see takes what it shows from a back end that decides who may have it ([`backends.md`](backends.md)).
 
-## 12. How a live channel works
+## 12. Script pages
 
-A live channel is a program. The Rust server speaks the teletext wire to viewers, and your program speaks JSON to the server.
+A page may have a script: JavaScript the browser runs for as long as the page is open, in a confined process of its own. It draws on the page, takes the keys and the pointer it asks for, plays sound and may use the network. The script API, `nt`, is version 3, and [`script-api.md`](../docs/script-api.md) is its whole definition. This section is how scripts fit into a channel; it was written from that document and the browser's code, and the examples are from the channels.
 
+**A script is one file in the channel's folder,** named by 1 to 64 letters, digits, `-` and `_`, then `.js`: `clock.js`, `fetch-json.js`. It is never an address and never in a folder, so a channel's scripts are always its own. It is a classic script, not a module, at most 1,048,576 bytes, run in strict mode. It must be served with a JavaScript media type.
+
+**It begins with its manifest,** at its first byte: a comment that opens with exactly `/*! nt` and holds one JSON object, read before any code runs. An unknown member, a repeated one, a wrong type or a value out of range refuses the script whole.
+
+```js
+/*! nt
+{ "api": 3, "renderer": "teletext", "tick": 6, "keys": ["Enter", " "] }
+*/
 ```
- receiver  <-- WebSocket, teletext packets -->  teletext-server  <-- lines of JSON -->  your program
-                                                                     standard input and output
-```
 
-- **One program serves every viewer.** It never handles a socket or a packet.
-- **The server keeps no pages.** It asks your program for each one. The kits keep what you publish, and answer those questions for you.
-- **A connection is one tab,** with one selection, from its opening until `gone`. Two tabs of one viewer are two connections. There is no session that spans connections and no cookie: when a channel needs to know that two connections are one viewer, it asks for viewer state, and the connection then carries the viewer's handle (section 14).
-- **A page sends nothing until it asks.** Each page gives the browser a rule table, which says which keys, clicks and other events reach your program. A page with no table sends no input at all. The server keeps no table either, so your program sends a page's table every time a connection selects it.
+| Member | Says | Default |
+|---|---|---|
+| `api` | The API version: 3, the only one the browser runs. Required | None |
+| `renderer` | `"teletext"`, `"regis"` or `"naplps"`: what the page is drawn in. A script over a page file must name the page file's renderer or leave it out | The page's |
+| `keys` | The keys the script claims, by their W3C names: `"Enter"`, `"ArrowUp"`, `"a"`, `" "`. It hears no other key | None |
+| `text` | `true`: it takes typed text, pastes and input methods | `false` |
+| `pointer` | `"press"`: presses, releases, enters and leaves; `"move"`: moves as well | `"none"` |
+| `wheel` | `true`: wheel events over things that ask for them | `false` |
+| `tick` | `n`: a `tick` event every `n` ticks of the 60-a-second clock; 0 for none | 0 |
+| `language` | The language text is encoded for, such as `"ru"` | The page's |
+| `network` | `true`: `fetch`, `EventSource` and `WebSocket` exist for it | `false` |
+| `sounds` | The sound files it may load (section 17) | None |
+| `stream` | `true`: it may stream sound files (section 17) | `false` |
 
-The server answers only a few addresses for each channel: `channel.ttx`, which it writes for you, the WebSocket at `push`, and a small web page. It serves no files. A live channel has no `contents.txt` or `.tti` files. Your program gives the contents as a list of pages, and may read `.tti` files itself to publish them.
+**A page and its script.** There are two ways to give a page a script, and three kinds of page result:
 
-`channel.ttx` is generated, with your channel's name and its initial page, 100 unless the channels file says `initial_page`.
+| The page has | It is |
+|---|---|
+| A page file and no script | A static page |
+| A page file and a script | The page file is shown first, exactly as with no script, and the script then starts and draws over it |
+| A script and no page file | A **JavaScript page**: it opens blank in the renderer its manifest names, and the script draws all of it. `contents.txt` lists it as any page |
 
-Here are the first lines between the server and the program of section 13, shortened. They are written from the server's schema, `protocol/schema-15.json`, not pasted from a run. The server says:
+A page file names its script with a `JS` line after its `PN` line, which names the script of that one sub-page. neoteletext-channel-scriptdemo's `channel/140.tti`:
 
 ```text
-{"type":"start","protocol":15,"epoch_ms":1795000000000,"standard":{...},"budgets":{...},"languages":[...]}
-{"type":"connected","connection":1,"request":1,"selection":{"page":"200","sub":"3F7F"},"path":"200","query":null,"viewer":null,"remembered":false}
-{"type":"input","connection":1,"page":"200","sub":"0000","lost":false,"rule":"step","row":null,"tick":149,"target":null,"event":{"kind":"key","action":"press","key":"ArrowUp",...}}
-{"type":"gone","connection":1}
+DE,Fetching a JSON file
+PN,14000
+SC,0000
+PS,8000
+JS,fetch-json.js
+OL,1,␛M␛CTIDE TABLE
+OL,3,␛GFetched from tides.json in this folder
+OL,22,␛CType 100 for the index.
 ```
 
-The program answers:
+`␛` stands for the escape byte, as in section 5. A T42 page file carries the same as a record of type 37. Or `channel.ttx` names it, in `scripts.pages`:
 
-```text
-{"type":"rules","connections":[1],"page":"200","sub":"0000","table":{"rules":[...]}}
-{"type":"reply","connection":1,"request":1,"magazines":[...],"selected":{"page":"200","sub":"0000","rows":[...],...}}
-{"type":"page","connections":[1],"request":null,"page":{"page":"200","sub":"0000","rows":[...],...}}
-```
-
-The kits do all of that but the table, which is yours. To write a program without one, DOC-1964 to DOC-1978 of PROTOCOL.html are the whole protocol, and [`servers.md`](servers.md) section 2.16 has a program with no kit.
-
-## 13. A live channel, step by step
-
-The same channel twice, in TypeScript and Python. It has a shared front page, a clock that changes by itself, and a page each tab has a copy of that answers its keys.
-
-Work in the folder above `news`.
-
-```sh
-cd ..
-```
-
-### TypeScript
-
-The kit is a built tarball, not on a registry. Take it from any channel's `vendor/`, or make one with `scripts/release.sh` in `neoteletext-server-ts-protocol`, which leaves it in that repository's `tmp/release/`. `KITS` below is that folder.
-
-```sh
-mkdir -p hello-ts/vendor
-cp "$KITS"/neoteletext-server-ts-protocol-18.0.0.tgz hello-ts/vendor/
-cat > hello-ts/package.json <<'EOF'
+```json
 {
-  "name": "hello-channel",
-  "private": true,
-  "type": "module",
-  "engines": { "node": ">=22.18.0" },
-  "dependencies": {
-    "neoteletext-server-ts-protocol": "file:vendor/neoteletext-server-ts-protocol-18.0.0.tgz"
-  }
-}
-EOF
-(cd hello-ts && npm install --ignore-scripts --no-audit --no-fund)
-```
-
-`hello-ts/hello.ts` is the channel:
-
-```ts hello-ts/hello.ts
-// A live channel: a shared front page, a clock that changes by itself, and
-// a page of each tab's own that answers its keys. main.ts runs it.
-import { type Application, type Context, type Input, Colour, Key, Screen, namedKey, physicalKey, pressed } from "neoteletext-server-ts-protocol";
-import type { RuleTable } from "neoteletext-server-ts-protocol/protocol";
-
-const FRONT = 0x100;
-const CLOCK = 0x101;
-const COUNTER = 0x200;
-const SUB = 0;
-const SECOND_MS = 1000;
-
-// A page sends nothing until its table asks. These two rules report the
-// digits and the coloured keys, which the kit selects pages by.
-const NAVIGATION: RuleTable["rules"] = [
-  { name: "digits", on: { event: "key", keys: [..."0123456789"].map(physicalKey) }, do: [{ type: "report" }] },
-  {
-    name: "colours",
-    on: { event: "key", keys: ["F1", "F2", "F3", "F4", "ColorF0Red", "ColorF1Green", "ColorF2Yellow", "ColorF3Blue"].map(namedKey) },
-    do: [{ type: "report" }],
-  },
-];
-const PAGE_TABLE: RuleTable = { rules: NAVIGATION };
-// The counter also reports Up and Down, held or not.
-const COUNTER_TABLE: RuleTable = {
-  rules: [...NAVIGATION, { name: "step", on: { event: "key", keys: [namedKey("ArrowUp"), namedKey("ArrowDown")], repeat: true }, do: [{ type: "report" }] }],
-};
-
-function front(): Screen {
-  const screen = new Screen();
-  screen.header("HELLO");
-  screen.doubleHeight(2, 0, Colour.Yellow, "Hello, teletext");
-  screen.coloured(5, 0, Colour.White, "101  The time");
-  screen.coloured(6, 0, Colour.White, "200  Your own counter");
-  screen.fastext([CLOCK, COUNTER, null, null]);
-  screen.coloured(24, 0, Colour.Red, "Clock");
-  screen.coloured(24, 10, Colour.Green, "Counter");
-  return screen;
-}
-
-function clock(context: Context): Screen {
-  const screen = new Screen();
-  screen.header("HELLO");
-  screen.coloured(2, 0, Colour.Cyan, new Date(context.epochMs()).toISOString());
-  screen.indexLink(FRONT);
-  return screen;
-}
-
-function counter(count: number): Screen {
-  const screen = new Screen();
-  screen.header("HELLO");
-  screen.doubleHeight(2, 0, Colour.Green, `Count ${count}`);
-  screen.text(6, 0, "Up and Down change it. Only this tab");
-  screen.text(7, 0, "sees it.");
-  screen.indexLink(FRONT);
-  return screen;
-}
-
-export class Hello implements Application {
-  readonly #counts = new Map<number, number>();
-
-  pages() {
-    return [
-      { page: FRONT, title: "Hello", section: "Start" },
-      { page: CLOCK, title: "The time" },
-      { page: COUNTER, title: "Your own counter" },
-    ];
-  }
-
-  start(context: Context): void {
-    context.publish("channel", FRONT, front());
-    context.publish("channel", CLOCK, clock(context));
-    context.publish("channel", COUNTER, counter(0));
-    context.wakeIn(SECOND_MS);
-  }
-
-  wake(context: Context): void {
-    context.publish("channel", CLOCK, clock(context));
-    context.wakeIn(SECOND_MS);
-  }
-
-  opened(connection: number, page: number, context: Context): void {
-    // The server keeps no table: send the page's at every selection.
-    context.rules({ connection }, page, SUB, page === COUNTER ? COUNTER_TABLE : PAGE_TABLE);
-    if (page === COUNTER) {
-      context.publish(connection, COUNTER, counter(this.#counts.get(connection) ?? 0));
-    }
-  }
-
-  input(connection: number, page: number, input: Input, context: Context): boolean {
-    if (page !== COUNTER || input.rule !== "step") {
-      return false;
-    }
-    const step = pressed(input, Key.Up) ? 1 : pressed(input, Key.Down) ? -1 : 0;
-    if (step === 0) {
-      return false;
-    }
-    const count = (this.#counts.get(connection) ?? 0) + step;
-    this.#counts.set(connection, count);
-    context.publish(connection, COUNTER, counter(count));
-    return true;
-  }
-
-  gone(connection: number): void {
-    this.#counts.delete(connection);
+  "name": "Script demo",
+  "initial_page": "100",
+  "scripts": {
+    "channel": "channel.js",
+    "pages": { "101": "teletext-page.js", "150": "typescript-page.js", "200": "regis-page.js" }
   }
 }
 ```
 
-`hello-ts/main.ts` runs it:
+A key is a page, `NNN`, or one sub-page, `NNN/SSSS`, in capitals, and names exactly that: `"1A0"` is page 1A0 shown with no sub-code, and `"1A0/0002"` that sub-page and no other. Nothing is inherited, because a sub-page is a page of its own. When a page file's `JS` line and `channel.ttx` both name a script for one page, the page file's is used and the other is not fetched; the browser logs the difference for you. `scripts.pages` holds at most 800 entries.
 
-```ts hello-ts/main.ts
-import { runChannel } from "neoteletext-server-ts-protocol";
-import { Hello } from "./hello.ts";
+**What a script's life is.** A page's script starts when its page opens and ends when the page is left: a sub-page changed is a page left, and nothing is carried across. A hidden tab pauses it. A handler that throws is logged, and a script that fails 16 times in a row is stopped. A script that passes a time, memory or stack limit is stopped for good, with its last picture left on screen, until the viewer reloads. Every bounded resource is counted in the script's budget, which `nt.budget()` reads and the runner reports (section 19).
 
-await runChannel([new Hello()]);
+**Drawing.** `nt.teletext.page.put(row, column, text, style)` writes text with its spacing attributes worked out for it; `nt.teletext` also has the enhancement data, objects, sprites, controls, the Colour Map, mosaic surfaces and an 80 by 69 sixel bitmap ([`script-api.md`](../docs/script-api.md) section 5). A ReGIS page draws through `nt.regis` and a NAPLPS page through `nt.naplps` (sections 6 and 7 there, and section 16 here). Everything one step of the script changed appears together.
+
+## 13. The channel-level script
+
+`scripts.channel` in `channel.ttx` names the **channel-level script**. It starts when a tab opens the channel, before the first page's own script, and lives on while the viewer moves from page to page, until the tab leaves the channel. It is where a channel keeps what outlasts a page: a player that plays on across pages, a count, a mark on every page.
+
+- Its manifest names no renderer: `/*! nt {"api":3,"stream":true} */` is neoteletext-channel-hackaday's.
+- It hears `pageshow` and `pagehide` as the viewer moves, and the page's input after the page's own script.
+- It draws only in the overlay layer, layer 3, of the page shown, in that page's renderer: teletext sprites and controls, ReGIS drawings, NAPLPS objects. What it drew goes with the page, so it draws again on every `pageshow`.
+- It shares state with page scripts only through `nt.shared`.
+
+neoteletext-channel-scriptdemo's `pages/channel.ts` counts the pages opened in `nt.shared` and keeps a clock in the top right corner of every page; neoteletext-channel-hackaday's plays the podcast on across pages.
+
+**A channel with `push` in `channel.ttx` runs no script at all.** `push` made a channel live on the retired server, and its `scripts` member is then ignored and the fact logged. No channel has `push` now; leave it out.
+
+## 14. Building scripts from TypeScript
+
+The channels write their scripts in TypeScript and build them into the channel's folder. Two ways are in use.
+
+**Each page compiled alone,** as neoteletext-channel-scriptdemo does and [`getting-started.md`](getting-started.md) section 6 shows whole: each page is one `.ts` file with no `import`, its manifest the comment it begins with, compiled by `tsc` to `NAME.js`. The compiler keeps a comment that opens with `/*!`. Checking each file as a module of its own (`"moduleDetection": "force"`) keeps two pages' top-level names apart, as each runs in its own context.
+
+**Each page bundled,** for code that imports from other files or packages: the component library's `buildPage` (section 15) bundles a page's entry and what it imports into one classic script with Rolldown, writes its manifest from the options and the components it holds, and checks the script's size. neoteletext-channel-audiodemo, neoteletext-channel-demosite and neoteletext-channel-hackaday bundle with it; neoteletext-channel-naplpsdemo bundles with Rolldown in its own build.
+
+Either way, the pages are compiled against the script API's declarations, `types/nt.d.ts` of `neoteletext-ui-components`, with ES2023 and no DOM or Node:
+
+```json
+{ "compilerOptions": { "lib": ["es2023"], "types": ["neoteletext-ui-components/nt"], "strict": true } }
 ```
 
-The things to notice:
-
-- Page numbers are hexadecimal: `0x100`, not `100`.
-- **The table.** `opened` sends each page's table, because the server keeps none and a page without one sends nothing. `digits` and `colours` report the keys a television remote has. The kit uses what they report to move, as a remote does: three digits select a page, and the coloured keys and F1 to F4 follow the page's `fastext` links. The counter's table adds `step`, which reports Up and Down. A click on a page's Fastext prompt needs no rule: the browser follows a link it can see by itself. `ownsDigits` and `ownsColourKeys` in `pages()` keep those keys for your page.
-- `publish("channel", ...)` makes one shared copy for everyone. `publish(connection, ...)` makes one tab's own, which that tab sees in place of the channel's.
-- Publishing a page again is how a page changes. You send the whole page and the server sends each tab only the rows that changed.
-- `pages()` is the channel's list of pages. A page not in it cannot be published.
-- `input` gets only what a rule reported, with the rule's name in `input.rule`, and returns `true` when it took the key.
-- `gone` is the connection closing. Forget what you kept for it.
-
-### Python
-
-The kit is in `neoteletext-server-channels/kits/python`, the package `neoteletext_app`, and is the TypeScript kit's equal, call for call. It depends on `jsonschema` and the four packages it needs, each pinned in its `pyproject.toml`, for checking every message against the schema.
+Take the library as its release, a tarball kept in the channel's `vendor/`:
 
 ```sh
-mkdir -p hello-py
-cat > hello-py/pyproject.toml <<EOF
-[project]
-name = "hello-channel"
-version = "0.1.0"
-requires-python = ">=3.13"
-dependencies = ["neoteletext-app"]
-
-[dependency-groups]
-dev = ["pytest"]
-
-[tool.uv.sources]
-neoteletext-app = { path = "$PYTHON_KIT" }
-EOF
+# in neoteletext-ui-components: its build runs first
+npm pack --pack-destination ../neoteletext-channel-NAME/vendor
+# in the channel's repository
+npm install --save-dev ./vendor/neoteletext-ui-components-0.1.0.tgz
 ```
 
-`PYTHON_KIT` is the path of `kits/python`. `hello-py/hello.py`:
+The build itself is the channel's own: a `build/build.ts` that Node runs, writing `dist/<short name>/` afresh from the channel's sources, so that `dist/` is the whole channel and nothing else. A build that also checks what it wrote, as neoteletext-channel-scriptdemo's `build/check-channel.ts` does (every script named exists and begins with its manifest, every key is a page), catches a broken channel before a viewer does.
 
-```python hello-py/hello.py
-"""A live channel: a shared front page, a clock, and a page of each tab's own. main.py runs it."""
+## 15. The component library
 
-import datetime
+`neoteletext-ui-components` draws pages from components, as a web page is drawn from elements: frames, text, menus, tables, fields, buttons, charts, clocks, players, polls and more, each drawn on teletext, ReGIS or NAPLPS. A page is a TypeScript file that imports the library; `buildPage` bundles the parts it uses into the page's script. Its README is the full guide; this is how a channel uses it.
 
-from neoteletext_app import named_key, physical_key
-from neoteletext_app.app import App, connection_hears
-from neoteletext_app.copies import CHANNEL
-from neoteletext_app.event import Event
-from neoteletext_app.protocol_types import RuleTable
-from neoteletext_app.screen import Colour, Screen
+A page, from the README:
 
-FRONT = 0x100
-CLOCK = 0x101
-COUNTER = 0x200
-SUB = 0
-SECOND_MS = 1000
+```ts
+import { type Child, Colour, Component, Frame, h, startPage, TextField } from "neoteletext-ui-components";
 
-# A page sends nothing until its table asks. These two rules report the
-# digits and the coloured keys, which the kit selects pages by.
-COLOUR_KEYS = ["F1", "F2", "F3", "F4", "ColorF0Red", "ColorF1Green", "ColorF2Yellow", "ColorF3Blue"]
-NAVIGATION = [
-    {"name": "digits", "on": {"event": "key", "keys": [physical_key(digit) for digit in "0123456789"]}, "do": [{"type": "report"}]},
-    {"name": "colours", "on": {"event": "key", "keys": [named_key(key) for key in COLOUR_KEYS]}, "do": [{"type": "report"}]},
-]
-PAGE_TABLE: RuleTable = {"rules": NAVIGATION}
-# The counter also reports Up and Down, held or not.
-STEP = {"name": "step", "on": {"event": "key", "keys": [named_key("ArrowUp"), named_key("ArrowDown")], "repeat": True}, "do": [{"type": "report"}]}
-COUNTER_TABLE: RuleTable = {"rules": [*NAVIGATION, STEP]}
+class Greeting extends Component<object, { readonly name: string }> {
+  override state = { name: "" };
 
+  override render(): Child {
+    return h(
+      Frame,
+      { title: "Hello", background: Colour.Blue },
+      h(TextField, { label: "Name", longest: 20, autoFocus: true, onSubmit: (name: string) => this.setState({ name }) }),
+      this.state.name === "" ? null : `Hello, ${this.state.name}`,
+    );
+  }
+}
 
-def front() -> Screen:
-    screen = Screen()
-    screen.header("HELLO")
-    screen.double_height(2, 0, Colour.YELLOW, "Hello, teletext")
-    screen.coloured(5, 0, Colour.WHITE, "101  The time")
-    screen.coloured(6, 0, Colour.WHITE, "200  Your own counter")
-    screen.fastext([CLOCK, COUNTER, None, None])
-    screen.coloured(24, 0, Colour.RED, "Clock")
-    screen.coloured(24, 10, Colour.GREEN, "Counter")
-    return screen
-
-
-def clock(epoch_ms: int) -> Screen:
-    screen = Screen()
-    screen.header("HELLO")
-    now = datetime.datetime.fromtimestamp(epoch_ms / SECOND_MS, datetime.UTC)
-    screen.coloured(2, 0, Colour.CYAN, now.isoformat(timespec="seconds"))
-    screen.index_link(FRONT)
-    return screen
-
-
-def counter(count: int) -> Screen:
-    screen = Screen()
-    screen.header("HELLO")
-    screen.double_height(2, 0, Colour.GREEN, f"Count {count}")
-    screen.text(6, 0, "Up and Down change it. Only this tab")
-    screen.text(7, 0, "sees it.")
-    screen.index_link(FRONT)
-    return screen
-
-
-class Hello(App):
-    def __init__(self) -> None:
-        super().__init__({FRONT: "Hello", CLOCK: "The time", COUNTER: "Your own counter"}, {FRONT: "Start"})
-        self.counts: dict[int, int] = {}
-
-    async def on_start(self) -> None:
-        self.publish(CHANNEL, FRONT, front())
-        self.publish(CHANNEL, CLOCK, clock(self.epoch_ms()))
-        self.publish(CHANNEL, COUNTER, counter(0))
-        self.wake_in(SECOND_MS)
-
-    async def on_wake(self) -> None:
-        self.publish(CHANNEL, CLOCK, clock(self.epoch_ms()))
-        self.wake_in(SECOND_MS)
-
-    async def on_opened(self, connection: int, page: int) -> None:
-        # The server keeps no table: send the page's at every selection.
-        self.rules(connection_hears(connection), page, SUB, COUNTER_TABLE if page == COUNTER else PAGE_TABLE)
-        if page == COUNTER:
-            self.publish(connection, COUNTER, counter(self.counts.get(connection, 0)))
-
-    async def on_input(self, connection: int, page: int, event: Event, sub: int) -> bool:  # noqa: ARG002
-        if page != COUNTER or event.rule != "step":
-            return False
-        step = 1 if event.pressed_key("ArrowUp") else -1 if event.pressed_key("ArrowDown") else 0
-        if step == 0:
-            return False
-        self.counts[connection] = self.counts.get(connection, 0) + step
-        self.publish(connection, COUNTER, counter(self.counts[connection]))
-        return True
-
-    async def on_gone(self, connection: int) -> None:
-        self.counts.pop(connection, None)
+startPage(h(Greeting, {}));
 ```
 
-`hello-py/main.py` runs it with the kit's `run`:
+Built:
 
-```python hello-py/main.py
-from neoteletext_app.app import run
+```ts
+import { writeFileSync } from "node:fs";
+import { buildPage } from "neoteletext-ui-components/build";
 
-from hello import Hello
-
-run(Hello())
+const page = await buildPage("src/pages/greeting.ts");
+writeFileSync("channel/greeting.js", page.code);
 ```
+
+`buildPage` writes the manifest itself: `"api": 3`, the renderer, and every key, text, pointer, network and stream claim the bundled components make, with the `keys` and `network` its options add for the page's own code. Its other options are `sounds`, the sound files the page loads, `tick`, `language`, and `channel: true` for a channel-level script, whose manifest names no renderer (`startChannelPlayer` is a player for one).
+
+**The `renderer` option.** `buildPage(entry, { renderer: "regis" })` builds the page for ReGIS, and `"naplps"` for NAPLPS; teletext when it is left out. The manifest names it, the page's `startPage` draws in it, and the bundle holds that renderer's drawing code alone, so a teletext page carries no picture code. The same components are laid out on each renderer's own grid: 40 columns by 25 rows on teletext, 60 by 27 cells of 16 by 20 pixels on ReGIS, and 80 by 27 cells of 12 by 20 dots on NAPLPS. `startPage` takes no renderer. The README does not describe this option yet; the library's `build/build-page.ts` and its CHANGELOG do.
+
+**A page file for a component page.** `pageFile(h(Greeting, {}), 0x401)` gives the TTI of the page's first render, with its title, its Fastext links and their prompts, so the page shows before its script runs and a receiver with no scripts sees it. neoteletext-channel-home writes its pages so, with no script at all. Keep `startPage` in an entry file of its own, apart from the component, so the build can import the component without starting a page.
+
+**`nt.ui`.** The browser also has components of its own, `nt.ui` ([`script-api.md`](../docs/script-api.md) section 8). The library's `ui` takes the same calls, so a script written against `nt.ui` moves to the library by calling `ui.menu(...)` where it called `nt.ui.menu(...)`.
+
+**Testing.** `neoteletext-ui-components/fake` gives `FakePage`, a fake `nt` to run a page on in the channel's own tests, with no runner.
+
+How the channels take it: neoteletext-channel-audiodemo, neoteletext-channel-demosite and neoteletext-channel-hackaday bundle it into their scripts; neoteletext-channel-home uses its `pageFile` alone; neoteletext-channel-naplpsdemo, neoteletext-channel-regisdemo and neoteletext-channel-musicplayer take only its declarations.
+
+## 16. Pictures: ReGIS and NAPLPS pages
+
+A page can be a ReGIS or NAPLPS picture in place of teletext: lines, curves, fills and text, on a screen of 960 by 540. ReGIS is the graphics language of DEC's terminals and NAPLPS the North American videotex standard. The browser draws both. There are two ways to make one.
+
+**A picture in a page file.** A page's T42 file carries the picture as records after its teletext packets, and `neottx convert --to channel` writes it:
 
 ```sh
-(cd hello-py && uv sync)
+neottx convert pages.tti --to channel -o site --page 200/0001 --regis map.regis --links links.json
 ```
 
-The differences from TypeScript: an application is a subclass of `App`, given its pages and their sections; every handler is `async` and named `on_...`; the program answers through `self`, and names its audience with `connection_hears`, `page_hears`, `connections_hear` or `everyone_hears`. `App.run` is not how a program starts: it is the rule table's `run` command, which runs a group of a page's table at once. A program starts with the module's `run(app)`.
+`--regis FILE` or `--naplps FILE` gives the picture, which is at most 1,048,576 bytes. `--links FILE` makes parts of it links, a JSON array such as `[{"drawing": 3, "target": "300"}]` (`"object"` in place of `"drawing"` for NAPLPS); `--cursor N` names the drawing or object that is the sub-page's cursor; and `--objects FILE` gives a NAPLPS picture's objects. The teletext page of the same sub-page goes with it, so a receiver with no ReGIS or NAPLPS shows that. neoteletext-channel-regisdemo's build writes its pictures so, as sub-page files, and [`getting-started.md`](getting-started.md) section 5 makes one.
 
-### Run them
-
-The **channels file** tells the server what to serve. A `directory` is taken from the file's own folder, and a `folder` is letters, digits, `-` and `_`. It becomes the address, so do not use one that looks like a page number, `contents` or `wall`. `default_rules` is what a page has when your program sent it no table: `"none"`, the default, sends nothing, and `"send_all"` sends every event, for a channel written before the rule table. Write `"none"` and give every page its table.
+A picture comes from a file you write or draw, from text, or from a photograph:
 
 ```sh
-cat > channels.json <<'EOF'
-{"channels":[
-  {"folder":"hello","name":"Hello","command":["node","main.ts"],"directory":"hello-ts","default_rules":"none"},
-  {"folder":"hellopy","name":"Hello from Python","command":["uv","run","--frozen","--no-dev","python","main.py"],"directory":"hello-py","default_rules":"none"}
-]}
-EOF
+neottx write-text --language el --picture regis --to channel --page 200/0001 news.txt site
+neottx-picture photo.jpg photo.regis --to regis --colours 16
+neottx check map.regis
+neottx render map.regis 100 -o map.png
 ```
 
-Start the server. It starts each program, and starts it again if it ends.
+A picture made for the old screens, the VT340's 800 by 480 for ReGIS, or NAPLPS as the old decoder showed it, is converted with `neottx regis-convert` or `neottx naplps-convert`.
+
+**A script page drawn in ReGIS or NAPLPS.** A script whose manifest names `"renderer": "regis"` draws through `nt.regis`, and `"naplps"` through `nt.naplps`: drawings, animation, objects that answer the pointer. The component library builds a ReGIS or NAPLPS page with its `renderer` option (section 15). `api/examples/` in this repository has worked examples of each, and neoteletext-channel-scriptdemo has a page and a game in each.
+
+A JavaScript page with no page file opens blank in the renderer its manifest names. A script over a page file must match the page file's renderer, and a page file with no picture is teletext: so neoteletext-channel-naplpsdemo gives each of its script pages a page file whose picture is one byte, a SHIFT IN, which draws nothing, and its script paints over that.
+
+## 17. Sound
+
+The desktop browser plays sound a script asks for, on a mixer of four channels, `nt.sound.channels[0]` to `[3]`. [`script-api.md`](../docs/script-api.md) section 3.5 is the whole of it, and the generated `api/generated/nt-audio-settings.d.ts` every device's settings.
+
+| Sound | How a script plays it | How it is made |
+|---|---|---|
+| Short sounds, loaded whole | Name the file in the manifest's `sounds`; `const file = await nt.sound.load("NAME.ttau")`, then `nt.sound.channels[n].play(file.handle("LABEL"))` | `neottx sound pack NAME.ttau --opus LABEL=FILE.opus ...` |
+| A synthesizer's bank, instruments and event sounds | Loaded the same way, then played by the device | `neottx sound pack` with `--bank`, `--local` and `--events`, as neoteletext-channel-musicplayer's build does |
+| A long sound, streamed | `"stream": true` in the manifest; `nt.sound.stream(channel, "NAME.ttau", { from, gain })` | `neottx sound stream NAME.ttau --label TEXT FILE.opus` |
+| A synthesizer or effect, played live | `nt.sound.channels[n].start("synth303")`, then the device's notes and settings | Nothing: sixteen kinds are built in, which `nt.sound.kinds` lists |
+
+Encode with ffmpeg to Opus, mono, 48 kHz, 20-millisecond packets at a constant rate:
 
 ```sh
-teletext-server --listen 127.0.0.1:8090 --origin http://127.0.0.1:8090 --channels channels.json --log-format text
+ffmpeg -i in.wav -ac 1 -ar 48000 -c:a libopus -b:a 16k -vbr off -frame_duration 20 out.opus
 ```
+
+A sound file is at most 1,048,576 bytes and 32 sounds, a label 1 to 64 bytes. A stream file has no bound on its size, and is read in byte ranges, which its server must answer; neoteletext-channel-hackaday streams its podcast so, from stream files built apart from its folder and served in it. Name both as scripts are named, with `.ttau`: `chime.ttau`. `neottx sound check FILE` reads either as the browser does.
+
+The component library has its own way: `startPage(root, { sounds: "sounds.ttau" })` with `buildPage(entry, { sounds: ["sounds.ttau"] })`, its `writeSoundWaves` to write tones as WAVE files to encode, and `startChannelPlayer` for sound that plays on across pages.
+
+**Sound in a page file.** `neottx sound --page 100 IN OUT.t42` writes a sound and the command that plays it as packets to append to a page's `NNN.t42`; `--codec opus` takes an Opus file. The desktop browser plays only Opus: the IMA ADPCM and PCM that `neottx sound` also writes, its default being IMA ADPCM, are for microcontroller receivers. No channel uses this now, and it was not tried in the browser for this guide.
+
+A page opened from a folder on disk has no sound files: its loads fail. Serve the folder to hear them.
+
+## 18. Talking to a server
+
+A script with `"network": true` in its manifest has the web's `fetch`, `EventSource` and `WebSocket`, with cookies kept for the channel alone. It may reach its own channel's address, and any other server whose answers allow it, as on the web. A channel that needs a server of its own, for a guestbook, a poll, a shared wall or a live count, mounts an app on one of NeoTeletext's two generic back ends, in Python or Node, under its own folder's address: `api/wall` beside `100.tti`. [`backends.md`](backends.md) is the guide to writing one, and [`getting-started.md`](getting-started.md) uses none.
+
+## 19. Testing with kept runs
+
+`neoteletext-script-run` runs a page of a built channel's folder with no browser, through the same script host and the same drawing and sound code, and keeps its pictures, sound, log and budget. [`getting-started.md`](getting-started.md) section 7 is a first run, and [`debugging.md`](debugging.md) section 5 lists its options. This section is how neoteletext-channel-scriptdemo and neoteletext-channel-audiodemo keep a run of every page and check them all; it was written from their files.
+
+`runs/runs.txt` lists the runs, one a line: the page, how many ticks it runs, and the ticks at which its screen is kept.
 
 ```text
-INFO program: the program started channel="hello" program="node"
-INFO teletext_server: serving version="0.1.0" listen=127.0.0.1:8090 origin="http://127.0.0.1:8090" channels="hello, hellopy"
-INFO program: the program started channel="hellopy" program="uv"
+# PAGE TICKS PICTURES
+101 30 29
+108 150 10,149
+142 90 0,40,89
 ```
 
-Check each one. The server is on `127.0.0.1`, and a local address needs `--allow-local`.
+`runs/PAGE/` holds what one run needs and what it made:
 
-```sh
-neottx probe http://127.0.0.1:8090/hello/ --allow-local 127.0.0.1 --select 101 --select 200
-```
-
-```text
-channel     http://127.0.0.1:8090/hello/
-entry file  read: "Hello"
-initial     page 100
-said        connecting
-handshake   accepted: neottx.10
-protocol    input protocol 10, WELCOME received
-selection   100: a page in 320 ms
-selection   101: a page in 308 ms
-selection   200: a page in 309 ms
-selection   8FC: DENIED 404 for "8FC" in 5 ms
-result      no fault
-```
-
-The Python channel answered the same. `DENIED 404` for `8FC` is the channel doing the right thing. `DENIED 503` is a fault: your program did not answer within 5 seconds, or is not running. `probe` then exits with an error. You can meet this right after starting the server, before your program is ready.
-
-Then try it by hand:
-
-```
-neottx view http://127.0.0.1:8090/hello/200 --allow-local 127.0.0.1
-```
-
-This was driven through a pseudo-terminal, with both programs: Up raised the count and Down lowered it. `neottx view` holds each page's table as the browser does and sends only what it reports, so `q` does not quit. Press Control-] to take the keys back. Open it at the counter's address, as here: `neottx view` sends no selection before its first page arrives, so the server answers it with the initial page before it has the selection, and the table your program sends for that first page does not reach it (section 19).
-
-**To change a program,** stop it and the server starts it again, at once if it had run for 5 seconds or more. Anything it wrote to standard error goes to the server's log. Never print to standard output: that is the protocol, and a stray line is refused.
-
-**Test it without a server.** Each kit has a harness that drives a program as the server does. `hello-ts/hello.test.ts`:
-
-```ts hello-ts/hello.test.ts
-import assert from "node:assert/strict";
-import { test } from "node:test";
-
-import { Key } from "neoteletext-server-ts-protocol";
-import { Harness, shows } from "neoteletext-server-ts-protocol/testing";
-import { Hello } from "./hello.ts";
-
-const COUNTER = 0x200;
-
-test("the counter sends its table and counts Up for its own tab", () => {
-  const harness = new Harness([new Hello()]);
-  const first = harness.join(harness.viewer("alice"), COUNTER);
-  const second = harness.join(harness.viewer("alice"), COUNTER);
-  const tables = harness.sent.filter((sent) => sent["type"] === "rules");
-  assert.equal(tables.length, 2, "one table for each tab's selection");
-  harness.fire(first, "step", { kind: "key", action: "press", key: Key.Up, mods: 0, text: null, base: null } as never);
-  assert.ok(shows(harness.own(first, COUNTER), "Count 1"));
-  assert.ok(shows(harness.own(second, COUNTER), "Count 0"), "the other tab has its own count");
-  harness.close(first);
-  assert.deepEqual(harness.errors, []);
-});
-```
-
-`hello-py/test_hello.py`, with `pytest` added to the project's `dev` group:
-
-```python hello-py/test_hello.py
-from neoteletext_app.testing import Harness
-
-from hello import COUNTER, Hello
-
-
-def test_the_counter_sends_its_table_and_counts_up_for_its_own_tab() -> None:
-    harness = Harness(Hello())
-    first = harness.join(harness.viewer("alice"), COUNTER)
-    second = harness.join(harness.viewer("alice"), COUNTER)
-    assert len([sent for sent in harness.sent if sent["type"] == "rules"]) == 2
-    harness.fire(first, "step", {"kind": "key", "action": "press", "key": "ArrowUp", "mods": 0, "text": None, "base": None})
-    assert any(b"Count 1" in row for row in harness.own(first, COUNTER))
-    assert any(b"Count 0" in row for row in harness.own(second, COUNTER))
-    harness.close(first)
-```
-
-`harness.fire` gives the program what a rule's firing reports, as the browser sends it. Run on 19 November 2026, Node 24.21.0 and Python 3.14.4:
-
-```
-$ node --test hello.test.ts
-✔ the counter sends its table and counts Up for its own tab (23.668127ms)
-ℹ tests 1
-ℹ pass 1
-ℹ fail 0
-$ uv run pytest -q test_hello.py
-.                                                                        [100%]
-1 passed in 0.12s
-```
-
-[`servers.md`](servers.md) section 3.2 has more on tests.
-
-## 14. More of what a live page can do
-
-This program shows the rest, with a Python program after it. Every call below was run.
-
-First write a page in French and one in Russian, for it to publish:
-
-```sh
-mkdir -p more-ts/vendor
-cp hello-ts/vendor/*.tgz more-ts/vendor/
-cp hello-ts/package.json more-ts/
-(cd more-ts && npm install --ignore-scripts --no-audit --no-fund)
-printf 'Bonjour à tous\nÇa coûte 5 €, déjà vu\n' > more-ts/fr.txt
-printf 'Привет, мир\n' > more-ts/ru.txt
-neottx write-text --set french --page 500 more-ts/fr.txt more-ts/500.tti
-neottx write-text --set russian-bulgarian --page 501 more-ts/ru.txt more-ts/501.tti
-```
-
-`more-ts/more.ts`, run by a `main.ts` like the first channel's:
-
-```ts more-ts/more.ts
-// Sub-pages, other languages, a query, viewer state, sound, a mosaic, a
-// redirect and a public page. main.ts runs it.
-import { readFileSync } from "node:fs";
-import {
-  type Application,
-  type Context,
-  type EncodedOpus,
-  type Input,
-  type PageDescription,
-  type PageRequest,
-  type Viewer,
-  Colour,
-  Key,
-  Screen,
-  Sixels,
-  clicked,
-  ffmpegOpus,
-  namedKey,
-  physicalKey,
-  pressed,
-} from "neoteletext-server-ts-protocol";
-import type { RuleTable } from "neoteletext-server-ts-protocol/protocol";
-
-const FRONT = 0x100;
-const STORY = 0x400;
-const FRENCH = 0x500;
-const RUSSIAN = 0x501;
-const SEARCH = 0x600;
-const CHIME = 0x700;
-const PICTURE = 0x701;
-const SUB = 0;
-const FIRST_STORY_SUB = 1;
-const HEXADECIMAL = 16;
-const SOUND = { handle: 1, generation: 0 };
-const SOUND_RATE = 8000;
-const SOUND_SAMPLES = SOUND_RATE / 4;
-const TONE_HZ = 440;
-const TONE_LEVEL = 8000;
-const FULL_GAIN = 100;
-const SIXELS_WIDE = 20;
-const SIXELS_HIGH = 12;
-
-const NAVIGATION: RuleTable["rules"] = [
-  { name: "digits", on: { event: "key", keys: [..."0123456789"].map(physicalKey) }, do: [{ type: "report" }] },
-  {
-    name: "colours",
-    on: { event: "key", keys: ["F1", "F2", "F3", "F4", "ColorF0Red", "ColorF1Green", "ColorF2Yellow", "ColorF3Blue"].map(namedKey) },
-    do: [{ type: "report" }],
-  },
-];
-const PAGE_TABLE: RuleTable = { rules: NAVIGATION };
-// The chime's page reports Enter, x and a press of the mouse anywhere on it.
-const CHIME_TABLE: RuleTable = {
-  rules: [
-    ...NAVIGATION,
-    { name: "chime", on: [{ event: "key", keys: [namedKey("Enter"), physicalKey("x")] }, { event: "press", target: "page" }], do: [{ type: "report" }] },
-  ],
-};
-
-function page(title: string, line: string): Screen {
-  const screen = new Screen();
-  screen.header("MORE");
-  screen.coloured(1, 0, Colour.Yellow, title);
-  screen.text(3, 0, line);
-  screen.indexLink(FRONT);
-  return screen;
-}
-
-function tone(): Int16Array {
-  const samples = new Int16Array(SOUND_SAMPLES);
-  samples.forEach((_, index) => {
-    samples[index] = Math.round(TONE_LEVEL * Math.sin((2 * Math.PI * TONE_HZ * index) / SOUND_RATE));
-  });
-  return samples;
-}
-
-function cross(): Screen {
-  const screen = new Screen();
-  const sixels = new Sixels(SIXELS_WIDE, SIXELS_HIGH);
-  for (let at = 0; at < SIXELS_HIGH; at += 1) {
-    sixels.set(at, at, true);
-    sixels.set(SIXELS_WIDE - 1 - at, at, true);
-  }
-  sixels.draw(screen, 2, 1, Colour.Green);
-  return screen;
-}
-
-export class More implements Application {
-  readonly #queries = new Map<number, string>();
-  readonly #chimes = new Map<Viewer, number>();
-  #encoded: EncodedOpus | undefined;
-
-  pages() {
-    return [
-      { page: FRONT, title: "More", section: "Examples" },
-      { page: STORY, title: "A story in three sub-pages" },
-      { page: FRENCH, title: "Bonjour", section: "Languages" },
-      { page: RUSSIAN, title: "Privet" },
-      { page: SEARCH, title: "Reads its address" },
-      { page: CHIME, title: "Press Enter for a chime" },
-      { page: PICTURE, title: "A mosaic drawn from code" },
-    ];
-  }
-
-  start(context: Context): void {
-    context.publish("channel", FRONT, page("More", "See 400, 500, 501, 600, 700 and 701"));
-    // Sub-pages: one page, three screens, numbered 0001 to 0003 by the kit.
-    context.publishSubpages("channel", STORY, [
-      { screen: page("Part one", "It was a dark and stormy night."), title: "Part one" },
-      { screen: page("Part two", "The rain fell."), title: "Part two" },
-      { screen: page("Part three", "The end."), title: "Part three" },
-    ]);
-    // Languages: a TTI file keeps its character set.
-    context.publishTti("channel", FRENCH, readFileSync("500.tti", "utf8"));
-    context.publishTti("channel", RUSSIAN, readFileSync("501.tti", "utf8"));
-    context.publish("channel", SEARCH, page("Reads its address", "Open 600?q=teletext"));
-    context.publish("channel", CHIME, page("Press Enter for a chime", "Or click anywhere. x goes back."));
-    context.publish("channel", PICTURE, cross());
-    // Sound: encoded once, here, and sent to each viewer who opens the page.
-    this.#encoded = ffmpegOpus().sound(tone(), SOUND_RATE);
-  }
-
-  // Every selection comes here first, with the address's query: a step to
-  // another sub-page too, which is another page with a table of its own.
-  request(connection: number, selected: number, request: PageRequest | null, context: Context): void {
-    if (request === null) {
-      return;
-    }
-    if (selected === SEARCH) {
-      this.#queries.set(connection, request.query["q"] ?? "nothing");
-    }
-    // The server keeps no table: send the sub-page's at every selection.
-    const [, asked] = request.path.split("/");
-    const sub = asked === undefined ? (selected === STORY ? FIRST_STORY_SUB : SUB) : Number.parseInt(asked, HEXADECIMAL);
-    context.rules({ connection }, selected, sub, selected === CHIME ? CHIME_TABLE : PAGE_TABLE);
-  }
-
-  opened(connection: number, opened: number, context: Context): void {
-    if (opened === SEARCH) {
-      context.publish(connection, SEARCH, page("You asked for", this.#queries.get(connection) ?? "nothing"));
-    }
-    if (opened === CHIME && this.#encoded !== undefined) {
-      context.sound({ connection }, { kind: "opus", ...SOUND, ...this.#encoded });
-    }
-  }
-
-  input(connection: number, on: number, input: Input, context: Context): boolean {
-    if (on !== CHIME || input.rule !== "chime") {
-      return false;
-    }
-    if (pressed(input, "x")) {
-      context.redirect(connection, FRONT);
-      return true;
-    }
-    if (pressed(input, Key.Enter) || clicked(input)) {
-      context.sound({ connection }, { kind: "play", channel: 0, ...SOUND, gain: FULL_GAIN, fade_ms: 0, loop: false, after: false, duck: 0 });
-      context.authorLog({ connection }, "I", "chime played", CHIME);
-      const viewer = context.viewer(connection);
-      if (viewer === null) {
-        // The press is the viewer's act that a state request needs.
-        context.requestState(connection);
-      } else {
-        const chimes = (this.#chimes.get(viewer) ?? 0) + 1;
-        this.#chimes.set(viewer, chimes);
-        context.publish(connection, CHIME, page("Press Enter for a chime", `You have chimed ${chimes} times.`));
-      }
-      return true;
-    }
-    return false;
-  }
-
-  viewerBegan(connection: number, viewer: Viewer, remembered: boolean, context: Context): void {
-    context.log(`connection ${connection} has a viewer, remembered ${remembered}`);
-    this.#chimes.set(viewer, this.#chimes.get(viewer) ?? 0);
-  }
-
-  gone(connection: number): void {
-    this.#queries.delete(connection);
-  }
-
-  // What a web visitor may see of a page. Nothing, unless you say so here.
-  describe(asked: number): PageDescription | null {
-    return asked === FRONT ? { public: true, title: "More", text: "A channel of examples." } : null;
-  }
-}
-```
-
-`more.py`, in `hello-py` beside `hello.py`, does some of the same in Python. Copy `500.tti` beside it first.
-
-```sh
-cp more-ts/500.tti hello-py/
-```
-
-```python hello-py/more.py
-"""Sub-pages, another language, a query, a redirect and a public page."""
-
-from pathlib import Path
-
-from neoteletext_app import named_key
-from neoteletext_app.app import App, PageDescription, PageRequest, Subpage, connection_hears, run
-from neoteletext_app.copies import CHANNEL
-from neoteletext_app.event import Event
-from neoteletext_app.protocol_types import RuleTable
-from neoteletext_app.screen import Colour, Screen
-
-from hello import NAVIGATION
-
-FRONT = 0x100
-STORY = 0x400
-FRENCH = 0x500
-SEARCH = 0x600
-SUB = 0
-FIRST_STORY_SUB = 1
-HEXADECIMAL = 16
-
-PAGE_TABLE: RuleTable = {"rules": NAVIGATION}
-# The search page also reports Enter, which goes back to the front page.
-BACK = {"name": "back", "on": {"event": "key", "keys": [named_key("Enter")]}, "do": [{"type": "report"}]}
-SEARCH_TABLE: RuleTable = {"rules": [*NAVIGATION, BACK]}
-
-
-def page_of(title: str, line: str) -> Screen:
-    screen = Screen()
-    screen.header("MORE")
-    screen.coloured(1, 0, Colour.YELLOW, title)
-    screen.text(3, 0, line)
-    screen.index_link(FRONT)
-    return screen
-
-
-class More(App):
-    def __init__(self) -> None:
-        super().__init__({FRONT: "More", STORY: "A story", FRENCH: "Bonjour", SEARCH: "Reads its address"})
-        self.queries: dict[int, str] = {}
-
-    async def on_start(self) -> None:
-        self.publish(CHANNEL, FRONT, page_of("More", "See 400, 500 and 600"))
-        story = [Subpage(page_of("Part one", "A dark and stormy night."), title="Part one"), Subpage(page_of("Part two", "The rain fell."), title="Part two")]
-        self.publish_subpages(CHANNEL, STORY, story)
-        self.publish_tti(CHANNEL, FRENCH, Path("500.tti").read_text(encoding="utf-8"))
-        self.publish(CHANNEL, SEARCH, page_of("Reads its address", "Open 600?q=teletext"))
-
-    async def on_request(self, connection: int, page: int, request: PageRequest | None) -> None:
-        if request is None:
-            return
-        if page == SEARCH:
-            self.queries[connection] = request["query"].get("q", "nothing")
-        # The server keeps no table: send the sub-page's at every selection.
-        _, _, asked = request["path"].partition("/")
-        sub = int(asked, HEXADECIMAL) if asked else FIRST_STORY_SUB if page == STORY else SUB
-        self.rules(connection_hears(connection), page, sub, SEARCH_TABLE if page == SEARCH else PAGE_TABLE)
-
-    async def on_opened(self, connection: int, page: int) -> None:
-        if page == SEARCH:
-            self.publish(connection, SEARCH, page_of("You asked for", self.queries.get(connection, "nothing")))
-
-    async def on_input(self, connection: int, page: int, event: Event, sub: int) -> bool:  # noqa: ARG002
-        if page == SEARCH and event.rule == "back" and event.pressed_key("Enter"):
-            self.redirect(connection, FRONT)
-            return True
-        return False
-
-    async def on_gone(self, connection: int) -> None:
-        self.queries.pop(connection, None)
-
-    def describe(self, page: int) -> PageDescription | None:
-        return PageDescription(title="More", text="A channel of examples.") if page == FRONT else None
-
-
-if __name__ == "__main__":
-    run(More())
-```
-
-Add both to `channels.json`, restart the server and probe them:
-
-```sh
-cat > channels.json <<'EOF'
-{"channels":[
-  {"folder":"hello","name":"Hello","command":["node","main.ts"],"directory":"hello-ts","default_rules":"none"},
-  {"folder":"hellopy","name":"Hello from Python","command":["uv","run","--frozen","--no-dev","python","main.py"],"directory":"hello-py","default_rules":"none"},
-  {"folder":"more","name":"More","command":["node","main.ts"],"directory":"more-ts","default_rules":"none"},
-  {"folder":"morepy","name":"More from Python","command":["uv","run","--frozen","--no-dev","python","more.py"],"directory":"hello-py","default_rules":"none"}
-]}
-EOF
-```
-
-```
-neottx probe http://127.0.0.1:8090/more/ --allow-local 127.0.0.1 --select 400 --select 400/0002 --select 500 --select 501 --select '600?q=teletext' --select 700 --select 701
-```
-
-```text
-selection   100: a page in 320 ms
-selection   400: a page in 308 ms
-selection   400/0002: a page in 307 ms
-selection   500: a page in 307 ms
-selection   501: a page in 307 ms
-selection   600?q=teletext: a page in 309 ms
-selection   700: a page in 345 ms
-selection   701: a page in 309 ms
-selection   8FC: DENIED 404 for "8FC" in 5 ms
-result      no fault
-```
-
-`morepy` answered 400/0002, 500 and `600?q=teletext` the same. Both programs' harness tests, `more.test.ts` and `test_more.py`, passed: the chime asks for viewer state and then counts, the search page reads its query, Enter on it redirects to 100, and a step to sub-page 0002 is sent that sub-page's table.
-
-**The table, page by page.** Every page here sends one in `request`, which comes for every selection, a step to another sub-page included, and carries the place selected in `path`. A sub-page is a page of its own for the table: 400/0002 has its own, and its own sixteen variables, so a page of several sub-pages sends a table for each one the viewer reaches. A rule binds up to four triggers to one group of commands: here a key trigger (`event: "key"`, a key set, `repeat` for held keys) and a press of the mouse anywhere on the page (`event: "press"`, `target: "page"`). Its group here is one `report` command, which sends what fired to your program. A group can also play a sound, set a variable, start a timer or animate, at once in the browser with no round trip; [`servers.md`](servers.md) section 2.8 and the protocol's part on the page rule table say how.
-
-**Sub-pages.** `publishSubpages` numbers them by place: one sub-page is 0000, and 2 to 79 are 0001 to 0079. In Python it is `publish_subpages`, with a list of `Subpage`. To change one sub-page without the others, use `put` and `remove`, which name sub-codes. A page's sub-page list reaches the receiver by itself, and the title of each is what you gave. The viewer steps with the browser's controls, and each step comes to your program as a new selection. `neottx view` cannot step a live page yet: `probe --select 400/0002` shows the sub-page is served.
-
-**Languages.** `Screen` writes English only, and folds any other character to its nearest: `é` becomes `e`, and what it cannot fold becomes `?`. For any other language, write the page with `neottx write-text`, then publish the file with `publishTti`, `publish_tti` in Python, which keeps the `OL,28` line and any X/26 marks. If the words change as the program runs, run `neottx write-text` from the program.
-
-**Input.** Your program hears only what a rule of the page's table reported, never every key. A key has an `action`, `press`, `repeat` or `release`, and a `key`, a W3C `KeyboardEvent.key` name such as `ArrowUp`, `Enter` or `a`. A mouse event has a `column` and a `row`. A release with `lost` set means the key never came up, because the viewer left; the server gives one only for a press a rule reported. Not every receiver reports releases: `neottx view` does not, except in a terminal with the Kitty keyboard protocol. A typed character is `typed(input)` or `character(input)` in TypeScript, and `event.typed` or `event.character` in Python. Draw what the viewer types on the page yourself, because the receiver draws nothing. `screen.cursor` places a cursor. In the browser, some keys never reach you: those with the browser's modifier, Command on macOS and Control-Shift elsewhere. Reference section 17 covers forms, and [DOC-1933](../PROTOCOL.html#DOC-1933) covers when a page is focused for input.
-
-**Links.** Use `fastext` for the coloured keys: the kit follows those when a rule reports them, and the browser follows a click on the prompt by itself. `keyLink`, `numberLink` and `textLink` are the program's `LN`, `LK` and `LT`. They travel with the sub-page as a LINKS record, and the browser acts on them itself, so a press on one never reaches the page's table. `neottx view` does not read LINKS records yet. Use them for what `fastext` cannot carry: links that leave the channel, and links on the page's own text.
-
-**Query.** The address `https://host/more/600?q=teletext` carries a query with the selection. It arrives in `request` before the page opens, and it goes with that one selection. It is untrusted: it comes from the viewer. Quote the page in your `--select` as above, and a shell will leave the `?` alone.
-
-**Each tab's own page.** Publish to the connection in place of `"channel"`. Forget it in `gone`, which comes when the tab closes. A restart of your program loses what it held in memory, and the server then sends each page the empty or the default table until your program sends its own again.
-
-**The same viewer across tabs: viewer state.** NeoTeletext has no cookies. When a channel needs to know that two connections are one viewer, such as for a poll's one vote, choices kept or a language, it calls `requestState(connection)`, `request_state` in Python, after the viewer acted on the page: the chime's press is that act. The browser makes a key for this one channel, if the viewer allows it, and proves it on the channel's own connection, and your program hears `viewerBegan` with the viewer's handle, or `stateRefused` with the reason. From then on `context.viewer(connection)` is the handle, the same on every tab of that viewer on this channel and meaningless anywhere else; `connected` carries it for a later connection of the same viewer while the browser keeps the key, which is until it closes unless the viewer chose to be remembered. `offerRemember` asks the browser to offer that choice, and `endState` ends a viewer's state. Use a handle only to give the viewer what they asked for on this channel, never for advertising, profiling or sharing, and say on your privacy page what you keep. `neottx` keeps no viewer key: it answers every request that it keeps no state, so a state request in `neottx view` is refused with `stateless`.
-
-**Redirects.** `context.redirect(connection, page)` moves the viewer to a page. Given an address, it moves them to another channel, after the receiver's notice of one second.
-
-**Logs.** `context.log` writes to the server's log, and standard error does too. `context.authorLog` sends a line to the viewer's developer console.
-
-**Sound.** Section 16.
-
-**The UI library.** `neoteletext-server-ts-ui-components` is the way to build anything with forms, lists or menus. A page is a tree of components, as in React, with state and key handlers, and the library draws it, writes each page's rule table from the components on it, and routes what it reports. A channel on the library writes no table of its own. Read [`servers.md`](servers.md) section 2.14 and the library's own documents; this guide does not repeat them.
-
-Read real channels to see how far this goes. `neoteletext-server-channel-home-www.neoteletext.com` is the smallest, a set of pages of words. `-demosite` and `-uicomponentsdemo` show every feature, and `-hackaday` is a large site over a dataset.
-
-## 15. Publishing a live channel
-
-You need a machine that runs the server and your programs, and something in front of it that holds the TLS certificate. The server speaks plain HTTP and never terminates TLS itself. Run it with the address viewers reach it at:
-
-```
-teletext-server --listen 127.0.0.1:8090 --origin https://teletext.example.org --channels channels.json --state /var/lib/neoteletext --admin-listen 127.0.0.1:8091
-```
-
-| Option | What it does |
+| File | What it is |
 |---|---|
-| `--listen` | Where it accepts connections. `0.0.0.0:8090` by default |
-| `--origin` | The address viewers reach it at. It goes in the `neottx://` link of the small web page |
-| `--channels` | The channels file |
-| `--state` | Where it keeps the secret it makes viewers' handles from, and its figures, across a restart. Without it the secret lasts one run, so every viewer has a new handle after a restart |
-| `--admin-listen` | Where `/metrics`, `/healthz`, `/readyz` and `/stats.json` are served. Keep it private |
-| `--log-format` | `auto`, `json` or `text`. `RUST_LOG` chooses which events |
-| `--trusted-proxy` | The address of the proxy in front, whose `X-Forwarded-For` then names each viewer's address for the bound on new viewers |
+| `input.txt` | Optional: the viewer's keys and pointer, one timed event a line, such as `30 key Enter` or `10 pointer down 5 5 thing=65737` |
+| `network.txt` | Optional: what the network answers, for `--network mock`, such as `request events GET https://channel.test/api/listeners`, `+2 opened`, `+10 event message 1 {"listeners":3}` |
+| `expect/` | The kept results: `tick-NNNNNN.png`, `sound.wav`, `log.txt`, `budget.json`, and `expect.json`, their digests and a version |
 
-`teletext-server rotate-viewer-secret --state DIRECTORY` makes a new secret for the next start: every channel then forgets every viewer, and each program is told `viewers_reset`. Do it only after a breach.
+`scripts/run-pages.sh` builds the channel and runs each line:
 
-A channel in the folder `mine` is then at `https://teletext.example.org/mine/`. Put a proxy in front that passes WebSocket upgrades and the `Host` header. The project's own deployment uses Caddy, in `deploy/ionos/` in the server's repository. This block has the same form as those files, and was not run for this guide:
-
-```
-teletext.example.org {
-	reverse_proxy 127.0.0.1:8090
-}
+```sh
+neoteletext-script-run run dist/scriptdemo --page "$page" --ticks "$ticks" --png-at "$pictures" \
+  --expect "runs/$page/expect" --out "tmp/runs/$page" \
+  [--input "runs/$page/input.txt"] [--network mock "runs/$page/network.txt"] [--bless]
 ```
 
-The project never sends `Strict-Transport-Security`: `http` and `ws` are supported on purpose.
+Without `--bless` it compares, and each difference is named; with it, what the run made is kept, and the version in `expect.json` goes up when any kept file changed. Review the pictures and sound of a run before you keep it, and commit `runs/` with the change that made it. `NEOTELETEXT_SCRIPT_RUN` names the runner.
 
-A viewer's connection is `wss://teletext.example.org/mine/push`. It is on the same origin as the channel, always. A proxy that refuses the upgrade makes a channel unreachable, because there is no fallback to HTTP. A WebSocket from a web page's script is refused with 403, as it carries an `Origin` header, and one that does not offer the subprotocol `neottx.10` gets 426.
+A run's clock starts on 1 January 2027 at midnight UTC and its randomness from a fixed seed, so it is the same each time. Its address is `https://channel.test/` unless `--channel-url` says otherwise, which is why a mock's requests are written to that host.
 
-A program can also run as a service of its own and connect to the server through a Unix socket, so it outlives a restart: `{"folder":"mine","name":"Mine","socket":"sockets/mine.sock","default_rules":"none"}`. [`servers.md`](servers.md) section 1.8 covers this and systemd.
-
-Then, from outside:
-
-```
-neottx probe https://teletext.example.org/mine/
-```
-
-`/stats.json` on the administration listener shows each channel's figures, among them `refused`, the lines of yours the server refused, which should stay 0.
-
-### What a web browser sees
-
-The server answers a web browser by itself. You do nothing. This is from the `hello` channel above, run locally:
-
-| Request | Answer |
-|---|---|
-| `/hello/`, `/hello/contents`, `/hello/wall` | 200, a small web page naming the channel, with an "Open in NeoTeletext" link to `neottx://` and the channel's address, and a "Get NeoTeletext" link |
-| `/hello/100`, `/hello/100/0002`, `/hello/1fe` | 200, the same page, its link naming that place |
-| `/hello` | 308 to `/hello/` |
-| `/hello/100/` | 308 to `/hello/100` |
-| `/hello/channel.ttx` | 200, `application/json`: `{"name":"Hello","initial_page":"100","push":{}}` |
-| `/hello/push` | 426 without a WebSocket upgrade |
-| `/hello/100.tti`, `/hello/contents.txt`, `/hello/902`, `/` | 404 |
-
-That page runs no script and shows nothing of your pages. A page's own address has `noindex` as well, and looks the same whether the page exists or not, so an address says nothing of what is behind it.
-
-**A page is public only if your program says so,** page by page. When a web visitor or a search engine comes to a page's address, the server asks your program with `describe`, which carries the page number and nothing else. So the answer cannot depend on a viewer: it goes to everyone for a minute. Add a `describe` method, as both programs in section 14 did for page 100. The server then answers that address with the page's title, a picture of the page, the offer to open it, and the text you gave, hidden and declared for search engines. All of it is readable by anyone. A `PageSpec` in the UI library has a `describe()` of its own.
-
-The picture is drawn from the channel's copy of the page, so a page published only to connections cannot be public. A program that does not answer within 2 seconds is taken to have said no. [DOC-1975](../PROTOCOL.html#DOC-1975) has the rest.
-
-## 16. Sound
-
-| Channel | Sound |
-|---|---|
-| Live, TypeScript | Works. `ffmpegOpus` encodes with ffmpeg and libopus, which must be on the host, and `context.sound` sends it |
-| Live, Python | The kit has only `sound_object`, PCM encoded by the server as IMA ADPCM. Desktop and phone receivers do not play it |
-| Static | No sound a desktop browser plays. `neottx sound` writes IMA ADPCM or PCM packets for microcontroller receivers, not Opus |
-
-The desktop browser plays Opus and nothing else. In a live channel a sound has two steps, as in section 14. You send the sound once to a viewer, with a `handle`, and it is stored. Then a `play` command names the handle, on one of four channels, and may give a gain, a fade and a loop. A sound with a `page` plays only while that page is open. Send it in `opened`, because in `joined` the connection has no page yet. A sound is at most two minutes; `opusLive` and `opusPackets` stream one.
-
-On 2 November 2026, at the first edition's commits, the server accepted the sound and the `play` command and refused nothing: after page 700 was opened and Enter pressed, `/stats.json` showed `"sound_records":3` and `"refused":0`. No receiver that plays sound was run, so nobody heard it. A sound is a member of the kit's `sound` call with its `kind`: `{ kind: "opus", handle, generation, ...encoded }` stores one, and `{ kind: "play", channel, handle, generation, gain, fade_ms, loop, after, duck }` plays it, as section 14 does. The demo site's `src/pages/audio/` plays real sounds.
-
-For a static channel, `neottx sound --page 100 chime.wav chime.t42` turns a 16-bit WAVE file into packets, and `cat` adds them to a page's `NNN.t42`. A channel with such a page opens normally, but what it does depends on a receiver built with IMA ADPCM, which the desktop builds leave out.
-
-## 17. Addresses
+## 20. Addresses
 
 A channel has one URL map. It is the same for every channel, and a channel cannot add to it. `<channel>` is an `http` or `https` address ending in `/`. [DOC-1779](../PROTOCOL.html#DOC-1779) is the full text, and `crates/neoteletext-web/src/map/conformance.tsv` in the engine is the table every program tests against.
 
@@ -1545,7 +913,7 @@ A channel has one URL map. It is the same for every channel, and a channel canno
 | `<channel>` | The channel, at its initial page |
 | `<channel>302` | Page 302 |
 | `<channel>302/0002` | Sub-page 0002 of page 302 |
-| `<channel>302?name=value` | Page 302, with a query for the program. A static channel ignores it |
+| `<channel>302?name=value` | Page 302, with a query, which the page's script reads as `nt.page.query` |
 | `<channel>contents` | The contents |
 | `<channel>wall` | The wall of pages |
 
@@ -1559,73 +927,75 @@ GET /news/index.t42      404
 GET /news/100.tti        200
 ```
 
-For each page it tries `NNN.tti`, then `NNN.t42`. On a live channel, it fetches `channel.ttx`, then opens the WebSocket and selects pages over it.
+For each page it tries `NNN.tti`, then `NNN.t42`, and a sub-page's own file when the page lists its sub-pages in `NNN/P.sub`. A script is fetched by its name in the channel's folder, with its page.
 
-| Name | Static | Live |
-|---|---|---|
-| `channel.ttx` | Your file | Generated |
-| `push` | None | The WebSocket |
-| `contents.txt` | Your file | None. The program gives the index |
-| `index.t42` | Your file | None |
-| `NNN.tti`, `NNN.t42` | Your files | None |
-| `NNN/SSSS.t42`, `NNN/SSSS.tti`, `NNN/P.sub` | Your files | None |
-
-**`http` and `ws`.** A channel's WebSocket is at `<channel>push`, by rule: `wss://` for a channel at `https://`, and `ws://` for one at `http://`. Both are supported. The receiver marks a plain connection, with the red `!` in row 0, and in the browser "Not secure" in the strip.
+**`http`.** Plain `http` works, and the receiver marks it, with the red `!` in row 0, and in the browser "Not secure" in the strip.
 
 **`neottx://`** is a link that opens the receiver. It wraps a whole address and adds nothing: `neottx://https://example.org/news/102`. `neottx` follows it too. The browser registers the scheme with the operating system when it is installed. Inside your own pages, links stay plain addresses.
 
-**A channel's identity** is its origin and folder, compared exactly. A folder inside a channel's folder is a different channel, and shares nothing with it, unless it is named by a page number. Viewer state, links and redirects stop at that boundary: a viewer's handle on one channel says nothing of them on another. Going from one channel to another is "leaving", and the receiver says so.
+**A channel's identity** is its origin and folder, compared exactly. A folder inside a channel's folder is a different channel, and shares nothing with it, unless it is named by a page number. Scripts, cookies and `nt.shared` stop at that boundary. Going from one channel to another is "leaving", and the receiver says so.
 
-**A folder on your own computer.** The browser's code opens a local folder as a channel by the same rules, and each local file as its own channel, so you can try pages before you upload them. That was not run. `neottx` does not open folders: it takes one file at a time.
+**A folder on your own computer.** The browser opens a folder of page files, or one page file, from disk: Open Folder, Open File, a dropped file, or an absolute path on its command line. It reads only the page files there, and a page file's `JS` line runs its script; `channel.ttx`, and with it a channel-level script and the JavaScript pages, and the sound files are not read from disk ([`getting-started.md`](getting-started.md) section 8). That was read in its code, not run. `neottx` does not open folders: it takes one file at a time.
 
-## 18. Limits
+## 21. Deploying on NeoTeletext's site
 
-The limits are defined in [the channel format](../PROTOCOL.html#DOC-1786) and in [every address is accepted](../PROTOCOL.html#DOC-1807) and [reserved and recommended page numbers](../PROTOCOL.html#DOC-1808). This section collects them for a channel's author.
+Any web host serves a channel (section 11). NeoTeletext's own channels are served together, each at `https://app.neottx.com/<short name>/` with its apps at `https://app.neottx.com/<short name>/api/`, by `deploy/` in neoteletext-channel-home. This section is from home's README and its code; none of it was run for this guide, and a deployment to the production server is the owner's to make.
+
+- **Where things are.** Every channel's repository is a checkout beside home, named `neoteletext-channel-<short name>`, and its build is in its own `dist/<short name>/`. Home's `src/channels.ts` lists the channels; `deploy/site.ts` finds each built folder from that list; `deploy/python/site.json` and `deploy/node/site.json` are the two back ends' configurations, and `deploy/Caddyfile` the web server's snippet that routes each channel's folder and apps.
+- **Adding a channel.** List it in home's `src/channels.ts`, with its name, address and a line about it. A Python app's module goes in `PYTHON_PACKAGES` of `deploy/site.ts` and its mount in `deploy/python/site.json`; a Node app's in `deploy/node/site.json`. Home's `test/deploy.test.ts` checks that the lists, the configurations and the Caddy snippet agree.
+- **Building.** `npm run build` in each channel's repository, then, in home, `node deploy/assemble.ts`, which refuses to run unless every channel's `dist/<name>/channel.ttx` and every app's module exist, and writes the site into `site/`: the channels in `site/public/`, the apps beside their configurations, the apps' data in `site/data/` kept.
+- **Serving.** The Python back end listens on `127.0.0.1:8301` and the Node back end on `127.0.0.1:8302`, each run from its folder in `site/`; Caddy's `app.neottx.com` site imports the snippet. Home has no service files for the back ends and copies nothing to a server: the design is that every checkout sits on the machine that serves them.
+- **Checking.** `node deploy/check-site.ts https://app.neottx.com/` fetches each channel's `channel.ttx` and first page, draws the page with `neottx render`, asks every app for an answer, and checks that stream files are served in byte ranges.
+
+[`backends.md`](backends.md) section 6 has the back ends' part of it.
+
+## 22. Limits
+
+The limits a channel's author meets, from the channel format ([DOC-1786](../PROTOCOL.html#DOC-1786)), [every address is accepted](../PROTOCOL.html#DOC-1807), [reserved and recommended page numbers](../PROTOCOL.html#DOC-1808), [`script-api.md`](../docs/script-api.md) and the engine's code.
 
 | What | Most |
 |---|---|
-| `channel.ttx` | 16,384 bytes |
+| `channel.ttx` | 65,536 bytes |
 | `contents.txt` | 65,536 bytes, 1,000 lines |
 | A page file, `index.t42` | 262,144 bytes |
+| A sub-page file's teletext packets | 3,108 bytes, and a picture's records beside them |
+| A ReGIS or NAPLPS picture | 1,048,576 bytes |
 | Pages in a channel | 2,022 numbers, 800 of them typeable |
 | Pages in a magazine | 253, or 251 in magazine 1 |
 | Sub-pages of a page | 8,190 |
-| A title | 120 characters in `contents.txt` and a program's index; 40 for a sub-page |
+| A title | 120 characters in `contents.txt`; 40 for a sub-page |
 | A link label | 9 characters, 8 for a link that leaves the channel |
 | `LK` lines, `LT` lines | 8 of each on a sub-page |
 | `services`, `aliases` | 16 of each |
 | A channel's `name` | 64 bytes |
 | An address | 8,000 octets |
-| A line of the program protocol | 16 MiB |
-| A program's answer to a selection | 5 seconds, then DENIED 503 |
-| A sound | Two minutes |
+| Pages with scripts in `channel.ttx` | 800 |
+| A script | 1,048,576 bytes; its name 1 to 64 characters before `.js` |
+| A sound file | 1,048,576 bytes and 32 sounds |
+| A script's memory, time, timers, requests, sockets and the rest | Its budget: [`script-api.md`](../docs/script-api.md) section 3.7, and the runner's report |
 
-## 19. What is not built yet
+## 23. What is not built yet
 
-Each of these is written somewhere as the plan, or is a gap you will meet.
-
-| Thing | State at these commits |
+| Thing | State on 13 December 2026 |
 |---|---|
 | `presentation` in `channel.ttx` | [DOC-2037](../PROTOCOL.html#DOC-2037) describes it. The reader refuses it as an unknown member |
 | `M.pag`, `NNN.ep1` | [DOC-2034](../PROTOCOL.html#DOC-2034) and [DOC-2039](../PROTOCOL.html#DOC-2039) describe them. There are no magazine lists or EP1 pages in a channel |
-| A tool that builds a channel | [DOC-2034](../PROTOCOL.html#DOC-2034) describes one in `neottx`. There is no such command (TODO-1224): use `convert`, `contents`, `html` and `cat` |
-| `neottx text`, `show`, `render` and `list` on a live channel | They send no selection, so they see only the initial page (TODO-1529). Use `probe --select` and `view` |
-| LINKS and SUBPAGES records in `neottx view` | Not used, so `keyLink` does nothing there, and Left and Right do not step a live page (TODO-1529) |
 | `LK` lines and aliases in `neottx view` | Typing the number did not follow them |
-| Logging in | Not built. A viewer is known to a channel only by viewer state's handle, and only after the viewer allows it |
-| A live channel's first page in `neottx view` | `neottx view` sends no selection before its first page, so the table a program sends for the initial page does not reach it, and that page sends nothing: open a page by its address (section 13) |
-| Opus in the Python kit | Not built (TODO-1310) |
-| Levels 2.5 and 3.5 on a live channel | Packets X/26 to X/28 go with a sub-page through TTI. How object pages reach a receiver is not designed (TODO-2023 item 7) |
+| Logging in | Not built. A channel's own back end may use cookies, which the browser keeps for that channel alone |
+| A channel's `channel.ttx` scripts, and its sounds, from a folder on disk | The browser reads only the page files of a folder opened from disk; serve the folder to try them ([`getting-started.md`](getting-started.md) section 8) |
+| A released browser | None yet: it is built from its repository |
+| Recording a session in the browser for the runner's `--input` | The runner's input form is meant for it; the browser does not record one |
 
-## 20. Where to read next
+## 24. Where to read next
 
 | To | Read |
 |---|---|
-| Learn everything a page can do, level by level | [`teletext-reference.md`](teletext-reference.md) |
-| Run the server, and program it in depth | [`servers.md`](servers.md) |
-| See the protocol whole | [`PROTOCOL.html`](../PROTOCOL.html), the one definition of it |
+| Make a first channel in half an hour | [`getting-started.md`](getting-started.md) |
+| Learn everything a teletext page can do, level by level | [`teletext-reference.md`](teletext-reference.md) |
+| Program a page | [`script-api.md`](../docs/script-api.md) |
+| Give a channel a server of its own | [`backends.md`](backends.md) |
+| Find out why a page misbehaves | [`debugging.md`](debugging.md) |
 | See the channel format, including what is proposed | [DOC-1786](../PROTOCOL.html#DOC-1786) |
-| See the URL map and the wire | [DOC-1779](../PROTOCOL.html#DOC-1779), [DOC-1780](../PROTOCOL.html#DOC-1780) and [DOC-1782](../PROTOCOL.html#DOC-1782) |
-| See input, key names and receivers | [DOC-1781](../PROTOCOL.html#DOC-1781) |
-| See every message of the program protocol | DOC-1964 to DOC-1978 of `neoteletext-common/PROTOCOL.html` |
+| See the URL map | [DOC-1779](../PROTOCOL.html#DOC-1779) |
 | See every `neottx` command | `docs/user-guide.md` in `neoteletext-renderer-teletext` |
+| Draw with components | The README of `neoteletext-ui-components` |
