@@ -1929,13 +1929,13 @@ Numbers 0 to 125 are the six operators' fields, 21 each: operator `k` (1 to 6) h
 | 8 | `break_point` | 0 to 99 |
 | 9 | `left_depth` | 0 to 99 |
 | 10 | `right_depth` | 0 to 99 |
-| 11 | `left_curve` | 0 to 3 |
-| 12 | `right_curve` | 0 to 3 |
+| 11 | `left_curve` | `minus_linear`, `minus_exponential`, `plus_exponential`, `plus_linear` |
+| 12 | `right_curve` | `minus_linear`, `minus_exponential`, `plus_exponential`, `plus_linear` |
 | 13 | `rate_scaling` | 0 to 7 |
 | 14 | `amplitude_sensitivity` | 0 to 3 |
 | 15 | `velocity_sensitivity` | 0 to 7 |
 | 16 | `output_level` | 0 to 99 |
-| 17 | `oscillator_mode` | 0 to 1 |
+| 17 | `oscillator_mode` | `ratio`, `fixed` |
 | 18 | `frequency_coarse` | 0 to 31 |
 | 19 | `frequency_fine` | 0 to 99 |
 | 20 | `detune` | 0 to 14 |
@@ -1960,7 +1960,7 @@ The voice's own fields follow:
 | 139 | `lfo_pitch_depth` | 0 to 99 |
 | 140 | `lfo_amplitude_depth` | 0 to 99 |
 | 141 | `lfo_sync` | 0 to 1 |
-| 142 | `lfo_wave` | 0 to 5 |
+| 142 | `lfo_wave` | `triangle`, `sawtooth_down`, `sawtooth_up`, `square`, `sine`, `sample_and_hold` |
 | 143 | `pitch_sensitivity` | 0 to 7 |
 | 144 | `transpose` | 0 to 48 |
 | 145 | `name_1` | 0 to 127 |
@@ -1974,10 +1974,10 @@ The voice's own fields follow:
 | 153 | `name_9` | 0 to 127 |
 | 154 | `name_10` | 0 to 127 |
 | 155 | `operator_switch` | 0 to 63 |
-| 156 | `mono_poly` | 0 to 1 |
+| 156 | `mono_poly` | `poly`, `mono` |
 | 157 | `pitch_bend_range` | 0 to 12 |
 | 158 | `pitch_bend_step` | 0 to 12 |
-| 159 | `portamento_mode` | 0 to 1 |
+| 159 | `portamento_mode` | `retain_or_fingered`, `follow_or_full_time` |
 | 160 | `glissando` | 0 to 1 |
 | 161 | `portamento_time` | 0 to 99 |
 | 162 | `modulation_wheel_range` | 0 to 99 |
@@ -2070,9 +2070,9 @@ The voice's own fields follow:
 | 15 | `loudness_decay_time` | 0 to 16383 |
 | 16 | `loudness_sustain_level` | 0 to 16383 |
 | 17 | `glide_switch` | 0 to 127 |
-| 18 | `oscillator_1_range_octave` | 0 to 127 |
-| 19 | `oscillator_2_range_octave` | 0 to 127 |
-| 20 | `oscillator_3_range_octave` | 0 to 127 |
+| 18 | `oscillator_1_range_octave` | `feet_32`, `feet_16`, `feet_8`, `feet_4`, `feet_2` |
+| 19 | `oscillator_2_range_octave` | `feet_32`, `feet_16`, `feet_8`, `feet_4`, `feet_2` |
+| 20 | `oscillator_3_range_octave` | `feet_32`, `feet_16`, `feet_8`, `feet_4`, `feet_2` |
 | 21 | `oscillator_3_control` | 0 to 127 |
 | 22 | `oscillator_3_range_lo_hi` | 0 to 127 |
 | 23 | `external_input_switch` | 0 to 127 |
@@ -2118,7 +2118,7 @@ The voice's own fields follow:
 | 16 | `noise_level` | 0 to 120 |
 | 17 | `cutoff` | 0 to 120 |
 | 18 | `resonance` | 0 to 120 |
-| 19 | `filter_keyboard_track` | 0 to 2 |
+| 19 | `filter_keyboard_track` | `off`, `half`, `full` |
 | 20 | `lfo_frequency` | 0 to 120 |
 | 21 | `lfo_initial_amount` | 0 to 120 |
 | 22 | `lfo_saw` | 0 to 1 |
@@ -2164,7 +2164,7 @@ The voice's own fields follow:
 | 62 | `unison_note_9` | 0 to 10 |
 | 63 | `unison_note_10` | 0 to 10 |
 | 64 | `pitch_wheel_range` | 0 to 11 |
-| 65 | `retrigger_and_unison` | 0 to 3 |
+| 65 | `retrigger_and_unison` | `low_note`, `low_note_retrigger`, `last_note`, `last_note_retrigger` |
 
 ### A.7 synth8: family code 17
 
@@ -2177,15 +2177,15 @@ On synth8 part 1 is the upper patch and part 2 the lower (synth8.md S8-18).
 | 2 | `lfo_waveform` | `sine`, `inverted_sawtooth`, `square`, `random` |
 | 3 | `vco_lfo_mod` | 0 to 127 |
 | 4 | `vco_env_mod` | 0 to 127 |
-| 5 | `vco_modulator` | 0 to 127 |
+| 5 | `vco_modulator` | `vco1`, `both`, `vco2` |
 | 6 | `pulse_width_mod` | 0 to 127 |
-| 7 | `pulse_width_mod_source` | 0 to 127 |
+| 7 | `pulse_width_mod_source` | `lfo`, `manual`, `env1` |
 | 8 | `cross_mod` | 0 to 127 |
-| 9 | `vco1_range` | 0 to 127 |
+| 9 | `vco1_range` | `feet_16`, `feet_8`, `feet_4`, `feet_2` |
 | 10 | `vco1_waveform` | `triangle`, `sawtooth`, `pulse`, `square` |
 | 11 | `vco2_sync` | 0 to 127 |
 | 12 | `vco2_low_freq` | 0 to 127 |
-| 13 | `vco2_range` | 0 to 127 |
+| 13 | `vco2_range` | 0 to 36 |
 | 14 | `vco2_fine_tune` | 0 to 127 |
 | 15 | `vco2_waveform` | `sine`, `sawtooth`, `pulse`, `noise` |
 | 16 | `vco1_level` | 0 to 127 |
@@ -2193,18 +2193,18 @@ On synth8 part 1 is the upper patch and part 2 the lower (synth8.md S8-18).
 | 18 | `hpf_cutoff` | 0 to 127 |
 | 19 | `vcf_cutoff` | 0 to 127 |
 | 20 | `vcf_resonance` | 0 to 127 |
-| 21 | `vcf_slope` | 0 to 127 |
+| 21 | `vcf_slope` | `12_db`, `24_db` |
 | 22 | `vcf_env_mod` | 0 to 127 |
-| 23 | `vcf_envelope_select` | 0 to 127 |
+| 23 | `vcf_envelope_select` | `env1`, `env2` |
 | 24 | `vcf_lfo_mod` | 0 to 127 |
 | 25 | `vcf_key_follow` | 0 to 127 |
 | 26 | `vca_level` | 0 to 127 |
-| 27 | `vca_lfo_mod` | 0 to 127 |
+| 27 | `vca_lfo_mod` | `0`, `1`, `2`, `3` |
 | 28 | `env1_attack` | 0 to 127 |
 | 29 | `env1_decay` | 0 to 127 |
 | 30 | `env1_sustain` | 0 to 127 |
 | 31 | `env1_release` | 0 to 127 |
-| 32 | `env1_polarity` | 0 to 127 |
+| 32 | `env1_polarity` | `normal`, `inverted` |
 | 33 | `env2_attack` | 0 to 127 |
 | 34 | `env2_decay` | 0 to 127 |
 | 35 | `env2_sustain` | 0 to 127 |
