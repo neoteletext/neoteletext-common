@@ -6,7 +6,7 @@
 
 **synth808's codec.** synth808's sounds are of the event codec numbered 21, the next code free after synth303's 20, and its banks are of the bank codec, 19, with the family tag 21 (MIDI-107; DEC-7774 item 6; the effects' proposal DEC-7769 takes 22 to 24).
 
-**Status.** Written on 5 December 2026 from the engine as built on its branch `synth808` (`crates/neoteletext-audio-instruments/src/synth808/`), by the session that integrated it (the engine's TODO-7785; the build's brief and choices are DEC-7774, its provenance DEC-7788, all awaiting the owner's confirmation). Every requirement below states what that code does, and names the tests that hold it.
+**Status.** Written on 5 December 2026 from the engine as built on its branch `synth808` (`crates/neoteletext-audio-instruments/src/synth808/`), by the session that integrated it (the engine's TODO-7785; the build's brief and choices are DEC-7774, decided under DEC-7854, and its provenance DEC-7788, accepted under DEC-7824, both on 6 December 2026). Every requirement below states what that code does, and names the tests that hold it.
 
 **There is no adopted interface.** DEC-6453 has each instrument programmed as its best-known existing interface does it, and lets NeoTeletext define something only where nothing exists. The instrument modelled has no MIDI and no memory for sounds: its own sequencer strikes its drums, and a sound is where its 22 knobs stand (section 3). The one existing interface synth808 adopts is the General MIDI percussion key map, for which key strikes which drum (S808-3). Every other choice of this interface that is not MIDI 1.0's own or the common layer's (MIDI-84 to MIDI-92) is NeoTeletext's, and section 10 lists them all.
 

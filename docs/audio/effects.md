@@ -90,4 +90,4 @@ A value above 127 and controller 122 are passed over. A level set for the effect
 
 **A listener should judge:** whether the one block of input delay (2.67 ms per effect in a chain) is heard on an insert; the mix law's middle (both full at 64); each family's own questions in its document.
 
-**Open questions for the owner:** one instrument process per channel identity (DEC-7773 item 2 answers yes, awaiting the owner); whether stereo is wanted now that effects exist (DEC-7773 item 1 answers no).
+**Questions decided under DEC-7854 on 6 December 2026:** one instrument process per channel identity (DEC-7773 item 2 answers yes); whether stereo is wanted now that effects exist (DEC-7773 item 1 answers no).

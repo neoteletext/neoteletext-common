@@ -6,7 +6,7 @@
 
 **synth303's codec.** synth303's sounds are of the event codec numbered 20, the next code free after the bank codec's 19, and its banks are of the bank codec, 19, with the family tag 20 (MIDI-107, as this branch amends it; DEC-7154 item 1).
 
-**Status.** Written on 22 November 2026 from the engine as built on its branch `synth303` (`crates/neoteletext-audio-instruments/src/synth303/`), by the session that integrated it (DEC-7154, awaiting the owner's confirmation). Every requirement below states what that code does. The server's and the kits' parts are not built (section 11).
+**Status.** Written on 22 November 2026 from the engine as built on its branch `synth303` (`crates/neoteletext-audio-instruments/src/synth303/`), by the session that integrated it (DEC-7154, accepted under DEC-7824 on 6 December 2026). Every requirement below states what that code does. The server's and the kits' parts are not built (section 11).
 
 **There is no adopted interface.** DEC-6453 has each instrument programmed as its best-known existing interface does it, and lets NeoTeletext define something only where nothing exists. The instrument modelled has no MIDI, no keyboard and no memory for sounds: its own sequencer plays it, and a sound is where its knobs and its one switch stand (section 3). No interface of a later instrument is among the documents filed. So every choice of this interface that is not MIDI 1.0's own or the common layer's (MIDI-84 to MIDI-92) is NeoTeletext's, and section 10 lists them all.
 
