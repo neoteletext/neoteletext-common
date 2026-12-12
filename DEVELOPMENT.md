@@ -409,7 +409,7 @@ Each was met in the full gates of 5 and 6 December 2026, unless it gives another
 | Requirements, decisions, checklists, owed work, sources, state and traceability | rdm | rdm |
 | Where code lives | `ARCHITECTURE.md` | `docs/architecture.md` |
 | Design and explanation | rdm's decisions; `docs/spec/design/` for what is not yet carried in | rdm's decisions; feature documents in `docs/` |
-| Questions met without the owner | `IMPLEMENTATION-LOG.md` | `IMPLEMENTATION-LOG.md` (to be made, appendix B) |
+| Questions met without the owner | `IMPLEMENTATION-LOG.md` | `IMPLEMENTATION-LOG.md` |
 | Security | `SECURITY.md`, `THREAT-MODEL.md`, area SEC | `docs/security-analysis.md`, per-feature analyses |
 | Licences and credits | `LICENSING.md`, `CREDITS.md` | `docs/licensing.md`, `CREDITS.md` |
 | User guide | `docs/user-guide.md` | (none yet) |
@@ -454,9 +454,9 @@ What each repository had to change to follow this process; each is a change of i
 **Engine**: every item is done. The last, the lint `allow_attributes_without_reason` with a reason on every `allow`, is engine commit `4bea64f` (4 November 2026).
 
 **Browser**
-1. `CLAUDE.md`, pointing here.
-2. `TECH-DEBT.md` and `IMPLEMENTATION-LOG.md`.
+1. `CLAUDE.md`, pointing here. *Done.*
+2. `TECH-DEBT.md` and `IMPLEMENTATION-LOG.md`. *Done:* `IMPLEMENTATION-LOG.md` exists; owed work is in rdm, not `TECH-DEBT.md` (section 3).
 3. *Withdrawn 3 November 2026:* GitHub issues are not used; rdm is the one record of work (section 3.1).
-4. `scripts/check.sh`: check that every `neoteletext-*` dependency names the same `rev` (requirement 2.5 asks for it; only the repository is checked today).
+4. `scripts/check.sh`: check that every `neoteletext-*` dependency names the same `rev` (requirement 2.5 asks for it). *Done:* `check_engine_pin` holds every workspace to one commit of each renderer repository (section 11).
 5. Requirement forms: one amendment form (section 4.1); "Withdrawn:" titles.
-6. A Windows step in the full gate, or a recorded decision that Windows stays a by-hand check.
+6. A Windows step in the full gate, or a recorded decision that Windows stays a by-hand check. *Decided:* Windows stays a check by hand until the first release (DEC-2358); the stage is TODO-1266.
