@@ -830,8 +830,9 @@ interface RegisAttributes {
    */
   readonly paintRate?: number | null;
   /**
-   * U: what a screen reader speaks for it, one short line of plain text, never drawn; at most `MAX_STRING_BYTES` bytes
-   * (regis-v2.md section "Attributes"; DEC-7745), or null.
+   * U: what a screen reader speaks for it, one short line of plain text in ISO 8859-1's printable characters, never
+   * drawn; at most `MAX_LABEL_BYTES` (255) characters, one byte each (regis-v2.md section "Attributes"; DEC-7745;
+   * script-api.md sections 6.4 and 10.6), or null.
    */
   readonly label?: string | null;
   /**

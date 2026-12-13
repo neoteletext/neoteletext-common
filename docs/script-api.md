@@ -1398,7 +1398,7 @@ The picture's title, `D(T'…')`, is `nt.page.title` (section 3.3).
 | `layer` | G | 0 to 3 | 1 | The layer of a top-level drawing: 0 background (with the base, kept as its own raster), 1 scene, 2 sprites, 3 overlay; a child is in its top-level ancestor's layer (ANIM-12). |
 | `frames` | F | 1 to `MAX_FRAME_ENTRIES` (256) ids, or null | null | The frame list: the entry numbered by the frame in force is drawn in its place (section 6.10). |
 | `paintRate` | T | null, 0, or 1 to `MAX_PAINT_RATE` (32,767) | null | How fast the receiver paints it, in hundreds of work units a second (`PAINT_RATE_UNIT`); 0 at once; null the receiver's default (`regis-v2.md` section "Paint rate"; ANIM-15). |
-| `label` | U | string of at most `MAX_STRING_BYTES` bytes, or null | null | What a screen reader speaks for it; never drawn (DEC-7745). |
+| `label` | U | string of at most `MAX_LABEL_BYTES` (255) of ISO 8859-1's printable characters, one byte each in the quoted string, or null | null | What a screen reader speaks for it; never drawn (DEC-7745; section 10.6: every renderer's label is held to the records' one-byte length, `MAX_LABEL_BYTES`, which is within the renderer's `MAX_STRING_BYTES`). |
 | `class` | (host) | space-separated names | `""` | NeoTeletext's own, for `set`, `remove`, `on` and `hits` (section 3.9). |
 | `wheel` | (host) | boolean | false | Wheel events are sent over it (section 4.2). |
 
