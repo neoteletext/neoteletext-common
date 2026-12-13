@@ -37,7 +37,13 @@
 //
 // Coverage: a member counts as exercised when a check that names it ran, passed or failed. A generated refusal (an
 // id beginning `gen.refuse.`) calls a member with arguments the declarations refuse and does not count on its own:
-// every member needs a check of what it does.
+// every member needs a check of what it does. An entry of a limits card (the area `limits`) counts only when a check
+// uses the bound exactly, its id ending `.at-limit`, and another goes one past it, its id ending `.past-limit`
+// (DEC-8112 item 3); the generated check that the host publishes the card's figure (`gen.limits.`) does not count.
+//
+// After the summary line, `check` prints a table of the run by area, the areas `docs-build members` gives each member
+// (DEC-8112 item 2): the members declared, exercised, marked as not exercisable here and missing, and the checks
+// that passed, failed and failed as expected, each check counted in the area of the first member it names.
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
@@ -59,6 +65,13 @@ const PAGE = /^[1-8][0-9A-F]{2}$/;
 const CHANNEL_NAME = "Script API conformance";
 /** A generated refusal does not count towards coverage on its own (the header). */
 const REFUSAL_PREFIX = "gen.refuse.";
+/** The area of the limits cards' entries, as `docs-build members` names it, and its two kinds of check (the header). */
+const LIMITS_AREA = "limits";
+const GENERATED_LIMIT_PREFIX = "gen.limits.";
+const AT_LIMIT_SUFFIX = ".at-limit";
+const PAST_LIMIT_SUFFIX = ".past-limit";
+/** The table's row of checks that name no member. */
+const NO_AREA = "-";
 const ENVIRONMENTS = ["runner", "browser"] as const;
 type Environment = (typeof ENVIRONMENTS)[number];
 
@@ -189,9 +202,13 @@ function check(runsFolder: string, environment: Environment, only: ReadonlySet<s
   const expected = marks("expected-failures.txt");
   const unexercisable = marks("unexercised.txt");
   const applies = (mark: Expected | undefined): boolean => mark !== undefined && (mark.environment === "all" || mark.environment === environment);
-  const declared = new Set(readDeclared(apiRoot).members.map(([, id]) => id));
+  const areaOf = new Map(readDeclared(apiRoot).members.map(([area, id]) => [id, area]));
+  const declared = new Set(areaOf.keys());
   const problems: string[] = [];
   const exercised = new Set<string>();
+  const atLimit = new Set<string>();
+  const pastLimit = new Set<string>();
+  const checksByArea = new Map<string, { passed: number; failed: number; expected: number }>();
   const seenIds = new Map<string, string>();
   let passes = 0;
   let failures = 0;
@@ -234,10 +251,20 @@ function check(runsFolder: string, environment: Environment, only: ReadonlySet<s
       seenIds.set(id, run.page);
       for (const member of members) {
         if (!declared.has(member)) problems.push(`${where}: check ${id} names ${member}, which no declaration declares`);
-        else if (!id.startsWith(REFUSAL_PREFIX)) exercised.add(member);
+        else if (areaOf.get(member) === LIMITS_AREA) {
+          if (id.startsWith(GENERATED_LIMIT_PREFIX)) continue;
+          if (id.endsWith(AT_LIMIT_SUFFIX)) atLimit.add(member);
+          if (id.endsWith(PAST_LIMIT_SUFFIX)) pastLimit.add(member);
+        } else if (!id.startsWith(REFUSAL_PREFIX)) exercised.add(member);
       }
       const mark = expected.get(id);
       const marked = mark !== undefined && (mark.environment === "all" || mark.environment === environment);
+      const area = areaOf.get(members[0] ?? "") ?? NO_AREA;
+      const row = checksByArea.get(area) ?? { passed: 0, failed: 0, expected: 0 };
+      checksByArea.set(area, row);
+      if (kind === "PASS") row.passed += 1;
+      else if (marked) row.expected += 1;
+      else row.failed += 1;
       if (kind === "PASS") {
         passes += 1;
         if (marked) problems.push(`${where}: check ${id} passes, but expected-failures.txt expects it to fail until ${mark.todo}; remove the line`);
@@ -257,9 +284,15 @@ function check(runsFolder: string, environment: Environment, only: ReadonlySet<s
       problems.push(`expected-failures.txt names ${id}, which no page checked`);
     }
   }
+  for (const member of atLimit) if (pastLimit.has(member)) exercised.add(member);
   const missing = only === undefined ? [...declared].filter((member) => !exercised.has(member)).sort() : [];
   for (const member of missing) {
-    if (!applies(unexercisable.get(member))) problems.push(`coverage: no page exercises ${member}`);
+    if (applies(unexercisable.get(member))) continue;
+    if (areaOf.get(member) !== LIMITS_AREA) problems.push(`coverage: no page exercises ${member}`);
+    else {
+      const lacking = [atLimit.has(member) ? "" : `at the bound (an id ending ${AT_LIMIT_SUFFIX})`, pastLimit.has(member) ? "" : `one past it (an id ending ${PAST_LIMIT_SUFFIX})`];
+      problems.push(`coverage: no page tests the limit ${member} ${lacking.filter((part) => part !== "").join(" or ")}`);
+    }
   }
   for (const [member, mark] of unexercisable) {
     if (!declared.has(member)) problems.push(`unexercised.txt names ${member}, which no declaration declares`);
@@ -269,7 +302,36 @@ function check(runsFolder: string, environment: Environment, only: ReadonlySet<s
     `${list.length} pages, ${passes} checks passed, ${failures} failed of which ${expectedSeen} are expected failures; ` +
       (only === undefined ? `${declared.size - missing.length} of ${declared.size} declared members exercised\n` : `${exercised.size} declared members exercised by these pages\n`),
   );
+  process.stdout.write(areaTable(areaOf, only === undefined ? exercised : undefined, (member) => applies(unexercisable.get(member)), checksByArea));
   if (problems.length > 0) throw new SuiteError(problems.join("\n"));
+}
+
+/** The run by area (the header): one row an area, in the order `docs-build members` gives them, and a total. */
+function areaTable(
+  areaOf: ReadonlyMap<string, string>,
+  exercised: ReadonlySet<string> | undefined,
+  unexercisable: (member: string) => boolean,
+  checks: ReadonlyMap<string, { passed: number; failed: number; expected: number }>,
+): string {
+  const areas = [...new Set([...areaOf.values(), ...checks.keys()])];
+  const header = ["area", "members", "exercised", "not here", "missing", "passed", "failed", "expected"];
+  const rows: (string | number)[][] = [];
+  const total = [0, 0, 0, 0, 0, 0, 0];
+  for (const area of areas) {
+    const members = [...areaOf].filter(([, of]) => of === area).map(([member]) => member);
+    const done = exercised === undefined ? 0 : members.filter((member) => exercised.has(member)).length;
+    const marked = members.filter((member) => !(exercised?.has(member) ?? false) && unexercisable(member)).length;
+    const lacking = exercised === undefined ? 0 : members.length - done - marked;
+    const row = checks.get(area) ?? { passed: 0, failed: 0, expected: 0 };
+    const figures = [members.length, done, marked, lacking, row.passed, row.failed, row.expected];
+    figures.forEach((figure, index) => (total[index] = (total[index] ?? 0) + figure));
+    rows.push([area, ...(exercised === undefined ? ["", "", "", ""] : figures.slice(0, 4)), ...figures.slice(4)]);
+  }
+  rows.push(["total", ...(exercised === undefined ? ["", "", "", ""] : total.slice(0, 4)), ...total.slice(4)]);
+  const widths = header.map((title, column) => Math.max(title.length, ...rows.map((row) => String(row[column] ?? "").length)));
+  const line = (cells: readonly (string | number)[]): string =>
+    cells.map((cell, column) => (column === 0 ? String(cell).padEnd(widths[column] ?? 0) : String(cell).padStart(widths[column] ?? 0))).join("  ");
+  return `${[line(header), ...rows.map(line)].join("\n")}\n`;
 }
 
 function main(): void {
