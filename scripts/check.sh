@@ -6,7 +6,8 @@
 # examples and seeded faults (api/, TODO-7733), and the documentation against
 # the declarations (docs-build/, DEC-8012).
 #   scripts/check.sh commit   the machinery's own test, the script API's checks and the documentation's, on what is staged
-#   scripts/check.sh push     the same, then the documentation build's lints and tests, the HTML built, and every example run
+#   scripts/check.sh push     the same, then the documentation build's lints and tests, the HTML built, every example run
+#                             and the script API conformance suite run with its coverage check
 #   scripts/check.sh full     the same as push
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -57,11 +58,21 @@ docs_steps() {
     "$DOCS_BUILD" check
 }
 
+# The script API conformance suite (REQ-8058, DEC-8060 item 10): at every commit, its generated pages are what
+# the declarations generate and its pages type-check. It reads the declarations through the documentation build's
+# member reader (DEC-8112), so it follows docs_steps, which builds it.
+conformance_steps() {
+    step "the conformance suite's generated pages are what the declarations generate, and its pages type-check (REQ-8058)"
+    node api/tools/conformance.mts generate --check
+    "$TSC" -p api/conformance/tsconfig.json
+}
+
 commit_steps() {
     step "the machinery's own test"
     gates/test
     api_steps
     docs_steps
+    conformance_steps
 }
 
 push_steps() {
@@ -73,6 +84,8 @@ push_steps() {
     "$DOCS_BUILD" build dist/docs
     step "every example runs in neoteletext-script-run as its kept run says (DEC-8012 item 5)"
     scripts/run-examples.sh
+    step "every conformance page passes its checks in neoteletext-script-run, and every declared member is exercised (REQ-8058, DEC-8112)"
+    scripts/run-conformance.sh
 }
 
 gate_main "$@"
