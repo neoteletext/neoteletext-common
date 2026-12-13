@@ -37,6 +37,7 @@ run_page() {
         run+=(--network folder)
     fi
     [[ -f "api/conformance/runs/$page/input.txt" ]] && run+=(--input "api/conformance/runs/$page/input.txt")
+    [[ -f "api/conformance/runs/$page/strict-time" ]] && run+=(--strict-time)
     mkdir -p "$OUT/$page"
     "$runner" "${run[@]}" >"$OUT/$page/runner.txt" 2>&1 || status=$?
     printf '%s\n' "$status" >"$OUT/$page/status"

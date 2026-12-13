@@ -1,0 +1,4 @@
+Page 103 is run with --strict-time: its checks that a callback, a step and a second are measured read the time
+percentages, which the runner reports as 0 under the limits it uses for a slow computer (guides/debugging.md, the
+runner's options). Only the pages that read time run this way, so that a heavy page run beside others is not stopped
+by the browser's own time limits on a loaded machine.

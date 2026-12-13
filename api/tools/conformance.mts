@@ -26,7 +26,8 @@
 // - channel.ts: the channel-level script, which checks what only the channel context can (section 3.6);
 // - harness.ts and conformance.d.ts: the checks' harness and the one form of their log lines;
 // - runs/NNN/input.txt and runs/NNN/network.txt: a page's input and its network table for the runner, when it has
-//   them (script-api.md section 16); a page with no network table is run with its channel's own files;
+//   them (script-api.md section 16); a page with no network table is run with its channel's own files; a file
+//   runs/NNN/strict-time, which says why, runs the page under the browser's own time limits (--strict-time);
 // - files/: data files the pages fetch, copied into the channel folder with the examples' sound files;
 // - expected-failures.txt: the checks that fail because of a fault recorded as a to-do, one a line,
 //   `ID ENVIRONMENT TODO-n REASON`, ENVIRONMENT `runner`, `browser` or `all`. Such a check must fail; when its fault
