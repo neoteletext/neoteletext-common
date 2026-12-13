@@ -164,3 +164,6 @@ core.error.detail-received all TODO-8014 errors carry no detail yet (item 2)
 core.error.detail-call all TODO-8014 errors carry no detail yet (item 2)
 core.error.detail-did-you-mean all TODO-8014 errors carry no detail yet (item 2)
 core.error.detail-standard all TODO-8014 errors carry no detail yet (item 2)
+naplps.cell.row-string all TODO-8067 nt.naplps.cell checks a row's range before its type, so a row given as a string is a RangeError naming GRID_ROWS, not a TypeError
+naplps.animation.frame-region all TODO-7736 the host takes ANIMATE frame on a NAPLPS region, which has no frames, where section 7.11 gives it to a macro object only
+naplps.animation.look-region-alternative all TODO-7736 the host takes the alternative look on a NAPLPS region, which has only hover and pressed (section 7.11)

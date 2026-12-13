@@ -1,11 +1,22 @@
 # Page 308's pointer, in the raster's dots, y down (script-api.md sections 4.4 and 7.10). The region "button" holds
-# dots 240 to 359 across and 240 to 299 down; (300, 270) is inside it and (305, 272) too. The runner gives each line
-# the things under it, as the decoder does.
-10 pointer enter 300 270
+# dots 240 to 359 across and 240 to 299 down; (300, 270) is inside it and (305, 272) too. The runner gives a press,
+# release or move the things under it, as the decoder does; an enter or a leave is the decoder's report of the pointer
+# crossing a thing's edge, which the runner takes as written, so those lines name the thing (`thing=H`). A NAPLPS
+# thing's handle is its kind, 5 for an object or region, times 2^24, plus its number in the page's objects record
+# (neoteletext-browser native/protocol/src/script/naplps.rs, object_handle): "button", made first, is object 1,
+# 83886081.
+#
+# The end of "quiet"'s once cycle. The browser's decoder tells it when the object shows its last frame; the runner draws
+# with the decoder's engine but tells a script only the reports its input gives (neoteletext-browser
+# native/script-run/src/input.rs, `cycleend H`), so the line gives it where the decoder would: the cycle starts at tick
+# 1, frame 1 shows at tick 5 after four ticks of frame 0, and the end is told in the next step. "quiet", made second, is
+# object 2, 83886082.
+6 cycleend 83886082
+10 pointer enter 300 270 thing=83886081
 11 pointer move 305 272 buttons=0
 12 pointer down 300 270 button=0 buttons=1
 13 pointer up 300 270 button=0 buttons=0
-14 pointer leave 300 270
+14 pointer leave 300 270 thing=83886081
 # After the click listener's remove, at tick 20: a second press and release.
 30 pointer down 300 270 button=0 buttons=1
 31 pointer up 300 270 button=0 buttons=0

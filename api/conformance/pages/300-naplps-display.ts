@@ -43,6 +43,9 @@ const measured = n.measure("ABC");
 conformance.ok("naplps.measure.default", "Naplps.measure", "three characters at the default field are three field widths by one field height", near(measured.width, 3 * FIELD_WIDTH) && near(measured.height, FIELD_HEIGHT), measured);
 const wide = n.measure("ABC", { field: [0.05, 0.1] });
 conformance.ok("naplps.measure.field", "Naplps.measure", "a field of [0.05, 0.1] makes three characters 0.15 by 0.1", near(wide.width, 0.15) && near(wide.height, 0.1), wide);
+// The result's two members, each read alone: "ABC" at the default field is 3/40 of the unit screen across and 5/128 up.
+conformance.ok("naplps.measure.width", "Naplps.measure,Naplps.measure.width", "measure(\"ABC\").width is three default field widths, 3/40", near(measured.width, 3 * FIELD_WIDTH), measured.width);
+conformance.ok("naplps.measure.height", "Naplps.measure,Naplps.measure.height", "measure(\"ABC\").height is one default field height, 5/128", near(measured.height, FIELD_HEIGHT), measured.height);
 conformance.ok("naplps.measure.empty", "Naplps.measure", "the empty string takes no width", n.measure("").width === 0, n.measure(""));
 conformance.throws("naplps.measure.type", "Naplps.measure", "a number as the text is a TypeError", "TypeError", () => conformance.call(n, "measure", 7));
 conformance.finish();
