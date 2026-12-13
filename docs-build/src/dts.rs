@@ -171,6 +171,36 @@ impl Declarations {
         })
     }
 
+    /// Whether `name` is a declared interface or class.
+    #[must_use]
+    pub fn is_interface(&self, name: &str) -> bool {
+        self.interfaces.contains_key(name)
+    }
+
+    /// What the interface `name` extends, each as written, over all its
+    /// declarations.
+    #[must_use]
+    pub fn bases(&self, name: &str) -> Vec<String> {
+        let places = self.interfaces.get(name).map(Vec::as_slice).unwrap_or_default();
+        places
+            .iter()
+            .filter_map(|place| match self.item(*place) {
+                Some(Item { kind: ItemKind::Interface { extends, .. }, .. }) => Some(extends.clone()),
+                _ => None,
+            })
+            .flatten()
+            .collect()
+    }
+
+    /// The type a declared alias `name` stands for.
+    #[must_use]
+    pub fn alias(&self, name: &str) -> Option<&str> {
+        match self.others.get(name).and_then(|place| self.item(*place)) {
+            Some(Item { kind: ItemKind::Alias(aliased), .. }) => Some(aliased),
+            _ => None,
+        }
+    }
+
     fn item(&self, (file, item): (usize, usize)) -> Option<&Item> {
         self.files.get(file).and_then(|file| file.items.get(item))
     }
@@ -247,7 +277,7 @@ pub fn named_type(text: &str) -> Option<String> {
 
 /// A type written as a name with optional arguments, split: `A<B, C>` is
 /// `A` and `[B, C]`. Anything else is not.
-fn generic_parts(text: &str) -> Option<(&str, Vec<String>)> {
+pub(crate) fn generic_parts(text: &str) -> Option<(&str, Vec<String>)> {
     let end = text.find(|character: char| !(character.is_alphanumeric() || character == '_' || character == '$')).unwrap_or(text.len());
     let head = text.get(..end)?;
     if head.is_empty() || head.starts_with(|character: char| character.is_ascii_digit()) {
@@ -316,7 +346,7 @@ pub fn split_top(text: &str, separator: char) -> Vec<String> {
 /// The byte offset of the first character of `stops` in `text` from
 /// `start`, outside brackets, quotes and comments; the text's length if
 /// there is none. `=>` is an arrow, not a closing bracket.
-fn scan(text: &str, start: usize, stops: &[char]) -> usize {
+pub(crate) fn scan(text: &str, start: usize, stops: &[char]) -> usize {
     let bytes = text.as_bytes();
     let mut depth = 0_usize;
     let mut at = start;

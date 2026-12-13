@@ -9,6 +9,8 @@
 //! docs-build check        the checks alone, writing nothing
 //! docs-build build OUT    the checks, then the pages written to OUT
 //! docs-build report       every finding, as the list of known findings keeps it
+//! docs-build members      every member a script can reach, one `AREA<TAB>ID` a line (DEC-8060 as amended)
+//! docs-build members --json  the same, with every interface's members, as the conformance suite reads them
 //! ```
 //!
 //! It runs in the repository's root. The checks fail on any finding not in
@@ -19,6 +21,7 @@ mod check;
 mod dts;
 mod json;
 mod markdown;
+mod members;
 mod page;
 mod reference;
 
@@ -84,16 +87,28 @@ struct Built {
     findings: Vec<Finding>,
 }
 
-fn build(root: &Path) -> Result<Built, String> {
+/// Every declaration file the areas and the sound settings page are made
+/// from, read.
+fn read_declarations(root: &Path) -> Result<Declarations, String> {
     let mut declaration_files = Vec::new();
     for path in AREAS.iter().flat_map(|area| area.files.iter().copied()).chain([SETTINGS_FILE]) {
         declaration_files.push((path.to_owned(), read(root, path)?));
     }
-    let declarations = Declarations::read(&declaration_files).map_err(|error| error.to_string())?;
+    Declarations::read(&declaration_files).map_err(|error| error.to_string())
+}
+
+/// The renderers' limits cards, by path.
+fn read_limits(root: &Path) -> Result<BTreeMap<String, Value>, String> {
     let mut limits = BTreeMap::new();
     for path in AREAS.iter().filter_map(|area| area.limits) {
         limits.insert(path.to_owned(), read_json(root, path)?);
     }
+    Ok(limits)
+}
+
+fn build(root: &Path) -> Result<Built, String> {
+    let declarations = read_declarations(root)?;
+    let limits = read_limits(root)?;
     let tables = read_json(root, TABLES_FILE)?;
     let kinds = read_json(root, KINDS_FILE)?;
     let protocol = read(root, PROTOCOL)?;
@@ -253,7 +268,7 @@ fn run(arguments: &[String]) -> Result<bool, String> {
     if !root.join(SPECIFICATION).is_file() {
         return Err(format!("run docs-build in neoteletext-common's root: there is no {SPECIFICATION} here"));
     }
-    let usage = "usage: docs-build check | build OUT | report";
+    let usage = "usage: docs-build check | build OUT | report | members [--json]";
     match arguments {
         [command] if command == "check" => {
             let built = build(&root)?;
@@ -279,6 +294,16 @@ fn run(arguments: &[String]) -> Result<bool, String> {
                 let line = if finding.line > 0 { format!(":{}", finding.line) } else { String::new() };
                 eprintln!("{}{line}: {}", finding.file, finding.message);
             }
+            Ok(true)
+        }
+        [command] if command == "members" => {
+            for declared in members::declared(&read_declarations(&root)?, &read_limits(&root)?) {
+                println!("{}\t{}", declared.area, declared.id);
+            }
+            Ok(true)
+        }
+        [command, option] if command == "members" && option == "--json" => {
+            println!("{}", members::conformance_json(&read_declarations(&root)?, &read_limits(&root)?));
             Ok(true)
         }
         _ => Err(usage.into()),
