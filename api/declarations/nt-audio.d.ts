@@ -328,7 +328,7 @@ interface JunoCommon {
 }
 
 interface Arpeggio {
-  readonly mode: "up" | "down" | "up and down";
+  readonly mode: "up" | "down" | "up_and_down";
   /** Octaves, 1 to 3. */
   readonly range: number;
   readonly clock: Clock;
@@ -403,7 +403,7 @@ interface Jupiter8 extends Device<"synth8", PerformanceValue>, Omit<Jupiter8Half
   /** Controller 8 (S8-10). */
   balance(amount: number, options?: At): void;
   /** The Jupiter-8's arpeggiator, following the page's clock (DEC-7904 item 11; gap M5). */
-  arpeggio(arpeggio: (Omit<Arpeggio, "mode"> & { readonly mode: "up" | "down" | "up and down" | "random" }) | false): void;
+  arpeggio(arpeggio: (Omit<Arpeggio, "mode"> & { readonly mode: "up" | "down" | "up_and_down" | "random" }) | false): void;
 }
 
 // ---------------------------------------------------------------- the CS-80: synth80
