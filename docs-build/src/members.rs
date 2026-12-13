@@ -268,7 +268,8 @@ impl<'a> Walker<'a> {
     /// `owner` for the members of an object type written in place.
     fn walk_members(&mut self, area: &'static str, owner: &str, members: &[(Option<String>, Member)], depth: usize) {
         for (declared_in, member) in members {
-            if member.name == "()" || member.name == "new" || member.name == "constructor" {
+            // A class's `constructor` stays: `new EventSource(...)` is how a script uses it.
+            if member.name == "()" || member.name == "new" {
                 continue;
             }
             if let MemberKind::Index(given) = &member.kind {
@@ -312,7 +313,10 @@ impl<'a> Walker<'a> {
             self.walk_interface("events", &map, depth);
             return;
         }
-        if let Some(listener) = parameters.get(1).and_then(|parameter| listener_argument(&parameter_type(parameter))) {
+        // The listener is the call's function parameter: the second of `addEventListener(type, listener)`, the third of
+        // a renderer's `on(type, target, handler)`.
+        let listener = parameters.iter().skip(1).map(|parameter| parameter_type(parameter)).find(|given| is_function_type(given));
+        if let Some(listener) = listener.and_then(|given| listener_argument(&given)) {
             self.walk_type("events", &named, &listener, depth, false);
         }
     }
@@ -611,6 +615,9 @@ mod tests {
     use super::*;
 
     const SOURCE: &str = r#"
+interface CycleEnd {
+  readonly id: string;
+}
 interface Drawing {
   readonly lines: number;
 }
@@ -639,6 +646,7 @@ interface Nt {
   readonly version: number;
   addEventListener<K extends keyof NtEventMap>(type: K, listener: (event: NtEventMap[K]) => void): void;
   on(type: NtPointerType, target: string, handler: (event: NtTickEvent) => void): Box;
+  on(type: "cycleend", target: string, handler: (event: CycleEnd) => void): Box;
   make<K extends keyof Kinds>(kind: K): Kinds[K][0] | null;
   readonly budget: { readonly used: number };
   start(options: Options, drawing: Drawing): void;
@@ -667,6 +675,7 @@ declare function fetch(url: string): Promise<Response>;
             ("common", "Nt.version"),
             ("common", "Options.tempo"),
             ("common", "Other.size"),
+            ("events", "CycleEnd.id"),
             ("events", "NtEventMap.tick"),
             ("events", "NtTickEvent.tick"),
             ("web", "Response.ok"),
@@ -694,7 +703,7 @@ declare function fetch(url: string): Promise<Response>;
         let budget = nt.iter().find(|member| member.get("name").and_then(Value::as_str) == Some("budget")).unwrap();
         let inner = budget.get("inner").and_then(Value::as_array).unwrap();
         assert_eq!(inner.first().and_then(|member| member.get("name")).and_then(Value::as_str), Some("used"));
-        assert_eq!(parsed.get("members").and_then(Value::as_array).map(<[Value]>::len), Some(17));
+        assert_eq!(parsed.get("members").and_then(Value::as_array).map(<[Value]>::len), Some(18));
         assert_eq!(json_string("a\"b\\c\n"), "\"a\\\"b\\\\c\\n\"");
         assert_eq!(parameter_json("...values?: unknown[]"), "{\"optional\":true,\"rest\":true,\"type\":\"unknown[]\"}");
     }
