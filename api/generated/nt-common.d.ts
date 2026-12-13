@@ -597,7 +597,8 @@ interface NtChannel {
 
 /**
  * The store the two contexts of a container share (section 3.6). Values cross as JSON text; keys and values are
- * charged at their size against `MAX_HOST_STATE_BYTES` (REQ-7743 item 2), with no count of keys.
+ * charged at their size against `MAX_HOST_STATE_BYTES` (REQ-7743 item 2), with no count of keys. A set is one host
+ * call, so its key and its value as JSON are together at most `MAX_HOST_BYTES` (sections 10.1 and 10.2).
  */
 interface NtShared {
   /** A fresh copy of the value, or `undefined` (section 3.6). */
