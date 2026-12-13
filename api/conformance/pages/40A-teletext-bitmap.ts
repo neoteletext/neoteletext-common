@@ -74,7 +74,12 @@ conformance.equal("teletext.bitmap.blit.transparent", "TeletextBitmap.blit,Telet
 conformance.ok("teletext.bitmap.blit.length", "TeletextBitmap.blit", "a blit of fewer bytes than width x height is refused (the error's class is not stated)", refused(() => bitmap.blit(30, TOP, 2, 2, Uint8Array.of(1, 1))));
 
 // text (section 5.11): foreground and background alone; any other member is a TypeError.
-conformance.returns("teletext.bitmap.text", "TeletextBitmap.text", "text on an owned row is taken", () => bitmap.text(21, 2, "HI", { foreground: "yellow", background: "blue" }));
+// Colours by entry here, and by name in a check of their own: section 5's units let a colour be CLUT 0's name.
+/** CLUT 0's yellow and blue, entries 3 and 4 (Table 30; section 5, "Units"). */
+const YELLOW = 3;
+const BLUE = 4;
+conformance.returns("teletext.bitmap.text", "TeletextBitmap.text", "text on an owned row is taken", () => bitmap.text(21, 2, "HI", { foreground: YELLOW, background: BLUE }));
+conformance.returns("teletext.bitmap.text.colour-name", "TeletextBitmap.text", "its colours may be CLUT 0's names (TeletextColour; section 5, \"Units\")", () => bitmap.text(22, 2, "HI", { foreground: "yellow", background: "blue" }));
 conformance.throws("teletext.bitmap.text.ink", "TeletextBitmap.text", "ink, version 2's name, is a TypeError", "TypeError", () => conformance.call(bitmap, "text", 21, 10, "HI", { ink: "yellow" }));
 
 // present (section 5.11): only what changed; cells and lossy.

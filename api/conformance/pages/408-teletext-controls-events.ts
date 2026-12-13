@@ -12,13 +12,17 @@ const INPUT_DONE_TICKS = 50;
 
 tt.defineObject("mark", { type: "passive", triplets: [{ function: "g0Character", column: 0, code: 0x2a }] });
 
-// control (section 5.7): one local triplet a control row.
+// control (section 5.7): one local triplet a control row. A control triplet is a column address triplet, which acts on
+// the row the Active Position is on (clause 12.3.2), so a control on a row holding no other triplet of the page also
+// costs that row's Set Active Position (Table 28), as a bitmap row's triplets do (section 5.11).
+const ROW_ADDRESS = 1;
 let before = used();
 conformance.returns("teletext.control", "Teletext.control", "a control of 8 columns is taken", () => tt.control("go", 10, 5, 8, { label: "Go", class: "btn" }));
-conformance.equal("teletext.control.cost", "Teletext.control,TeletextTripletCost.used", "a control costs one local triplet", used() - before, 1);
+conformance.equal("teletext.control.cost", "Teletext.control,TeletextTripletCost.used", "a control costs one local triplet, and its row's Set Active Position", used() - before, 1 + ROW_ADDRESS);
 before = used();
-conformance.returns("teletext.control.joined", "Teletext.control", "a joined control row on the row below is taken", () => tt.control("go-lower", 11, 5, 8, { joined: true, class: "btn" }));
-conformance.equal("teletext.control.joined.cost", "Teletext.control,TeletextTripletCost.used", "the joined row costs one local triplet", used() - before, 1);
+// A joined row continues the control of the same id, "as one more row of one target" (section 5.7).
+conformance.returns("teletext.control.joined", "Teletext.control", "a joined control row on the row below, by the same id, is taken", () => tt.control("go", 11, 5, 8, { joined: true }));
+conformance.equal("teletext.control.joined.cost", "Teletext.control,TeletextTripletCost.used", "the joined row costs one local triplet, and its row's Set Active Position", used() - before, 1 + ROW_ADDRESS);
 conformance.throws("teletext.control.row-0", "Teletext.control", "row 0 is refused", "RangeError", () => tt.control("bad", 0, 0, 1));
 conformance.throws("teletext.control.row-24", "Teletext.control", "row 24 is refused", "RangeError", () => tt.control("bad", limits.lastRow + 1, 0, 1));
 conformance.throws("teletext.control.column-40", "Teletext.control", "column 40 is refused", "RangeError", () => tt.control("bad", 2, limits.columns, 1));
@@ -26,15 +30,17 @@ conformance.throws("teletext.control.columns-0", "Teletext.control", "a control 
 conformance.throws("teletext.control.columns-41", "Teletext.control", "a control of 41 columns is refused", "RangeError", () => tt.control("bad", 2, 0, limits.columns + 1));
 conformance.throws("teletext.control.wrong-type", "Teletext.control", "a string for the row is a TypeError", "TypeError", () => conformance.call(tt, "control", "bad", "2", 0, 1));
 
-// MAX_CONTROLS (section 5.7): 32 controls, counted apart from the sprites; the 33rd is refused.
+// MAX_CONTROLS (section 5.7): 32 controls, counted apart from the sprites; the 33rd is refused. "go" with its joined
+// row is one control, so 31 more reach the bound.
 const GROUPS = [0, 12, 24];
 const FIRST_FILL_ROW = 13;
-const filler = Array.from({ length: limits.maxControls - 2 }, (_, index) => ({ id: `fill-${index}`, row: FIRST_FILL_ROW + Math.floor(index / GROUPS.length), column: GROUPS[index % GROUPS.length] ?? 0 }));
+const filler = Array.from({ length: limits.maxControls - 1 }, (_, index) => ({ id: `fill-${index}`, row: FIRST_FILL_ROW + Math.floor(index / GROUPS.length), column: GROUPS[index % GROUPS.length] ?? 0 }));
 before = used();
 conformance.returns("teletext.control.max", "Teletext.control", "MAX_CONTROLS controls are taken", () => {
   for (const one of filler) tt.control(one.id, one.row, one.column, 5, { class: "fill" });
 });
-conformance.equal("teletext.control.max.cost", "Teletext.control,TeletextTripletCost.used", "each costs one local triplet", used() - before, filler.length);
+const fillRows = new Set(filler.map((one) => one.row)).size;
+conformance.equal("teletext.control.max.cost", "Teletext.control,TeletextTripletCost.used", "each costs one local triplet, and each row they take its Set Active Position", used() - before, filler.length + fillRows * ROW_ADDRESS);
 conformance.throws("teletext.control.max.past", "Teletext.control", "one control more is refused", "RangeError", () => tt.control("one-more", 23, 30, 2), "MAX_CONTROLS");
 
 // A detectable sprite and a wheel sprite (section 4.3), which take no place of MAX_CONTROLS.
@@ -57,6 +63,7 @@ const clicks: string[] = [];
 const sprite: NtPointerEvent[] = [];
 const spriteUp: NtPointerEvent[] = [];
 const wheels: NtWheelEvent[] = [];
+const cycleEnds: NtCycleEndEvent[] = [];
 conformance.returns("teletext.on.control", "Teletext.on", "a pointerdown listener on a control is taken", () =>
   tt.on("pointerdown", "go", (event) => {
     heard.push(event);
@@ -70,9 +77,13 @@ tt.on("pointerdown", "spr", (event) => sprite.push(event));
 const upListener = tt.on("pointerup", "spr", (event) => spriteUp.push(event));
 upListener.remove();
 tt.on("wheel", "wheeler", (event) => wheels.push(event));
+// A once cycle ends with a cycleend carrying the sprite's id (sections 3.9 and 4.2; DEC-8114). runs/408/input.txt gives
+// it where the browser's decoder would, as the runner draws no sprite.
+conformance.returns("teletext.on.cycleend", "Teletext.on", "a cycleend listener on a sprite is taken", () => tt.on("cycleend", "spr", (event) => cycleEnds.push(event)));
+tt.animation.cycle("spr", 0, 0, 1, { once: true });
 
 conformance.after(1, "teletext.control.queries", () => {
-  conformance.equal("teletext.control.bounds", "Teletext.bounds,TeletextBounds.x,TeletextBounds.y,TeletextBounds.width,TeletextBounds.height", "a control's bounds are its cells", tt.bounds("go"), { x: 5, y: 10, width: 8, height: 1 });
+  conformance.equal("teletext.control.bounds", "Teletext.bounds,TeletextBounds.x,TeletextBounds.y,TeletextBounds.width,TeletextBounds.height", "a control's bounds are its cells, its joined row included", tt.bounds("go"), { x: 5, y: 10, width: 8, height: 2 });
 });
 
 conformance.after(INPUT_DONE_TICKS, "teletext.events", () => {
@@ -106,7 +117,8 @@ conformance.after(INPUT_DONE_TICKS, "teletext.events", () => {
     wheels.map((event) => [event.type, event.id, event.deltaX, event.deltaY]),
     [["wheel", "wheeler", 1, -2]],
   );
-  conformance.equal("teletext.remove.control", "Teletext.remove", "remove takes a control away", tt.remove("go-lower"), 1);
+  conformance.equal("teletext.event.cycleend", "Teletext.on,NtCycleEndEvent.type,NtCycleEndEvent.id", "the once cycle's end is heard once, with type \"cycleend\" and the sprite's id", cycleEnds.map((event) => [event.type, event.id]), [["cycleend", "spr"]]);
+  conformance.equal("teletext.remove.control", "Teletext.remove", "remove takes a control away, its joined row with it", tt.remove("go"), 1);
   conformance.equal("teletext.remove.controls-class", "Teletext.remove", "remove by class takes every control of it", tt.remove(".fill"), filler.length);
 });
 conformance.finish();

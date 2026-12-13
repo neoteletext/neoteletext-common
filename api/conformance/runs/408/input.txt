@@ -10,4 +10,9 @@
 36 pointer down 1 1 button=0 buttons=1
 37 pointer up 1 1 button=0 buttons=0
 # One wheel step right and two up, in 1/120ths of a step, over the sprite "wheeler" (columns 30 to 33, rows 18 and 19).
-40 wheel 120 -240 at=31,18
+# The runner picks the thing of a pointer line but not of a wheel line (script-api.md section 16), so the line names
+# it: "wheeler" is the page's second sprite, number and handle 2, one column into it.
+40 wheel 120 -240 thing=2 at=31,18 local=1,0
+# The end of "spr"'s once cycle (the page's first sprite, handle 1). The browser's decoder reports it when the sprite
+# shows its last frame; the runner draws no sprite, so the line gives it.
+42 cycleend 1

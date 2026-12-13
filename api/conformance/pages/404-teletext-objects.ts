@@ -15,7 +15,11 @@ const letter = (code: number): TeletextPassiveObjectTriplet => ({ function: "g0C
 // defineObject (section 5.4): returns the triplets it spends; byObject counts the definition triplet as well.
 let before = used();
 const spent = conformance.returns("teletext.defineObject", "Teletext.defineObject", "defining a Passive Object of one triplet is taken", () => tt.defineObject("p1", { type: "passive", triplets: [letter(0x41)] }));
-conformance.equal("teletext.defineObject.spent", "Teletext.defineObject,TeletextTripletCost.used", "it returns the triplets it spent", spent, used() - before);
+// What it spends is the object's own: its triplet and its Object Definition triplet, as byObject counts them (sections
+// 5.3 and 5.4). The first Local Object also brings the page's Termination Markers (clause 13.1; one after the data,
+// one ending the last object), which are the page's, counted as terminationMarker, not the object's.
+const MARKERS_WITH_OBJECTS = 2;
+conformance.equal("teletext.defineObject.spent", "Teletext.defineObject,TeletextTripletCost.used,TeletextTripletCost.byObject", "it returns the triplets it spent, as byObject counts them; used also gains the page's two Termination Markers", [spent, used() - before], [en.cost().byObject["p1"], (en.cost().byObject["p1"] ?? 0) + MARKERS_WITH_OBJECTS]);
 conformance.equal("teletext.defineObject.by-object", "Teletext.defineObject,TeletextTripletCost.byObject", "byObject counts its triplet and its Object Definition triplet", en.cost().byObject["p1"], 2);
 before = used();
 tt.defineObject("p1", { type: "passive", triplets: [letter(0x41)] });
@@ -91,7 +95,10 @@ conformance.equal(
     { function: "g0Character", column: 2, code: 0x42 },
   ],
 );
-conformance.ok("teletext.block.definition.position", "TeletextBlock.definition", "the definition writes Set Active Position", tripletsOf(textDefinition).some((one) => one.function === "setActivePosition"), textDefinition.triplets);
+// Set Active Position is written for a row below the origin: row 0 is the origin's own row, where the Active Position
+// starts (clause 13.7), and Table 28's row addresses name rows 1 to 23 only, so a one-row block needs none.
+const twoRows = tt.block(2, 2).cell(1, 1, { char: "C" }).definition();
+conformance.equal("teletext.block.definition.position", "TeletextBlock.definition", "the definition writes Set Active Position for a cell on the block's row 1", tripletsOf(twoRows).filter((one) => one.function === "setActivePosition"), [{ function: "setActivePosition", row: 1, column: 1 }]);
 conformance.throws("teletext.block.definition.type", "TeletextBlock.definition", "a definition type not passive or adaptive is a TypeError", "TypeError", () => conformance.call(tt.block(1, 1), "definition", "active"));
 conformance.returns("teletext.block.define", "TeletextBlock.definition,Teletext.defineObject", "a block's definition defines a Local Object", () => tt.defineObject("from-block", textDefinition), (count) => count > 0);
 conformance.finish();

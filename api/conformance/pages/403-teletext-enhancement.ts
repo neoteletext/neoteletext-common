@@ -19,7 +19,12 @@ const report = en.cost();
 conformance.equal("teletext.cost.limit", "TeletextEnhancement.cost,TeletextTripletCost.limit", "limit is LOCAL_TRIPLETS, 208", report.limit, LOCAL_TRIPLETS);
 conformance.equal("teletext.cost.packets", "TeletextTripletCost.packets,TeletextTripletCost.used", "packets is the packets X/26 the triplets fill, 13 a packet", report.packets, Math.ceil(report.used / TRIPLETS_PER_PACKET));
 conformance.equal("teletext.cost.by-function", "TeletextTripletCost.byFunction", "byFunction counts the Full Screen Colour triplet by its Table 27 name", report.byFunction["fullScreenColour"], 1);
-conformance.equal("teletext.cost.marker", "TeletextTripletCost.byFunction", "the Termination Marker before the Local Objects is counted as terminationMarker", report.byFunction["terminationMarker"], 1);
+// Two Termination Markers while a Local Object is defined and the 208 leave room: the one after the local enhancement
+// data, before the first Object Definition triplet (clause 13.1), and the one that ends the last object ("Local Object
+// definitions. End of last object on this page", clause 12.3.3, mode 11111). Section 5.3 counts "the Termination
+// Markers" in byFunction.
+const MARKERS_WITH_OBJECTS = 2;
+conformance.equal("teletext.cost.marker", "TeletextTripletCost.byFunction", "the Termination Markers before the Local Objects and after the last are counted as terminationMarker", report.byFunction["terminationMarker"], MARKERS_WITH_OBJECTS);
 conformance.equal("teletext.cost.by-object", "TeletextTripletCost.byObject", "byObject counts a Local Object's triplets with its Object Definition triplet", report.byObject["kept"], 2);
 conformance.equal("teletext.cost.used", "TeletextTripletCost.used,TeletextTripletCost.byFunction", "used counts every triplet byFunction counts", report.used, sum(report.byFunction));
 
@@ -65,11 +70,17 @@ conformance.throws("teletext.enhancement.wrong-type", "TeletextEnhancement.progr
 conformance.throws("teletext.enhancement.put.row-24", "TeletextEnhancement.put", "put on row 24 is refused", "RangeError", () => en.put(24, 0, "A"));
 conformance.equal("teletext.enhancement.refused.unchanged", "TeletextEnhancement.program,TeletextTripletCost.used", "the refused programs appended nothing", used(), before);
 
-// LOCAL_TRIPLETS (section 5.3): the page reaches 208 exactly; one more is refused and changes nothing.
+// LOCAL_TRIPLETS (section 5.3): the page reaches 208 exactly, its closing marker gives way, and then one more is
+// refused and changes nothing.
 const room = LOCAL_TRIPLETS - used();
 const colours = (count: number): TeletextTriplet[] => Array.from({ length: count }, (_, index): TeletextTriplet => ({ function: "foregroundColour", column: index % 40, colour: 1 }));
 conformance.returns("teletext.enhancement.local-triplets.bound", "TeletextEnhancement.program", "a program that takes the page to LOCAL_TRIPLETS is taken", () => en.program(colours(room)), (count) => count === room);
 conformance.equal("teletext.enhancement.local-triplets.used", "TeletextEnhancement.cost,TeletextTripletCost.used", "used is then LOCAL_TRIPLETS", used(), LOCAL_TRIPLETS);
+// The marker that ends the last Local Object is written only where the 208 leave room for it, as section 5.4's 206
+// triplets of a Local Object's own assume (208 less the first marker and the definition triplet, no closing marker).
+// So one more triplet takes its place and used stays at the bound (section 5.3: only a call that would take used past
+// 208 is refused).
+conformance.returns("teletext.enhancement.local-triplets.closing-marker", "TeletextEnhancement.program,TeletextTripletCost.used,TeletextTripletCost.byFunction", "one triplet more takes the closing Termination Marker's place: used stays LOCAL_TRIPLETS, one marker left", () => en.program(colours(1)), (count) => count === 1 && used() === LOCAL_TRIPLETS && en.cost().byFunction["terminationMarker"] === 1);
 conformance.throws("teletext.enhancement.local-triplets.past", "TeletextEnhancement.program", "one triplet more is refused", "RangeError", () => en.program(colours(1)), "LOCAL_TRIPLETS");
 conformance.throws("teletext.enhancement.local-triplets.encoder", "TeletextEnhancement.fullScreenColour", "an encoder that would pass the bound is refused too", "RangeError", () => en.fullScreenColour(1), "LOCAL_TRIPLETS");
 conformance.equal("teletext.enhancement.local-triplets.unchanged", "TeletextTripletCost.used", "the refusals changed nothing", used(), LOCAL_TRIPLETS);
