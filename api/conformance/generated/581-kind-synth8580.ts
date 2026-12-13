@@ -448,20 +448,20 @@ if (device === undefined) {
   // that ignores its argument and stops) touches nothing the settings' checks need.
   const refuse = (): void => {
     const target = nt.sound.channels[1].start(KIND);
-    conformance.throws("gen.refuse.Sid.poke.none", "Sid.poke", "Sid.poke called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "poke"));
-    conformance.throws("gen.refuse.Sid.poke.symbol", "Sid.poke", "Sid.poke given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "poke", Symbol("wrong")));
-    conformance.throws("gen.refuse.Sid.volume.none", "Sid.volume", "Sid.volume called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "volume"));
-    conformance.throws("gen.refuse.Sid.volume.symbol", "Sid.volume", "Sid.volume given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "volume", Symbol("wrong")));
-    conformance.throws("gen.refuse.Sid.set.none", "Device.set", "Sid.set called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "set"));
-    conformance.throws("gen.refuse.Sid.set.symbol", "Device.set", "Sid.set given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "set", Symbol("wrong")));
-    conformance.throws("gen.refuse.Sid.watch.none", "Device.watch", "Sid.watch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "watch"));
-    conformance.throws("gen.refuse.Sid.watch.symbol", "Device.watch", "Sid.watch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "watch", Symbol("wrong")));
-    conformance.throws("gen.refuse.Sid.describe.none", "Device.describe", "Sid.describe called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "describe"));
-    conformance.throws("gen.refuse.Sid.describe.symbol", "Device.describe", "Sid.describe given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "describe", Symbol("wrong")));
-    conformance.throws("gen.refuse.Sid.patch.none", "Device.patch", "Sid.patch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "patch"));
-    conformance.throws("gen.refuse.Sid.patch.symbol", "Device.patch", "Sid.patch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "patch", Symbol("wrong")));
-    conformance.throws("gen.refuse.Sid.silence.symbol", "Device.silence", "Sid.silence given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "silence", Symbol("wrong")));
-    conformance.throws("gen.refuse.Sid.stop.symbol", "Device.stop", "Sid.stop given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "stop", Symbol("wrong")));
+    conformance.throws("gen.refuse.Sid.synth8580.poke.none", "Sid.poke", "Sid.synth8580.poke called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "poke"));
+    conformance.throws("gen.refuse.Sid.synth8580.poke.symbol", "Sid.poke", "Sid.synth8580.poke given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "poke", Symbol("wrong")));
+    conformance.throws("gen.refuse.Sid.synth8580.volume.none", "Sid.volume", "Sid.synth8580.volume called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "volume"));
+    conformance.throws("gen.refuse.Sid.synth8580.volume.symbol", "Sid.volume", "Sid.synth8580.volume given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "volume", Symbol("wrong")));
+    conformance.throws("gen.refuse.Sid.synth8580.set.none", "Device.set", "Sid.synth8580.set called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "set"));
+    conformance.throws("gen.refuse.Sid.synth8580.set.symbol", "Device.set", "Sid.synth8580.set given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "set", Symbol("wrong")));
+    conformance.throws("gen.refuse.Sid.synth8580.watch.none", "Device.watch", "Sid.synth8580.watch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "watch"));
+    conformance.throws("gen.refuse.Sid.synth8580.watch.symbol", "Device.watch", "Sid.synth8580.watch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "watch", Symbol("wrong")));
+    conformance.throws("gen.refuse.Sid.synth8580.describe.none", "Device.describe", "Sid.synth8580.describe called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "describe"));
+    conformance.throws("gen.refuse.Sid.synth8580.describe.symbol", "Device.describe", "Sid.synth8580.describe given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "describe", Symbol("wrong")));
+    conformance.throws("gen.refuse.Sid.synth8580.patch.none", "Device.patch", "Sid.synth8580.patch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "patch"));
+    conformance.throws("gen.refuse.Sid.synth8580.patch.symbol", "Device.patch", "Sid.synth8580.patch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "patch", Symbol("wrong")));
+    conformance.throws("gen.refuse.Sid.synth8580.silence.symbol", "Device.silence", "Sid.synth8580.silence given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "silence", Symbol("wrong")));
+    conformance.throws("gen.refuse.Sid.synth8580.stop.symbol", "Device.stop", "Sid.synth8580.stop given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "stop", Symbol("wrong")));
     if (target.live) target.stop();
   };
   const stop = (): void => {

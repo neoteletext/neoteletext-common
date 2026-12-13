@@ -387,24 +387,24 @@ if (device === undefined) {
   // that ignores its argument and stops) touches nothing the settings' checks need.
   const refuse = (): void => {
     const target = nt.sound.channels[1].start(KIND);
-    conformance.throws("gen.refuse.Tr808.hit.none", "Tr808.hit", "Tr808.hit called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "hit"));
-    conformance.throws("gen.refuse.Tr808.hit.symbol", "Tr808.hit", "Tr808.hit given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "hit", Symbol("wrong")));
-    conformance.throws("gen.refuse.Tr808.pattern.none", "Tr808.pattern", "Tr808.pattern called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "pattern"));
-    conformance.throws("gen.refuse.Tr808.pattern.symbol", "Tr808.pattern", "Tr808.pattern given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "pattern", Symbol("wrong")));
-    conformance.throws("gen.refuse.Tr808.sequence.none", "Tr808.sequence", "Tr808.sequence called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "sequence"));
-    conformance.throws("gen.refuse.Tr808.sequence.symbol", "Tr808.sequence", "Tr808.sequence given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "sequence", Symbol("wrong")));
-    conformance.throws("gen.refuse.Tr808.set.none", "Device.set", "Tr808.set called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "set"));
-    conformance.throws("gen.refuse.Tr808.set.symbol", "Device.set", "Tr808.set given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "set", Symbol("wrong")));
-    conformance.throws("gen.refuse.Tr808.watch.none", "Device.watch", "Tr808.watch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "watch"));
-    conformance.throws("gen.refuse.Tr808.watch.symbol", "Device.watch", "Tr808.watch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "watch", Symbol("wrong")));
-    conformance.throws("gen.refuse.Tr808.describe.none", "Device.describe", "Tr808.describe called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "describe"));
-    conformance.throws("gen.refuse.Tr808.describe.symbol", "Device.describe", "Tr808.describe given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "describe", Symbol("wrong")));
-    conformance.throws("gen.refuse.Tr808.patch.none", "Device.patch", "Tr808.patch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "patch"));
-    conformance.throws("gen.refuse.Tr808.patch.symbol", "Device.patch", "Tr808.patch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "patch", Symbol("wrong")));
-    conformance.throws("gen.refuse.Tr808.silence.symbol", "Device.silence", "Tr808.silence given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "silence", Symbol("wrong")));
-    conformance.throws("gen.refuse.Tr808.program.none", "Programs.program", "Tr808.program called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "program"));
-    conformance.throws("gen.refuse.Tr808.program.symbol", "Programs.program", "Tr808.program given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "program", Symbol("wrong")));
-    conformance.throws("gen.refuse.Tr808.stop.symbol", "Device.stop", "Tr808.stop given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "stop", Symbol("wrong")));
+    conformance.throws("gen.refuse.Tr808.synth808.hit.none", "Tr808.hit", "Tr808.synth808.hit called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "hit"));
+    conformance.throws("gen.refuse.Tr808.synth808.hit.symbol", "Tr808.hit", "Tr808.synth808.hit given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "hit", Symbol("wrong")));
+    conformance.throws("gen.refuse.Tr808.synth808.pattern.none", "Tr808.pattern", "Tr808.synth808.pattern called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "pattern"));
+    conformance.throws("gen.refuse.Tr808.synth808.pattern.symbol", "Tr808.pattern", "Tr808.synth808.pattern given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "pattern", Symbol("wrong")));
+    conformance.throws("gen.refuse.Tr808.synth808.sequence.none", "Tr808.sequence", "Tr808.synth808.sequence called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "sequence"));
+    conformance.throws("gen.refuse.Tr808.synth808.sequence.symbol", "Tr808.sequence", "Tr808.synth808.sequence given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "sequence", Symbol("wrong")));
+    conformance.throws("gen.refuse.Tr808.synth808.set.none", "Device.set", "Tr808.synth808.set called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "set"));
+    conformance.throws("gen.refuse.Tr808.synth808.set.symbol", "Device.set", "Tr808.synth808.set given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "set", Symbol("wrong")));
+    conformance.throws("gen.refuse.Tr808.synth808.watch.none", "Device.watch", "Tr808.synth808.watch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "watch"));
+    conformance.throws("gen.refuse.Tr808.synth808.watch.symbol", "Device.watch", "Tr808.synth808.watch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "watch", Symbol("wrong")));
+    conformance.throws("gen.refuse.Tr808.synth808.describe.none", "Device.describe", "Tr808.synth808.describe called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "describe"));
+    conformance.throws("gen.refuse.Tr808.synth808.describe.symbol", "Device.describe", "Tr808.synth808.describe given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "describe", Symbol("wrong")));
+    conformance.throws("gen.refuse.Tr808.synth808.patch.none", "Device.patch", "Tr808.synth808.patch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "patch"));
+    conformance.throws("gen.refuse.Tr808.synth808.patch.symbol", "Device.patch", "Tr808.synth808.patch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "patch", Symbol("wrong")));
+    conformance.throws("gen.refuse.Tr808.synth808.silence.symbol", "Device.silence", "Tr808.synth808.silence given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "silence", Symbol("wrong")));
+    conformance.throws("gen.refuse.Tr808.synth808.program.none", "Programs.program", "Tr808.synth808.program called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "program"));
+    conformance.throws("gen.refuse.Tr808.synth808.program.symbol", "Programs.program", "Tr808.synth808.program given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "program", Symbol("wrong")));
+    conformance.throws("gen.refuse.Tr808.synth808.stop.symbol", "Device.stop", "Tr808.synth808.stop given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "stop", Symbol("wrong")));
     if (target.live) target.stop();
   };
   const stop = (): void => {

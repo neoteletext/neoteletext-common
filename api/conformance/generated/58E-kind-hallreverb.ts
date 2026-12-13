@@ -292,22 +292,22 @@ if (device === undefined) {
   // that ignores its argument and stops) touches nothing the settings' checks need.
   const refuse = (): void => {
     const target = nt.sound.channels[1].start(KIND);
-    conformance.throws("gen.refuse.HallReverb.freeze.none", "HallReverb.freeze", "HallReverb.freeze called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "freeze"));
-    conformance.throws("gen.refuse.HallReverb.freeze.symbol", "HallReverb.freeze", "HallReverb.freeze given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "freeze", Symbol("wrong")));
-    conformance.throws("gen.refuse.HallReverb.set.none", "Device.set", "HallReverb.set called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "set"));
-    conformance.throws("gen.refuse.HallReverb.set.symbol", "Device.set", "HallReverb.set given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "set", Symbol("wrong")));
-    conformance.throws("gen.refuse.HallReverb.watch.none", "Device.watch", "HallReverb.watch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "watch"));
-    conformance.throws("gen.refuse.HallReverb.watch.symbol", "Device.watch", "HallReverb.watch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "watch", Symbol("wrong")));
-    conformance.throws("gen.refuse.HallReverb.describe.none", "Device.describe", "HallReverb.describe called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "describe"));
-    conformance.throws("gen.refuse.HallReverb.describe.symbol", "Device.describe", "HallReverb.describe given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "describe", Symbol("wrong")));
-    conformance.throws("gen.refuse.HallReverb.patch.none", "Device.patch", "HallReverb.patch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "patch"));
-    conformance.throws("gen.refuse.HallReverb.patch.symbol", "Device.patch", "HallReverb.patch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "patch", Symbol("wrong")));
-    conformance.throws("gen.refuse.HallReverb.silence.symbol", "Device.silence", "HallReverb.silence given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "silence", Symbol("wrong")));
-    conformance.throws("gen.refuse.HallReverb.input.none", "Hears.input", "HallReverb.input called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "input"));
-    conformance.throws("gen.refuse.HallReverb.input.symbol", "Hears.input", "HallReverb.input given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "input", Symbol("wrong")));
-    conformance.throws("gen.refuse.HallReverb.take.none", "Hears.take", "HallReverb.take called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "take"));
-    conformance.throws("gen.refuse.HallReverb.take.symbol", "Hears.take", "HallReverb.take given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "take", Symbol("wrong")));
-    conformance.throws("gen.refuse.HallReverb.stop.symbol", "Device.stop", "HallReverb.stop given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "stop", Symbol("wrong")));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.freeze.none", "HallReverb.freeze", "HallReverb.hallreverb.freeze called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "freeze"));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.freeze.symbol", "HallReverb.freeze", "HallReverb.hallreverb.freeze given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "freeze", Symbol("wrong")));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.set.none", "Device.set", "HallReverb.hallreverb.set called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "set"));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.set.symbol", "Device.set", "HallReverb.hallreverb.set given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "set", Symbol("wrong")));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.watch.none", "Device.watch", "HallReverb.hallreverb.watch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "watch"));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.watch.symbol", "Device.watch", "HallReverb.hallreverb.watch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "watch", Symbol("wrong")));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.describe.none", "Device.describe", "HallReverb.hallreverb.describe called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "describe"));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.describe.symbol", "Device.describe", "HallReverb.hallreverb.describe given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "describe", Symbol("wrong")));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.patch.none", "Device.patch", "HallReverb.hallreverb.patch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "patch"));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.patch.symbol", "Device.patch", "HallReverb.hallreverb.patch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "patch", Symbol("wrong")));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.silence.symbol", "Device.silence", "HallReverb.hallreverb.silence given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "silence", Symbol("wrong")));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.input.none", "Hears.input", "HallReverb.hallreverb.input called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "input"));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.input.symbol", "Hears.input", "HallReverb.hallreverb.input given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "input", Symbol("wrong")));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.take.none", "Hears.take", "HallReverb.hallreverb.take called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "take"));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.take.symbol", "Hears.take", "HallReverb.hallreverb.take given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "take", Symbol("wrong")));
+    conformance.throws("gen.refuse.HallReverb.hallreverb.stop.symbol", "Device.stop", "HallReverb.hallreverb.stop given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "stop", Symbol("wrong")));
     if (target.live) target.stop();
   };
   const stop = (): void => {

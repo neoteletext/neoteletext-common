@@ -353,7 +353,8 @@ function kindPage(declarations: ReadonlyMap<string, readonly Member[]>, table: K
     "  // that ignores its argument and stops) touches nothing the settings' checks need.",
     "  const refuse = (): void => {",
     `    const target = nt.sound.channels[${KIND_CHANNEL + 1}].start(KIND);`,
-    ...refusals(declarations, deviceInterface, "target", deviceInterface).map((line) => `    ${line}`),
+    // Several kinds share a device interface (Sid, Prophet5): the kind in the label keeps each check's id the page's own.
+    ...refusals(declarations, deviceInterface, "target", `${deviceInterface}.${kind}`).map((line) => `    ${line}`),
     "    if (target.live) target.stop();",
     "  };",
     "  const stop = (): void => {",

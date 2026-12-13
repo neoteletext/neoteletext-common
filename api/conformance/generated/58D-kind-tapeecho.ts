@@ -422,22 +422,22 @@ if (device === undefined) {
   // that ignores its argument and stops) touches nothing the settings' checks need.
   const refuse = (): void => {
     const target = nt.sound.channels[1].start(KIND);
-    conformance.throws("gen.refuse.TapeEcho.heads.none", "TapeEcho.heads", "TapeEcho.heads called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "heads"));
-    conformance.throws("gen.refuse.TapeEcho.heads.symbol", "TapeEcho.heads", "TapeEcho.heads given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "heads", Symbol("wrong")));
-    conformance.throws("gen.refuse.TapeEcho.set.none", "Device.set", "TapeEcho.set called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "set"));
-    conformance.throws("gen.refuse.TapeEcho.set.symbol", "Device.set", "TapeEcho.set given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "set", Symbol("wrong")));
-    conformance.throws("gen.refuse.TapeEcho.watch.none", "Device.watch", "TapeEcho.watch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "watch"));
-    conformance.throws("gen.refuse.TapeEcho.watch.symbol", "Device.watch", "TapeEcho.watch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "watch", Symbol("wrong")));
-    conformance.throws("gen.refuse.TapeEcho.describe.none", "Device.describe", "TapeEcho.describe called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "describe"));
-    conformance.throws("gen.refuse.TapeEcho.describe.symbol", "Device.describe", "TapeEcho.describe given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "describe", Symbol("wrong")));
-    conformance.throws("gen.refuse.TapeEcho.patch.none", "Device.patch", "TapeEcho.patch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "patch"));
-    conformance.throws("gen.refuse.TapeEcho.patch.symbol", "Device.patch", "TapeEcho.patch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "patch", Symbol("wrong")));
-    conformance.throws("gen.refuse.TapeEcho.silence.symbol", "Device.silence", "TapeEcho.silence given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "silence", Symbol("wrong")));
-    conformance.throws("gen.refuse.TapeEcho.input.none", "Hears.input", "TapeEcho.input called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "input"));
-    conformance.throws("gen.refuse.TapeEcho.input.symbol", "Hears.input", "TapeEcho.input given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "input", Symbol("wrong")));
-    conformance.throws("gen.refuse.TapeEcho.take.none", "Hears.take", "TapeEcho.take called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "take"));
-    conformance.throws("gen.refuse.TapeEcho.take.symbol", "Hears.take", "TapeEcho.take given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "take", Symbol("wrong")));
-    conformance.throws("gen.refuse.TapeEcho.stop.symbol", "Device.stop", "TapeEcho.stop given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "stop", Symbol("wrong")));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.heads.none", "TapeEcho.heads", "TapeEcho.tapeecho.heads called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "heads"));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.heads.symbol", "TapeEcho.heads", "TapeEcho.tapeecho.heads given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "heads", Symbol("wrong")));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.set.none", "Device.set", "TapeEcho.tapeecho.set called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "set"));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.set.symbol", "Device.set", "TapeEcho.tapeecho.set given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "set", Symbol("wrong")));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.watch.none", "Device.watch", "TapeEcho.tapeecho.watch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "watch"));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.watch.symbol", "Device.watch", "TapeEcho.tapeecho.watch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "watch", Symbol("wrong")));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.describe.none", "Device.describe", "TapeEcho.tapeecho.describe called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "describe"));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.describe.symbol", "Device.describe", "TapeEcho.tapeecho.describe given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "describe", Symbol("wrong")));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.patch.none", "Device.patch", "TapeEcho.tapeecho.patch called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "patch"));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.patch.symbol", "Device.patch", "TapeEcho.tapeecho.patch given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "patch", Symbol("wrong")));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.silence.symbol", "Device.silence", "TapeEcho.tapeecho.silence given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "silence", Symbol("wrong")));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.input.none", "Hears.input", "TapeEcho.tapeecho.input called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "input"));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.input.symbol", "Hears.input", "TapeEcho.tapeecho.input given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "input", Symbol("wrong")));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.take.none", "Hears.take", "TapeEcho.tapeecho.take called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(target, "take"));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.take.symbol", "Hears.take", "TapeEcho.tapeecho.take given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "take", Symbol("wrong")));
+    conformance.throws("gen.refuse.TapeEcho.tapeecho.stop.symbol", "Device.stop", "TapeEcho.tapeecho.stop given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(target, "stop", Symbol("wrong")));
     if (target.live) target.stop();
   };
   const stop = (): void => {
