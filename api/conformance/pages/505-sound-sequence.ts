@@ -1,6 +1,6 @@
 /*! nt { "api": 3, "renderer": "teletext" } */
 // A sequence over the clock: its step, replace, stop, fill and every (script-api.md sections 3.5.3, 3.5.7)
-// Ticks: 150
+// Ticks: 240
 
 /** A tempo whose sixteenth is 125 ms (section 3.5.3's example), so a four-step pattern turns twice a second. */
 const TEMPO = 120;
@@ -8,6 +8,7 @@ const TEMPO = 120;
 const RUN_TICKS = 90;
 /** Ticks after a stop in which a stopped sequence must not move. */
 const STOPPED_TICKS = 20;
+// The page runs RUN_TICKS twice and STOPPED_TICKS once, 200 ticks, with room for the harness's last lines.
 
 const clock = nt.sound.clock({ tempo: TEMPO });
 const bass = nt.sound.channels[0].start("synth303");

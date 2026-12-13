@@ -85,9 +85,8 @@ readTracked("instrument.jupiter8.read-1", () => {
   // The device's own assign is its upper half's (the device acts as the upper half, MIDI channel 1).
   conformance.returns("instrument.jupiter8.assign-device", "Jupiter8Half.assign", "the device takes the assign mode poly-2", () => jupiter.assign("poly-2"));
   expectTracked("instrument.jupiter8.assign-device-read", "Jupiter8Half.assign,Jupiter8.upper", "the device's assign is the upper half's: assign_mode reads \"poly_2\"'s place", () => jupiter.upper.watch("assign_mode"), ASSIGN_MODES.indexOf("poly_2"));
-  // The declared mode "up and down" against the setting's name "up_and_down" (section 3.5.7).
-  conformance.returns("instrument.jupiter8.arpeggio-mode-specified", "Jupiter8.arpeggio", "the mode \"up_and_down\", as section 3.5.7 names it, is taken", () => conformance.call(jupiter, "arpeggio", { mode: "up_and_down", range: 1, clock }));
-  conformance.returns("instrument.jupiter8.arpeggio-mode-declared", "Jupiter8.arpeggio", "the mode \"up and down\", as nt-audio.d.ts declares it, is taken", () => jupiter.arpeggio({ mode: "up and down", range: 1, clock }));
+  // The mode as section 3.5.7 names it and nt-audio.d.ts declares it.
+  conformance.returns("instrument.jupiter8.arpeggio-mode-specified", "Jupiter8.arpeggio", "the mode \"up_and_down\", as section 3.5.7 names it and nt-audio.d.ts declares it, is taken", () => jupiter.arpeggio({ mode: "up_and_down", range: 1, clock }));
   conformance.returns("instrument.jupiter8.arpeggio-off", "Jupiter8.arpeggio", "arpeggio(false) is taken", () => jupiter.arpeggio(false));
   expectTracked("instrument.jupiter8.arpeggio-off-read", "Jupiter8.arpeggio", "arpeggio(false) turns the arpeggio switch off", () => jupiter.watch("arpeggio"), 0);
   readTracked("instrument.jupiter8.read-2", () => {

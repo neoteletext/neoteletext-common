@@ -1,6 +1,6 @@
 /*! nt { "api": 3, "renderer": "regis" } */
 // ReGIS: every drawing's contents together held to MAX_DRAWING_CONTENT_BYTES (script-api.md sections 3.7, 6.4 and 6.12)
-// Ticks: 120
+// Ticks: 420
 const g = nt.regis;
 /** Section 10.6: the contents of all drawings together, the renderer's MAX_DRAWING_CONTENT_BYTES. */
 const MAX_DRAWING_CONTENT_BYTES = 4194304;
@@ -8,6 +8,14 @@ const MAX_DRAWING_CONTENT_BYTES = 4194304;
 const MAX_POINTS = 4096;
 /** Fragments a drawing a step: each about 16 KiB, so that no step's batch nears MAX_BATCH_BYTES (262,144). */
 const FRAGMENTS_PER_STEP = 12;
+/**
+ * Ticks between two steps of fragments, so that the drawings keep under the decoder's
+ * MAX_SCRIPT_OUTPUT_BYTES_PER_SECOND (1,048,576 bytes in any 60 ticks, section 10.6): a step's 12 fragments are about
+ * 196,700 bytes, and one step every 15 ticks puts 4 steps, about 786,800 bytes, in any second. This page tests the
+ * contents' bound, not the rate's; a runner without REQ-7744's slowing stops a page past the rate, where the browser
+ * slows it.
+ */
+const STEP_TICKS = 15;
 const DRAWING = "Regis.drawing";
 const ENTRY = "Budget.renderer,BudgetEntry.used,BudgetEntry.limit";
 
@@ -29,12 +37,35 @@ const PROBE_BYTES = 9;
 g.drawing("probe", { contents: sized(PROBE_BYTES) });
 const overhead = (contents()?.used ?? 0) - PROBE_BYTES;
 conformance.ok("regis.contents.counted", `${DRAWING},${ENTRY}`, "the budget counts a drawing's contents as its bytes and a few of the host's", overhead >= 0 && overhead < PROBE_BYTES, overhead);
-const step = Array.from({ length: FRAGMENTS_PER_STEP }, () => ({ raw: fragment(MAX_POINTS) }));
-const stepBytes = FRAGMENTS_PER_STEP * (fragment(MAX_POINTS).length + overhead);
+// The fill's fragments are one move there and back padded with spaces to a full fragment's bytes. The commit's
+// MAX_REBUILD_WORK (section 6.4, "Commit") charges each byte of every drawing's contents 64 units (the renderer's
+// DRAWING_BYTE_COST), hidden or shown, so a commit is refused at about 2.1 MB, before MAX_DRAWING_CONTENT_BYTES
+// (TODO-8113): the refusal is an `error` event a step later, which the page takes, stopping the fill.
+const FILL_FRAGMENT = fragment(2).padEnd(fragment(MAX_POINTS).length, " ");
+const step = Array.from({ length: FRAGMENTS_PER_STEP }, () => ({ raw: FILL_FRAGMENT }));
+const stepBytes = FRAGMENTS_PER_STEP * (FILL_FRAGMENT.length + overhead);
 
 let made = 0;
 let failed = "";
+let commitRefused = "";
+/** The worker global's `error` event (section 4.2's table), which the declarations do not declare yet (TODO-8073). */
+interface GlobalErrorEvent {
+  readonly error: unknown;
+  readonly message: string;
+  preventDefault(): void;
+}
+const scope = globalThis as unknown as { addEventListener(type: "error", listener: (event: GlobalErrorEvent) => void): void };
+scope.addEventListener("error", (event) => {
+  const message = event.error instanceof Error ? `${event.error.name}: ${event.error.message}` : String(event.message);
+  if (!message.includes("MAX_REBUILD_WORK")) return;
+  commitRefused = message;
+  event.preventDefault();
+});
 const fill = (): void => {
+  if (commitRefused !== "") {
+    conformance.ok("regis.contents.reachable", `${DRAWING},${ENTRY}`, "the drawings can hold MAX_DRAWING_CONTENT_BYTES together: no commit is refused on the way", false, { used: contents()?.used, refused: commitRefused });
+    return;
+  }
   const used = contents()?.used ?? 0;
   // Stopping with more than a step and two probes left keeps the last fragment at 18 bytes or more and under a batch.
   if (limit - used > stepBytes + 2 * PROBE_BYTES) {
@@ -44,7 +75,7 @@ const fill = (): void => {
       failed = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
     }
     if (failed === "") {
-      conformance.after(1, `regis.contents.fill-${made}`, fill);
+      conformance.after(STEP_TICKS, `regis.contents.fill-${made}`, fill);
       return;
     }
   }

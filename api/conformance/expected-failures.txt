@@ -22,10 +22,6 @@ gen.limits.NaplpsLimits.maxPdiBytes all TODO-8070 nt.naplps.limits lacks this en
 gen.limits.NaplpsLimits.maxSingleValueBytes all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
 gen.limits.NaplpsLimits.maxVertices all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
 gen.limits.NaplpsLimits.textures all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.RegisLimits.hostMaxContentsBytes all TODO-8071 the ReGIS limits card is stale against the host and section 10.6
-gen.limits.RegisLimits.hostMaxDrawings all TODO-8071 the ReGIS limits card is stale against the host and section 10.6
-gen.limits.RegisLimits.hostMaxTotalContentsBytes all TODO-8071 the ReGIS limits card is stale against the host and section 10.6
-gen.limits.RegisLimits.maxPoints all TODO-8071 the ReGIS limits card is stale against the host and section 10.6
 gen.refuse.AudioChannel.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Clock.removeEventListener.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Clock.removeEventListener.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
@@ -147,3 +143,5 @@ gen.refuse.Vocoder.bandvocoder.freeze.none all TODO-8067 the prelude takes a mis
 gen.refuse.Vocoder.bandvocoder.freeze.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Vocoder.bandvocoder.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Vocoder.bandvocoder.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+regis.rotated.text-form all TODO-7886 rotated refuses ReGIS text until the renderer's reader gives each part its value
+regis.contents.reachable all TODO-8113 the commit's MAX_REBUILD_WORK refuses the drawings at about 2.1 MB, before MAX_DRAWING_CONTENT_BYTES

@@ -60,7 +60,8 @@ if (surface !== undefined) {
     shortBits = error instanceof RangeError || error instanceof TypeError;
   }
   conformance.ok("teletext.mosaic.bits.length", "TeletextMosaicSurface.bits", "bits of another length than height x ceil(width / 8) are refused (the error's class is not stated)", shortBits);
-  conformance.equal("teletext.mosaic.refused.unchanged", "TeletextMosaicSurface.present", "the refused calls drew nothing", surface.present(), 0);
+  // A refusal the call does not make would surface at present: the check catches it, so the page goes on.
+  conformance.returns("teletext.mosaic.refused.unchanged", "TeletextMosaicSurface.present", "the refused calls drew nothing", () => surface.present(), (changed) => changed === 0);
   // Ownership: put, codes, clear and cell programs over its rectangle and attribute cells are a TypeError.
   conformance.throws("teletext.mosaic.owns.put", "Teletext.mosaic,TeletextPagePlane.put", "put on the surface's cells is a TypeError", "TypeError", () => plane.put(2, 4, "X"));
   conformance.throws("teletext.mosaic.owns.attribute", "Teletext.mosaic,TeletextPagePlane.codes", "codes over its attribute cells are a TypeError", "TypeError", () => plane.codes(3, 0, Uint8Array.of(0x41)));

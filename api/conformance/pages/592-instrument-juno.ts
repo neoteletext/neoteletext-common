@@ -87,9 +87,8 @@ conformance.throws("instrument.juno.arpeggio-range-zero", "Arpeggio.range", "a r
 conformance.throws("instrument.juno.arpeggio-clock", "Arpeggio.clock", "a clock that is not one of nt.sound.clock's is a TypeError", "TypeError", () => conformance.call(juno60, "arpeggio", { mode: "up", range: 1, clock: {} }));
 
 readTracked("instrument.juno.read-1", () => {
-  // After the arpeggio's settings were read: the mode's two spellings, the specification's and the declaration's.
-  conformance.returns("instrument.juno.arpeggio-mode-specified", "Arpeggio.mode", "the mode \"up_and_down\", as section 3.5.7 names it, is taken", () => conformance.call(juno60, "arpeggio", { mode: "up_and_down", range: 1, clock }));
-  conformance.returns("instrument.juno.arpeggio-mode-declared", "Arpeggio.mode", "the mode \"up and down\", as nt-audio.d.ts declares it, is taken", () => juno60.arpeggio({ mode: "up and down", range: 1, clock }));
+  // After the arpeggio's settings were read: the mode as section 3.5.7 names it and nt-audio.d.ts declares it.
+  conformance.returns("instrument.juno.arpeggio-mode-specified", "Arpeggio.mode", "the mode \"up_and_down\", as section 3.5.7 names it and nt-audio.d.ts declares it, is taken", () => juno60.arpeggio({ mode: "up_and_down", range: 1, clock }));
   conformance.returns("instrument.juno.arpeggio-off", "Juno60.arpeggio", "arpeggio(false) is taken", () => juno60.arpeggio(false));
   conformance.returns("instrument.juno.portamento-off", "Juno106.portamento", "portamento(false) is taken", () => juno106.portamento(false));
   expectTracked("instrument.juno.arpeggio-off-read", "Juno60.arpeggio", "arpeggio(false) switches arpeggio off", () => juno60.watch("arpeggio"), 0);

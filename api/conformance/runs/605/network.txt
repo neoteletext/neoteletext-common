@@ -2,6 +2,6 @@
 # clean close (WebSockets standard section 3; the runner's mock table, section 16).
 request socket GET wss://channel.test/net-chat
 +1 opened chat.v1
-+3 message text hello
-+1 message binary \x01\x02
-+10 closed 1000 clean bye
++4 message text hello
++5 message binary \x01\x02
++15 closed 1000 clean bye

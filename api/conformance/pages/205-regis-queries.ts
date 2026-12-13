@@ -61,7 +61,7 @@ conformance.equal("regis.rotated.half", ROTATED, "turned 180 degrees it is west"
 conformance.equal("regis.rotated.zero", ROTATED, "turned 0 degrees it stays", firstExtent(g.rotated([{ position: [[110, 100]] }], 0, [100, 100])), "[110,100]");
 conformance.equal("regis.rotated.halves", ROTATED, "60 degrees: x 100.5 rounds away from zero to 101, y 99.13 to 99 (section 6.13)", firstExtent(g.rotated([{ position: [[101, 100]] }], 60, [100, 100])), "[101,99]");
 conformance.equal("regis.rotated.default-pivot", ROTATED, "with no pivot it turns about [0, 0]: [10, 0] turned -90 degrees, clockwise, is [0, 10]", firstExtent(g.rotated([{ position: [[10, 0]] }], -90)), "[0,10]");
-conformance.equal("regis.rotated.text-form", ROTATED, "ReGIS text turns as the typed form does (section 6.13)", firstExtent(g.rotated(regis`P[110,100]`, 90, [100, 100])), "[100,90]");
+conformance.returns("regis.rotated.text-form", ROTATED, "ReGIS text turns as the typed form does (section 6.13)", () => firstExtent(g.rotated(regis`P[110,100]`, 90, [100, 100])), (extent) => extent === "[100,90]");
 conformance.returns("regis.rotated.text-45", ROTATED, "text at a multiple of 45 degrees turns", () => g.rotated([{ position: [[110, 100]] }, { text: "A" }], 45, [100, 100]));
 conformance.returns("regis.rotated.pixel-vectors-90", ROTATED, "pixel vectors at a multiple of 45 degrees turn", () => g.rotated([{ position: [[110, 100]] }, { vector: [{ pixelVectors: "0246" }] }], 90, [100, 100]));
 conformance.throws("regis.rotated.text-30", ROTATED, "text at 30 degrees is a RangeError", "RangeError", () => g.rotated([{ position: [[110, 100]] }, { text: "A" }], 30, [100, 100]));
