@@ -236,3 +236,21 @@ teletext.mosaic.bits.length all TODO-8156 bits() with data of the wrong length i
 teletext.mosaic.refused.unchanged all TODO-8156 the wrong-length bits() is refused only at the next present(), which throws
 teletext.bitmap.coordinate.past all TODO-8157 bitmap.set takes a coordinate past MAX_BITMAP_COORDINATE and clips it
 teletext.bitmap.text.colour-name all TODO-8158 the bitmap refuses CLUT 0's colour names that TeletextColour allows
+
+# Found by the limit tests of 14 December 2026 (DEC-8112 item 3), pages 2F0 to 2F2, 3F0 to 3F2 and 4F0.
+regis.limit.maxFrames.past-limit all TODO-8127 a frame list past 256 is refused naming MAX_OBJECT_FRAMES, not MAX_FRAME_ENTRIES
+regis.limit.maxTextStack.past-limit all TODO-8123 the host does not count the text control stack against MAX_TEXT_STACK
+regis.limit.maxMacrographNesting.past-limit all TODO-8129 a fault inside an expanded macrograph call is lost, so MAX_MACROGRAPH_DEPTH is never reported
+regis.limit.hostMaxContentsBytes.at-limit all TODO-8176 one call carries at most MAX_HOST_BYTES (262,144), so one drawing cannot hold MAX_DRAWING_CONTENT_BYTES
+regis.limit.hostMaxContentsBytes.past-limit all TODO-8176 the refusal names MAX_HOST_BYTES, as one drawing cannot reach MAX_DRAWING_CONTENT_BYTES
+regis.limit.maxStagedBytes.at-limit all TODO-8176 MAX_BATCH_BYTES refuses a step's output at about 246 KB, long before MAX_STAGED_BYTES
+regis.limit.maxStagedBytes.past-limit all TODO-8176 the refusal names MAX_BATCH_BYTES, as MAX_STAGED_BYTES is unreachable
+regis.limit.maxStagedBytes.past-unchanged all TODO-7978 a drawing call refused for its contents leaves the drawing made and its attribute bytes staged
+regis.limit.maxContentsBytes.at-limit all TODO-8113 the commit's MAX_REBUILD_WORK refuses the drawings at about 2 MB, before MAX_DRAWING_CONTENT_BYTES
+regis.limit.maxContentsBytes.past-limit all TODO-8113 not reached: MAX_REBUILD_WORK refuses first
+regis.limit.hostMaxTotalContentsBytes.at-limit all TODO-8113 the commit's MAX_REBUILD_WORK refuses the drawings at about 2 MB, before MAX_DRAWING_CONTENT_BYTES
+regis.limit.hostMaxTotalContentsBytes.past-limit all TODO-8113 not reached: MAX_REBUILD_WORK refuses first
+regis.limit.hostMaxDrawings.at-limit all TODO-8142 MAX_HOST_STATE_BYTES refuses at about 2,300 drawings, before MOST_DRAWINGS (12,157)
+regis.limit.hostMaxDrawings.past-limit all TODO-8142 the refusal names MAX_HOST_STATE_BYTES, as MOST_DRAWINGS is unreachable
+regis.limit.maxDrawingNumber.at-limit all TODO-8176 MOST_DRAWINGS (and today MAX_HOST_STATE_BYTES) bounds drawings far below MAX_DRAWING_NUMBER; numbers are reused
+regis.limit.maxDrawingNumber.past-limit all TODO-8176 the refusal names MAX_HOST_STATE_BYTES, as MAX_DRAWING_NUMBER is unreachable

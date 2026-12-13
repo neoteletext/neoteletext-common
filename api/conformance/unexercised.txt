@@ -12,3 +12,7 @@ SoundEventMap.degraded.step runner TODO-8072 the runner never degrades a channel
 SoundEventMap.refused.channel runner TODO-8072 the script host refuses before the instrument process could, so no start is refused there
 SoundEventMap.refused.device runner TODO-8072 the script host refuses before the instrument process could, so no start is refused there
 SoundEventMap.refused.reason runner TODO-8072 the script host refuses before the instrument process could, so no start is refused there
+
+# The limits-card entries no script can reach (DEC-8112 item 3).
+RegisLimits.firstProvidedAlphabet all TODO-8176 a script never names an alphabet (section 6.12 rule 5 refuses T(A…)); the host picks it from the language and nothing a script reads shows which
+RegisLimits.providedSets all TODO-8176 a script never names an alphabet (section 6.12 rule 5 refuses T(A…)); the host picks it from the language and nothing a script reads shows which
