@@ -49,7 +49,8 @@ conformance.returns("instrument.tb303.note-on-accent", "Tb303.noteOn", "noteOn(\
 conformance.returns("instrument.tb303.note-on-plain", "Tb303.noteOn", "noteOn(62) with no accent is taken", () => tb.noteOn(62));
 expectTracked("instrument.tb303.note-on-accent-read", "Tb303.noteOn", "an accented key is struck at velocity 127", () => tb.watch({ value: "velocity", key: "C4" }), ACCENT_VELOCITY);
 expectTracked("instrument.tb303.note-on-plain-read", "Tb303.noteOn", "a plain key is struck at velocity 64", () => tb.watch({ value: "velocity", key: 62 }), PLAIN_VELOCITY);
-conformance.throws("instrument.tb303.note-on-velocity", "Tb303.noteOn", "a velocity is a TypeError: the TB-303 takes an accent", "TypeError", () => conformance.call(tb, "noteOn", "C4", { velocity: 100 }));
+// On a key no check reads, so that a velocity taken in error strikes nothing another check reads.
+conformance.throws("instrument.tb303.note-on-velocity", "Tb303.noteOn", "a velocity is a TypeError: the TB-303 takes an accent", "TypeError", () => conformance.call(tb, "noteOn", "C5", { velocity: 100 }));
 conformance.throws("instrument.tb303.note-on-past", "Tb303.noteOn", "key 128 is a RangeError naming MAX_MIDI_DATA", "RangeError", () => tb.noteOn(128), "MAX_MIDI_DATA");
 conformance.throws("instrument.tb303.note-on-name", "Tb303.noteOn", "a key named H4 is a TypeError", "TypeError", () => conformance.call(tb, "noteOn", "H4"));
 conformance.throws("instrument.tb303.note-off-past", "Tb303.noteOff", "noteOff of key 128 is a RangeError naming MAX_MIDI_DATA", "RangeError", () => tb.noteOff(128), "MAX_MIDI_DATA");

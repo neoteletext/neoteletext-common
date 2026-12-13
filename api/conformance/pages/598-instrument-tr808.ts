@@ -63,7 +63,8 @@ expectTracked("instrument.tr808.hit-plain-read", "Tr808.hit", "a hit with no acc
 expectTracked("instrument.tr808.hit-list-read", "Tr808.hit", "the claves by name are key 75, struck accented", () => drums.watch({ value: "velocity", key: CLAVES }), ACCENT_VELOCITY);
 conformance.throws("instrument.tr808.hit-unknown", "Tr808.hit", "a drum the TR-808 does not have is a TypeError", "TypeError", () => conformance.call(drums, "hit", "gong"));
 conformance.throws("instrument.tr808.hit-key-past", "Tr808.hit", "key 128 is a RangeError naming MAX_MIDI_DATA", "RangeError", () => drums.hit(MAX_MIDI_DATA + 1), "MAX_MIDI_DATA");
-conformance.throws("instrument.tr808.hit-velocity", "Tr808.hit", "a velocity is a TypeError: the TR-808 takes an accent", "TypeError", () => conformance.call(drums, "hit", "bass_drum", { velocity: 100 }));
+// On a drum no check reads, so that a velocity taken in error strikes nothing another check reads.
+conformance.throws("instrument.tr808.hit-velocity", "Tr808.hit", "a velocity is a TypeError: the TR-808 takes an accent", "TypeError", () => conformance.call(drums, "hit", "cymbal", { velocity: 100 }));
 conformance.ok("instrument.tr808.no-keyboard", "Tr808.hit", "the TR-808 has no keyboard and no bend (S808-5, S808-6)", conformance.read(drums, "noteOn") === undefined && conformance.read(drums, "bend") === undefined);
 
 // pattern({ drum: row, ..., accent: row }): a row a drum and the accent row (DEC-7904 item 10); its steps are its

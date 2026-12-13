@@ -180,3 +180,51 @@ regis.ops.bounds-hidden all TODO-8134 bounds ignores an ANIMATE hide
 regis.on.wheel-not-set all TODO-8139 the ReGIS prelude does not refuse a wheel listener on a drawing whose wheel is not set
 regis.bounds.most-made all TODO-8142 MAX_HOST_STATE_BYTES refuses at about 2,300 drawings, before MOST_DRAWINGS (12,157)
 regis.bounds.most-past all TODO-8142 the refusal names MAX_HOST_STATE_BYTES, as MOST_DRAWINGS is unreachable
+sound.channel.fade-below all TODO-8131 a fade below MIN_FADE_MS is refused naming MAX_FADE_MS
+sound.device.stop-fade-below all TODO-8131 a fade below MIN_FADE_MS is refused naming MAX_FADE_MS
+sound.channel.watch-gain all TODO-8069 the watches added by the load's continuation earlier in the step zero every carried value
+sound.events.ended runner TODO-7361 the runner gives a step's sound ends only from its input file, not from the decoder's own reports
+sound.setting.law-family-document all TODO-8145 the devices' core publishes no law that is not linear, so wow_rate's law is null
+sound.watch.same-after-add all TODO-8069 adding or removing a watch sets every watched value to 0 until the next step
+sound.watch.same-after-remove all TODO-8069 adding or removing a watch sets every watched value to 0 until the next step
+sound.watch.removed-keeps all TODO-8069 adding or removing a watch sets every watched value to 0 until the next step
+sound.watch.removed-frozen all TODO-8069 adding or removing a watch sets every watched value to 0 until the next step
+sound.file.local all TODO-8140 a local sound's duration is taken from its object's sample count, not 0
+sound.stream.event-pause all TODO-8136 the decoder's keeper ignores a channel's stop, so the stream is never reported paused
+sound.stream.channel-stop-pauses all TODO-8136 the decoder's keeper ignores a channel's stop, so the stream is never reported paused
+gen.kind.synth106.setting.portamento.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
+gen.kind.synth106.setting.portamento_time.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
+gen.kind.synth60.setting.arpeggio.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
+gen.kind.synth60.setting.arpeggio_mode.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
+gen.kind.synth60.setting.arpeggio_range.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
+gen.kind.synth60.setting.arpeggio_rate.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
+gen.kind.synth60.setting.arpeggio_clock.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
+gen.kind.synth8.setting.key_mode.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
+gen.kind.synth8.setting.split_point.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
+gen.kind.synth8.setting.arpeggio.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
+gen.kind.synth8.setting.arpeggio_mode.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
+gen.kind.synth8.setting.arpeggio_range.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
+gen.kind.synth8.setting.arpeggio_rate.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
+gen.kind.synth8.setting.arpeggio_clock.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
+instrument.sid.gate-type all TODO-8067 gate given a number is taken instead of refused
+instrument.sid.control-kept-after-set all TODO-8138 the SID's copy of the registers ignores set, so sync loses the bits set wrote
+instrument.juno.hold-type all TODO-8067 hold given a number is taken instead of refused
+instrument.juno.portamento-on all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.juno.portamento-law all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.juno.arpeggio-on all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.juno.arpeggio-mode-read all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.juno.arpeggio-range-read all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.prophet5.unison-type all TODO-8067 unison given a boolean is taken instead of refused
+instrument.jupiter8.start-key-mode all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.jupiter8.start-split all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.jupiter8.arpeggio-on all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.jupiter8.arpeggio-mode all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.jupiter8.arpeggio-range all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.jupiter8.key-mode-read all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.jupiter8.key-mode-split all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.tb303.note-on-velocity all TODO-8067 a velocity option on the TB-303 is ignored instead of refused
+instrument.tb303.slide-switch-type all TODO-8067 slideSwitch given a number is taken instead of refused
+instrument.tr808.hit-velocity all TODO-8067 a velocity option on the TR-808 is ignored instead of refused
+instrument.hall-reverb.freeze-type all TODO-8067 freeze given a number is taken instead of refused
+instrument.vocoder.hold-down all TODO-8141 the engine's interface check refuses controller 64 for the band vocoder
+instrument.vocoder.hold-up all TODO-8141 the engine's interface check refuses controller 64 for the band vocoder

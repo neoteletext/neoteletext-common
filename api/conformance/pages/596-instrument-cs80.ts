@@ -88,9 +88,9 @@ conformance.returns("instrument.cs80.tune-most", "Cs80.tune", "tune(127, 127) is
 conformance.throws("instrument.cs80.tune-coarse-past", "Cs80.tune", "a coarse tune of 128 is a RangeError naming MAX_MIDI_DATA", "RangeError", () => cs.tune(MAX_MIDI_DATA + 1, 0), "MAX_MIDI_DATA");
 conformance.throws("instrument.cs80.tune-fine-past", "Cs80.tune", "a fine tune of 128 is a RangeError naming MAX_MIDI_DATA", "RangeError", () => cs.tune(0, MAX_MIDI_DATA + 1), "MAX_MIDI_DATA");
 
-// program({ bank, program }): Deckard's Dream's banks (S80-35, S80-36); RULE-28's program is the program number.
-conformance.returns("instrument.cs80.program", "Programs.program,Cs80Address.bank,Cs80Address.program", "the factory bank's program 127 is taken", () => cs.program({ bank: "factory", program: MAX_MIDI_DATA }));
-expectTracked("instrument.cs80.program-read", "Cs80Address.program", "the program reads 127", () => cs.watch("program"), MAX_MIDI_DATA);
+// program({ bank, program }): Deckard's Dream's banks (S80-35, S80-36); RULE-28's program is the program number. A
+// program change sets all 85 controls to the patch chosen (S80-35), so this device's own program change comes after
+// the settings set above and the memory are read; the refusals here change nothing.
 conformance.returns("instrument.cs80.program-user", "Programs.program,Cs80Address.bank", "the bank user 2's program 0 is taken", () => nt.sound.channels[1].start("synth80").program({ bank: "user 2", program: 0 }));
 conformance.throws("instrument.cs80.program-bank", "Cs80Address.bank", "a bank other than user 1, user 2 or factory is a TypeError", "TypeError", () => conformance.call(cs, "program", { bank: "user 3", program: 0 }));
 conformance.throws("instrument.cs80.program-past", "Cs80Address.program", "program 128 is a RangeError naming MAX_MIDI_DATA", "RangeError", () => cs.program({ bank: "factory", program: MAX_MIDI_DATA + 1 }), "MAX_MIDI_DATA");
@@ -104,7 +104,11 @@ readTracked("instrument.cs80.read-1", () => {
   conformance.throws("instrument.cs80.memory-unknown", "Cs80.memory", "a memory naming a preset tone the CS-80 does not have is a TypeError", "TypeError", () => conformance.call(cs, "memory", ["KAZOO", "FLUTE"]));
   conformance.returns("instrument.cs80.sustain-one", "Cs80.sustain", "sustain(\"I\") is taken", () => nt.sound.channels[2].start("synth80").sustain("I"));
   readTracked("instrument.cs80.read-2", () => {
-    for (const channel of nt.sound.channels) channel.stop();
+    conformance.returns("instrument.cs80.program", "Programs.program,Cs80Address.bank,Cs80Address.program", "the factory bank's program 127 is taken", () => cs.program({ bank: "factory", program: MAX_MIDI_DATA }));
+    expectTracked("instrument.cs80.program-read", "Cs80Address.program", "the program reads 127", () => cs.watch("program"), MAX_MIDI_DATA);
+    readTracked("instrument.cs80.read-3", () => {
+      for (const channel of nt.sound.channels) channel.stop();
+    });
   });
 });
 conformance.finish();

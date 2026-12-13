@@ -120,9 +120,10 @@ conformance.throws("instrument.dx7.breath-past", "Dx7Part.breath", "breath 128 i
 conformance.throws("instrument.dx7.foot-negative", "Dx7Part.foot", "foot -1 is a RangeError naming MAX_MIDI_DATA", "RangeError", () => dx.foot(-1), "MAX_MIDI_DATA");
 conformance.throws("instrument.dx7.modulation-type", "Dx7Part.modulation", "modulation given as text is a TypeError", "TypeError", () => conformance.call(dx, "modulation", "64"));
 
-// program({ memory, number }): internal 1 to 32 are programs 0 to 31, the cartridge's 32 to 63 (S7-50).
-conformance.returns("instrument.dx7.program-cartridge", "Dx7Memory.memory,Dx7Memory.number", "cartridge memory 32 is taken", () => dx.program({ memory: "cartridge", number: MEMORIES }));
-expectTracked("instrument.dx7.program-cartridge-read", "Dx7Memory.memory,Dx7Memory.number", "cartridge memory 32 is program 63", () => dx.watch("program"), 2 * MEMORIES - 1);
+// program({ memory, number }): internal 1 to 32 are programs 0 to 31, the cartridge's 32 to 63 (S7-50). A program
+// change loads the memory's voice over every voice parameter and sets the operator switch all on (S7-21), so the
+// program changes this page makes come in steps after the voice parameters set above are read; the refusals here
+// change nothing.
 conformance.throws("instrument.dx7.program-zero", "Dx7Memory.number", "memory number 0 is a RangeError", "RangeError", () => dx.program({ memory: "internal", number: 0 }));
 conformance.throws("instrument.dx7.program-past", "Dx7Memory.number", "memory number 33 is a RangeError", "RangeError", () => dx.program({ memory: "internal", number: MEMORIES + 1 }));
 conformance.throws("instrument.dx7.program-memory", "Dx7Memory.memory", "a memory other than internal or cartridge is a TypeError", "TypeError", () => conformance.call(dx, "program", { memory: "rom", number: 1 }));
@@ -149,7 +150,11 @@ readTracked("instrument.dx7.read-1", () => {
     expectTracked("instrument.dx7.operators-after-program", "Dx7Part.operators", "a program change sets the operator switch to all six on, 63 (S7-21)", () => dx.watch("operator_switch"), ALL_OPERATORS);
     readTracked(
       "instrument.dx7.read-3",
-      () => dx.stop(),
+      () => {
+        conformance.returns("instrument.dx7.program-cartridge", "Dx7Memory.memory,Dx7Memory.number", "cartridge memory 32 is taken", () => dx.program({ memory: "cartridge", number: MEMORIES }));
+        expectTracked("instrument.dx7.program-cartridge-read", "Dx7Memory.memory,Dx7Memory.number", "cartridge memory 32 is program 63", () => dx.watch("program"), 2 * MEMORIES - 1);
+        readTracked("instrument.dx7.read-4", () => dx.stop());
+      },
       () => conformance.equal("instrument.dx7.bank-voice-name", "Dx7.bank,Dx7Part.voiceName", "after the bank and a program change to internal 1, voiceName is the bank's voice 1's name", dx.voiceName, BANK_NAME),
     );
   });

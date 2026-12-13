@@ -20,9 +20,13 @@ const CUTOFF_LOW_BITS = 3;
 /** Section 3.5.7: the chip's addresses are 0x00 to 0x18; section 10.6 REGISTER_IDS, ASID's 28 register identifiers. */
 const LAST_ADDRESS = 0x18;
 const REGISTER_IDS = 28;
-/** The frequency the specification works through: 440 Hz on PAL is 7,492. */
+/**
+ * The frequency the specification works through, 440 Hz on PAL. 440 x 16,777,216 / 985,248 is 7,492.50; the nearest
+ * register value is 7,493, which synth6581-synth8580.md S6581-28 names as the nearest to 440 Hz and its ASID example
+ * writes (0x1D45). Section 3.5.7's "7,492" is the quotient cut short, not the nearest (TODO-8143).
+ */
 const A4_HZ = 440;
-const A4_ON_PAL = 7492;
+const A4_ON_PAL = 7493;
 /** The chip's control register bits (its data sheet; section 3.5.7 names them). */
 const GATE = 0x01;
 const SYNC = 0x02;
@@ -85,7 +89,7 @@ conformance.ok("instrument.sid.voices", "Sid.voice,Sid.voice.1,Sid.voice.2,Sid.v
 // frequency(hertz): hertz x 16,777,216 / clockHz, 440 Hz on PAL being 7,492, into the 16-bit register.
 const palA4 = Math.round((A4_HZ * FREQUENCY_STEPS) / PAL_HZ);
 const ntscA4 = Math.round((A4_HZ * FREQUENCY_STEPS) / NTSC_HZ);
-conformance.equal("instrument.sid.frequency-worked", "-", "the worked example holds: 440 Hz on PAL is 7,492", palA4, A4_ON_PAL);
+conformance.equal("instrument.sid.frequency-worked", "-", "the worked example holds: 440 Hz on PAL is, to the nearest, 7,493 (S6581-28)", palA4, A4_ON_PAL);
 conformance.returns("instrument.sid.frequency-a4", "SidVoice.frequency", "voice 1 takes 440 Hz", () => sid.voice[1].frequency(A4_HZ));
 expectTracked("instrument.sid.frequency-low", "SidVoice.frequency,Device.watch", "440 Hz on PAL writes 7,492's low byte to voice1_frequency_low", () => sid.watch("voice1_frequency_low"), palA4 & BYTE);
 expectTracked("instrument.sid.frequency-high", "SidVoice.frequency,Device.watch", "440 Hz on PAL writes 7,492's high byte to voice1_frequency_high", () => sid.watch("voice1_frequency_high"), palA4 >> BYTE_BITS);
@@ -155,11 +159,13 @@ conformance.throws("instrument.sid.volume-past", "Sid.volume", "a volume of 16 i
 conformance.throws("instrument.sid.volume-negative", "Sid.volume", "a volume of -1 is a RangeError", "RangeError", () => sid.volume(-1));
 
 // poke: the chip's own map, 0x00 to 0x18; a list keeps its order, and a second write to a control register in one list
-// is ASID's `_second` write (S6581-11).
+// is ASID's `_second` write (S6581-11), applied after the first (S6581-15). A field is read by its identifier but its
+// value is the register's last written byte (page-rules.md appendix A.1), so voice3_control and voice3_control_second,
+// one register, both read the second write; had the list's order been lost, they would read the first.
 conformance.returns("instrument.sid.poke", "Sid.poke", "a byte poked to 0x0E is taken", () => sid.poke(VOICE3_FREQUENCY_LOW, POKED));
 expectTracked("instrument.sid.poke-read", "Sid.poke", "the byte poked to 0x0E is voice3_frequency_low", () => sid.watch("voice3_frequency_low"), POKED);
 conformance.returns("instrument.sid.poke-list", "Sid.poke", "a list writing voice 3's control register twice is taken", () => sid.poke([[VOICE3_CONTROL, FIRST_CONTROL], [VOICE3_CONTROL, SECOND_CONTROL]]));
-expectTracked("instrument.sid.poke-first", "Sid.poke", "the list's first write to 0x12 is voice3_control", () => sid.watch("voice3_control"), FIRST_CONTROL);
+expectTracked("instrument.sid.poke-register", "Sid.poke", "voice3_control reads register 0x12's last written byte, the list's second write", () => sid.watch("voice3_control"), SECOND_CONTROL);
 expectTracked("instrument.sid.poke-second", "Sid.poke", "the list's second write to 0x12 is voice3_control_second, in order", () => sid.watch("voice3_control_second"), SECOND_CONTROL);
 conformance.returns("instrument.sid.poke-last-address", "Sid.poke", "address 0x18 is taken", () => ntsc.poke(LAST_ADDRESS, 0));
 conformance.throws("instrument.sid.poke-past-address", "Sid.poke", "address 0x19 is a RangeError", "RangeError", () => ntsc.poke(LAST_ADDRESS + 1, 0));
