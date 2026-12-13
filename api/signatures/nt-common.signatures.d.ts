@@ -96,8 +96,8 @@ interface NtText {
   /**
    * Operation 402 `TEXT_WRAP`: line starts and ends as pairs of UTF-16 offsets. A break is allowed after a space or
    * a hyphen; a line feed forces one; a word longer than the width is cut at the width. The width is in the unit
-   * `measure` gives: 1 to 40 cells, 1 to 960 pixels, or a unit-screen width above 0 and at most 1. At most
-   * `MAX_WRAP_LINES` lines.
+   * `measure` gives: 1 to 80 cells (the widest grid, NAPLPS's 80 columns, since the tools serve every renderer),
+   * 1 to 960 pixels, or a unit-screen width above 0 and at most 1 (section 3.10). At most `MAX_WRAP_LINES` lines.
    */
   wrap(text: string, width: number, options?: NtTextOptions): Int32Array;
 }
