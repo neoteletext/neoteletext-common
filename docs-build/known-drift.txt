@@ -2,6 +2,4 @@
 # One a line: KIND, FILE and WHAT, separated by tabs. The check fails on a finding not listed here and on a
 # line here that is no longer found; remove a line when its document is corrected. Write the list again only
 # with `docs-build report`, and read what it adds.
-link	docs/viewer-state.md	../PROTOCOL.html#DOC-1957
-link	docs/viewer-state.md	../PROTOCOL.html#DOC-2032
 name	guides/creating-a-channel.md	nt.ui.menu
