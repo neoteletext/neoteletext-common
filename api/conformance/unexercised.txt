@@ -2,7 +2,7 @@
 #
 #   MEMBER ENVIRONMENT TODO-n REASON
 #
-# MEMBER as api/tools/members.mts names it; ENVIRONMENT `runner`, `browser` or `all`. Coverage leaves the member out
+# MEMBER as `docs-build members` names it; ENVIRONMENT `runner`, `browser` or `all`. Coverage leaves the member out
 # there; when a page exercises it after all, the suite fails until its line is removed.
 SoundEventMap.cue.channel runner TODO-8072 the runner has no sound file with cue points and no way to fire a cue
 SoundEventMap.cue.cue runner TODO-8072 the runner has no sound file with cue points and no way to fire a cue
