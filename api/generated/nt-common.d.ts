@@ -474,6 +474,16 @@ interface NtPointerEvent extends NtPointerEventFields {
   stopPropagation(): void;
 }
 
+/**
+ * The `cycleend` event: thing `id`'s cycle started with `once` showed its last frame (sections 3.9 and 4.2). The
+ * teletext and NAPLPS renderers' `on` give it, with no default action and no propagation.
+ */
+interface NtCycleEndEvent {
+  readonly type: "cycleend";
+  /** The thing whose cycle ended. */
+  readonly id: string;
+}
+
 /** A wheel event over a thing whose `wheel` attribute is set (section 4.2; DEC-7732 version 5 item 2). */
 interface NtWheelEvent extends NtPointerEvent, NtWheelEventFields {
   readonly type: "wheel";

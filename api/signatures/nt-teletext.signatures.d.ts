@@ -242,6 +242,8 @@ interface Teletext {
   /** A listener on a sprite or control, or a class of them (section 4.3); not detectable is a `TypeError`. */
   on(type: NtPointerType, target: NtTarget, handler: (event: NtPointerEvent) => void): NtListener;
   on(type: "wheel", target: NtTarget, handler: (event: NtWheelEvent) => void): NtListener;
+  /** The end of a thing's cycle started with `once` (section 3.9); on a thing detectable or not. */
+  on(type: "cycleend", target: NtTarget, handler: (event: NtCycleEndEvent) => void): NtListener;
   /** A sprite's or control's cells at this tick: x the column, y the row; null while hidden (section 3.9). */
   bounds(id: NtId): TeletextBounds | null;
   /** Whether two sprites' or controls' cells overlap at this tick (section 3.9). */

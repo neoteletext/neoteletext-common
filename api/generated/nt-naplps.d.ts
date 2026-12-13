@@ -1180,6 +1180,8 @@ interface Naplps {
    */
   on(type: NtPointerType, target: NtTarget, handler: (event: NtPointerEvent) => void): NtListener;
   on(type: "wheel", target: NtTarget, handler: (event: NtWheelEvent) => void): NtListener;
+  /** The end of a thing's cycle started with `once` (section 3.9); on a thing detectable or not. */
+  on(type: "cycleend", target: NtTarget, handler: (event: NtCycleEndEvent) => void): NtListener;
   /** The object's rectangle at this tick in the unit screen, lower-left corner and size; null while hidden. */
   bounds(id: NtId): NaplpsBounds | null;
   /** Whether the two rectangles overlap at this tick. */
