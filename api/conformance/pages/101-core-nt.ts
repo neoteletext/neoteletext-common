@@ -63,11 +63,24 @@ const pointer = nt.pointer;
 conformance.equal("core.pointer.none", "Nt.pointer,NtPointerState.x,NtPointerState.y,NtPointerState.buttons,NtPointerState.inside,NtPointerState.target",
   "with pointer none the pointer is outside, all zero, over nothing", [pointer.x, pointer.y, pointer.buttons, pointer.inside, pointer.target], [0, 0, 0, false, null]);
 
-// Section 4.3: the manifest's pointer and wheel are the ceiling; a listener for an event it did not claim is a TypeError.
+// Section 4.3: the manifest's pointer, wheel, keys and text are the ceiling: a listener for an event the manifest did
+// not claim is a TypeError. Keys and text are heard on nt alone, so the rule holds for nt's own listeners as well as
+// for a renderer's `on` (DEC-7834 item 9).
 conformance.throws("core.listen.pointer-unclaimed", "Nt.addEventListener,NtEventMap.pointerdown", "a pointerdown listener without the manifest's pointer claim is a TypeError", "TypeError",
   () => nt.addEventListener("pointerdown", () => undefined));
 conformance.throws("core.listen.wheel-unclaimed", "Nt.addEventListener,NtEventMap.wheel", "a wheel listener without the manifest's wheel claim is a TypeError", "TypeError",
   () => nt.addEventListener("wheel", () => undefined));
+// The same at the renderer's `on`, on a sprite that is detectable and whose wheel is set, so that the manifest's
+// claim is the only reason left to refuse.
+/** The sprite's one frame: a passive object of one character, an asterisk (EN 300 706 Table 35, G0 code 2/10). */
+const ASTERISK = 0x2a;
+nt.teletext.defineObject("core-mark", { type: "passive", triplets: [{ function: "g0Character", column: 0, code: ASTERISK }] });
+// Row 20, columns 30 and 31: clear of everything this page writes (section 4.4's rows 1 to 23).
+nt.teletext.sprite("core-sprite", { frames: ["core-mark"], row: 20, column: 30, rows: 1, columns: 2, detectable: true, wheel: true });
+conformance.throws("core.listen.on-pointer-unclaimed", "Teletext.on,NtEventMap.pointerdown", "a pointerdown listener by on, on a detectable sprite, without the manifest's pointer claim is a TypeError", "TypeError",
+  () => nt.teletext.on("pointerdown", "core-sprite", () => undefined));
+conformance.throws("core.listen.on-wheel-unclaimed", "Teletext.on,NtEventMap.wheel", "a wheel listener by on, on a sprite whose wheel is set, without the manifest's wheel claim is a TypeError", "TypeError",
+  () => nt.teletext.on("wheel", "core-sprite", () => undefined));
 
 // Section 3.1: the manifest's tick 0 asks for no tick events. A listener is either refused or never called.
 let ticksHeard = 0;

@@ -145,3 +145,22 @@ gen.refuse.Vocoder.bandvocoder.silence.symbol all TODO-8067 the prelude takes a 
 gen.refuse.Vocoder.bandvocoder.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 regis.rotated.text-form all TODO-7886 rotated refuses ReGIS text until the renderer's reader gives each part its value
 regis.contents.reachable all TODO-8113 the commit's MAX_REBUILD_WORK refuses the drawings at about 2.1 MB, before MAX_DRAWING_CONTENT_BYTES
+
+# Found by the triage of the run of 14 December 2026 on release runner f30d3748 (DEC-8112).
+core.listen.pointer-unclaimed all TODO-8118 a listener for an event the manifest did not claim is taken instead of refused with a TypeError
+core.listen.wheel-unclaimed all TODO-8118 a listener for an event the manifest did not claim is taken instead of refused with a TypeError
+core.listen.on-pointer-unclaimed all TODO-8118 a listener for an event the manifest did not claim is taken instead of refused with a TypeError
+core.listen.on-wheel-unclaimed all TODO-8118 a listener for an event the manifest did not claim is taken instead of refused with a TypeError
+core.text.runs-type all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+core.text.measure-string-type all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+core.text.wrap-width-type all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+net.folder.no-argument all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+shared.page.key-type all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+core.error.detail all TODO-8014 errors carry no detail yet (item 2)
+core.error.detail-strings all TODO-8014 errors carry no detail yet (item 2)
+core.error.detail-bound all TODO-8014 errors carry no detail yet (item 2)
+core.error.detail-hint all TODO-8014 errors carry no detail yet (item 2)
+core.error.detail-received all TODO-8014 errors carry no detail yet (item 2)
+core.error.detail-call all TODO-8014 errors carry no detail yet (item 2)
+core.error.detail-did-you-mean all TODO-8014 errors carry no detail yet (item 2)
+core.error.detail-standard all TODO-8014 errors carry no detail yet (item 2)

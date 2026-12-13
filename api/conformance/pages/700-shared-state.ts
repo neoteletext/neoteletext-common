@@ -39,10 +39,12 @@ conformance.until(WAIT_TICKS, "shared.page.wait-channel", () => shared.get("chan
   });
 });
 
-// Section 3.6: keys() in the order first set; no count of keys and no length of a key or a value: everything is
-// charged against MAX_HOST_STATE_BYTES (8 MiB), and a set past it is a RangeError naming it that changes nothing.
+// Section 3.6: keys() in the order first set; no count of keys and no bound of the store's own on a key or a value:
+// everything is charged against MAX_HOST_STATE_BYTES (8 MiB), and a set past it is a RangeError naming it that changes
+// nothing. A set is one host call, so its key and value as JSON together are at most MAX_HOST_BYTES (262,144 bytes,
+// sections 3.6 and 10.6), and a longer set is a RangeError naming that bound.
 const MAX_HOST_STATE_BYTES = 8_388_608;
-/** A value longer than MAX_HOST_BYTES (262,144), the bound on one host call's bytes: section 3.6 has no length of a value. */
+/** A value longer than MAX_HOST_BYTES (section 10.6), one character a byte. */
 const LONG_VALUE_CHARS = 300_000;
 const FILL_VALUE_CHARS = 200_000;
 /** More sets of FILL_VALUE_CHARS than MAX_HOST_STATE_BYTES holds. */
@@ -52,10 +54,10 @@ const REPLACED_CHARS = 1_000;
 function bounds(): void {
   conformance.returns("shared.page.keys", "NtShared.keys", "keys() lists the page's key after the channel's", () => shared.keys(),
     (keys) => Array.isArray(keys) && keys.indexOf("channel.a") >= 0 && keys.indexOf("page.ping") > keys.indexOf("channel.a"));
-  conformance.returns("shared.page.long-value", "NtShared.set", "a value longer than one host call's MAX_HOST_BYTES is taken: section 3.6 bounds only the total", () => {
-    shared.set("page.long", "v".repeat(LONG_VALUE_CHARS));
-    return (shared.get("page.long") as string).length;
-  }, (length) => length === LONG_VALUE_CHARS);
+  conformance.throws("shared.page.long-value", "NtShared.set", "a value longer than one host call's MAX_HOST_BYTES is a RangeError naming it (section 3.6)", "RangeError",
+    () => shared.set("page.long", "v".repeat(LONG_VALUE_CHARS)), "MAX_HOST_BYTES");
+  conformance.equal("shared.page.long-value-nothing", "NtShared.get", "the refused set changes nothing", shared.get("page.long"), undefined);
+  shared.set("page.long", "v");
   shared.delete("page.long");
   conformance.equal("shared.page.delete", "NtShared.delete", "a deleted key reads undefined", shared.get("page.long"), undefined);
 

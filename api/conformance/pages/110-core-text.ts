@@ -24,8 +24,15 @@ function covers(runs: Int32Array, source: string): boolean {
 // Section 3.10, operation 400: an Int32Array of triples, start, end, set, covering the text in order.
 conformance.returns("core.text.runs-latin", "NtText.runs", "plain Latin text is one run over the whole text", () => text.runs("Hello"),
   (runs) => runs instanceof Int32Array && runs.length === 3 && runs[0] === 0 && runs[1] === 5);
-const mixed = "abc ΩΨΦ def";
-conformance.returns("core.text.runs-mixed", "NtText.runs", "Latin then Greek then Latin: runs cover the text in order and neighbours differ in set", () => text.runs(mixed), (runs) => covers(runs, mixed) && runs.length >= 6);
+// The page's language is the manifest's, which shows no Cyrillic, and a character its sets cannot show is a TypeError
+// (section 5.8), so the text is given its language, "ru", from the engine's list (section 3.10's options). In Russian
+// the encoder writes a Latin word through Latin English (DEC-2473), so its runs change set there and back: three runs
+// of three numbers each (section 3.10).
+const mixed = "Привет world Привет";
+const RUSSIAN = { language: "ru" };
+const THREE_RUNS = 3 * 3;
+conformance.returns("core.text.runs-mixed", "NtText.runs", "Cyrillic, a Latin word, Cyrillic in Russian: runs cover the text in order and neighbours differ in set", () => text.runs(mixed, RUSSIAN),
+  (runs) => covers(runs, mixed) && runs.length >= THREE_RUNS);
 conformance.returns("core.text.runs-empty", "NtText.runs", "the empty text has no runs", () => Array.from(text.runs("")), (runs) => runs.length === 0);
 conformance.returns("core.text.runs-bound", "NtText.runs", "a text of MAX_TEXT_CHARS characters is taken", () => text.runs("a".repeat(MAX_TEXT_CHARS)), (runs) => covers(runs, "a".repeat(MAX_TEXT_CHARS)));
 conformance.throws("core.text.runs-past", "NtText.runs", "a text one past MAX_TEXT_CHARS is a RangeError naming it", "RangeError", () => text.runs("a".repeat(MAX_TEXT_CHARS + 1)), "MAX_TEXT_CHARS");

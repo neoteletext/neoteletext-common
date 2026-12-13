@@ -24,6 +24,7 @@ interface Seen {
   readonly button: number;
   readonly buttons: number;
   readonly pointerType: string;
+  readonly cancelable: boolean;
   readonly prevented: boolean;
   readonly pointer: { x: number; y: number; buttons: number; inside: boolean; targetIsEventTarget: boolean };
 }
@@ -34,7 +35,8 @@ function record(where: "thing" | "nt", event: NtPointerEvent): void {
   seen.push({
     where, type: event.type, id: where === "thing" ? event.id : undefined, path: where === "thing" ? event.path : undefined,
     x: event.x, y: event.y, localX: event.localX, localY: event.localY, pointerId: event.pointerId, isPrimary: event.isPrimary,
-    button: event.button, buttons: event.buttons, pointerType: event.pointerType, prevented: conformance.read(event, "defaultPrevented") === true,
+    button: event.button, buttons: event.buttons, pointerType: event.pointerType,
+    cancelable: conformance.read(event, "cancelable") === true, prevented: conformance.read(event, "defaultPrevented") === true,
     pointer: { x: state.x, y: state.y, buttons: state.buttons, inside: state.inside, targetIsEventTarget: target !== null && state.target === target },
   });
 }
@@ -67,7 +69,12 @@ conformance.until(END_TICK + 10, "input.pointer.wait", () => nt.now() >= END_TIC
     "x and y are the cell's column and row, localX and localY relative to the control", [press?.x, press?.y, press?.localX, press?.localY], [12, ROW, 12 - COLUMN, 0]);
   conformance.equal("input.pointer.device", "NtPointerEventFields.pointerId,NtPointerEventFields.isPrimary,NtPointerEventFields.button,NtPointerEventFields.buttons,NtPointerEventFields.pointerType",
     "the mouse press: pointer 1, primary, button 0, buttons 1, a mouse", [press?.pointerId, press?.isPrimary, press?.button, press?.buttons, press?.pointerType], [1, true, 0, 1, "mouse"]);
-  conformance.equal("input.pointer.cancel", "NtPointerEvent.preventDefault", "pointerdown is cancelable and preventDefault cancels it", press?.prevented, true);
+  // Section 4.1: a renderer's `on` handler is given preventDefault alone, so whether it cancelled is read on nt's side,
+  // the DOM event of the same press, which nt hears after the control (section 4.4) with cancelable and
+  // defaultPrevented as DOM defines them; section 4.2 makes pointerdown cancelable.
+  const ntPress = ntDowns[0];
+  conformance.equal("input.pointer.cancel", "NtPointerEvent.preventDefault", "pointerdown is cancelable and the control's preventDefault cancels it, as nt then sees",
+    [ntPress?.cancelable, ntPress?.prevented], [true, true]);
   conformance.equal("input.pointer.state", "Nt.pointer,NtPointerState.x,NtPointerState.y,NtPointerState.buttons,NtPointerState.inside",
     "the pointer state of the press's step: its cell, button 1 down, inside", press?.pointer === undefined ? undefined : [press.pointer.x, press.pointer.y, press.pointer.buttons, press.pointer.inside], [12, ROW, 1, true]);
   // Section 4.1: on nt's side the same press bubbles up, its target the object that stands for the control, which
