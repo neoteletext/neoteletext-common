@@ -21,14 +21,54 @@ conformance.returns("regis.bounds.depth-max", DRAWING, "a chain of MAX_DRAWING_D
   for (let level = 1; level < MAX_DRAWING_DEPTH; level++) g.drawing(`chain-${level}`, { parent: `chain-${level - 1}` });
 });
 conformance.throws("regis.bounds.depth-past", DRAWING, "one more below it is a RangeError naming MAX_DRAWING_DEPTH", "RangeError", () => g.drawing(`chain-${MAX_DRAWING_DEPTH}`, { parent: `chain-${MAX_DRAWING_DEPTH - 1}` }), "MAX_DRAWING_DEPTH");
-conformance.throws("regis.bounds.depth-set-past", "Regis.set", "set making a chain one too deep is a RangeError naming MAX_DRAWING_DEPTH", "RangeError", () => {
-  g.drawing("chain-top");
-  g.set("chain-0", { parent: "chain-top" });
-}, "MAX_DRAWING_DEPTH");
+g.drawing("chain-top");
 conformance.equal("regis.bounds.budget-chain", ENTRY, "the budget counts each drawing of the chain", drawings()?.used, MAX_DRAWING_DEPTH + 1);
-conformance.returns("regis.bounds.chain-remove", "Regis.remove", "remove of the chain's top", () => g.remove("chain-0"));
-conformance.equal("regis.bounds.budget-removed", `${ENTRY},Regis.remove`, "removing the top removes the whole chain below it (section 6.4)", drawings()?.used, 1);
-g.removeAll();
+
+// A set that hangs the chain below another drawing makes it one too deep through what is already below the drawing set.
+// Section 6.4 lets the host refuse it at the call (section 3.8: a RangeError naming the bound) or leave it to the
+// step's commit ("Commit": a depth failure refuses the step whole, and an `error` event carries a RangeError naming
+// the code); either names MAX_DRAWING_DEPTH. The set is made in a step of its own, after the chain's step has
+// committed, so that a refused commit discards only the set.
+let commitRefused = "";
+/** The worker global's `error` event (section 4.2's table), which the declarations do not declare yet (TODO-8073). */
+interface GlobalErrorEvent {
+  readonly error: unknown;
+  readonly message: string;
+  preventDefault(): void;
+}
+const scope = globalThis as unknown as { addEventListener(type: "error", listener: (event: GlobalErrorEvent) => void): void };
+scope.addEventListener("error", (event) => {
+  const message = event.error instanceof Error ? `${event.error.name}: ${event.error.message}` : String(event.message);
+  if (!message.includes("MAX_DRAWING_DEPTH")) return;
+  commitRefused = message;
+  event.preventDefault();
+});
+/** Ticks for a step's commit to be refused and its `error` event to reach the page. */
+const COMMIT_TICKS = 3;
+conformance.after(1, "regis.bounds.depth-set", () => {
+  let atCall = "";
+  try {
+    g.set("chain-0", { parent: "chain-top" });
+  } catch (error) {
+    atCall = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  }
+  const DESCRIPTION = "set making a chain one too deep is a RangeError naming MAX_DRAWING_DEPTH";
+  if (atCall !== "") {
+    conformance.ok("regis.bounds.depth-set-past", "Regis.set", `${DESCRIPTION}: at the call`, atCall.startsWith("RangeError: MAX_DRAWING_DEPTH"), atCall);
+    chainDone();
+    return;
+  }
+  conformance.after(COMMIT_TICKS, "regis.bounds.depth-set-commit", () => {
+    conformance.ok("regis.bounds.depth-set-past", "Regis.set", `${DESCRIPTION}: the step's commit is refused (section 6.4)`, commitRefused.startsWith("RangeError: MAX_DRAWING_DEPTH"), commitRefused === "" ? "no error event" : commitRefused);
+    chainDone();
+  });
+});
+const chainDone = (): void => {
+  conformance.returns("regis.bounds.chain-remove", "Regis.remove", "remove of the chain's top", () => g.remove("chain-0"));
+  conformance.equal("regis.bounds.budget-removed", `${ENTRY},Regis.remove`, "removing the top removes the whole chain below it (section 6.4)", drawings()?.used, 1);
+  g.removeAll();
+  conformance.after(1, "regis.bounds.fill-start", fill);
+};
 
 // ---------------------------------------------------------------- MOST_DRAWINGS (section 10.6; DEC-8020)
 
@@ -55,5 +95,4 @@ const finishFill = (): void => {
   conformance.equal("regis.bounds.budget-freed", ENTRY, "and the budget counts none", drawings()?.used, 0);
   conformance.returns("regis.bounds.most-again", DRAWING, "a drawing may be made again", () => g.drawing("many-again"));
 };
-conformance.after(1, "regis.bounds.fill-start", fill);
 conformance.finish();

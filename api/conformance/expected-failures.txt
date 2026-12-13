@@ -167,3 +167,16 @@ core.error.detail-standard all TODO-8014 errors carry no detail yet (item 2)
 naplps.cell.row-string all TODO-8067 nt.naplps.cell checks a row's range before its type, so a row given as a string is a RangeError naming GRID_ROWS, not a TypeError
 naplps.animation.frame-region all TODO-7736 the host takes ANIMATE frame on a NAPLPS region, which has no frames, where section 7.11 gives it to a macro object only
 naplps.animation.look-region-alternative all TODO-7736 the host takes the alternative look on a NAPLPS region, which has only hover and pressed (section 7.11)
+regis.raw.max-string-past all TODO-8117 a raw fragment's RangeError begins "raw: ", not with MAX_STRING_BYTES
+regis.typed.text-max all TODO-8119 the host holds ReGIS text to MAX_TEXT_CHARS (1,000) before MAX_STRING_BYTES, which section 6.5 alone names
+regis.typed.text-past all TODO-8119 the host refuses 1,025 characters naming MAX_TEXT_CHARS, not MAX_STRING_BYTES
+regis.typed.fraction all TODO-8122 a fractional typed coordinate is a TypeError, not the declared RangeError naming VT section 1.3.3
+regis.typed.text-stack-past all TODO-8123 the host does not count the text control stack against MAX_TEXT_STACK
+regis.attr.frames-past all TODO-8127 a frame list past 256 is refused naming MAX_OBJECT_FRAMES, not MAX_FRAME_ENTRIES
+regis.macrograph.self all TODO-8129 a fault inside an expanded macrograph call is overwritten and lost
+regis.macrograph.depth-past all TODO-8129 a fault inside an expanded macrograph call is overwritten and lost, so MAX_MACROGRAPH_DEPTH is never reported
+regis.animate.zero-duration all TODO-8132 a duration of 0 is refused naming MAX_TIMER_TICKS instead of rounded up to one tick
+regis.ops.bounds-hidden all TODO-8134 bounds ignores an ANIMATE hide
+regis.on.wheel-not-set all TODO-8139 the ReGIS prelude does not refuse a wheel listener on a drawing whose wheel is not set
+regis.bounds.most-made all TODO-8142 MAX_HOST_STATE_BYTES refuses at about 2,300 drawings, before MOST_DRAWINGS (12,157)
+regis.bounds.most-past all TODO-8142 the refusal names MAX_HOST_STATE_BYTES, as MOST_DRAWINGS is unreachable

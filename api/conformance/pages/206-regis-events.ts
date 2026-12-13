@@ -2,7 +2,8 @@
 // ReGIS: pointer, wheel and painted events through on, picking and propagation (script-api.md sections 4.3, 4.4 and 6.11)
 // Ticks: 60
 // runs/206/input.txt moves, presses and turns the wheel over these drawings; the drawings are made first and in this
-// order, so that the button is drawing number 1 and the scroller 3, the handles the input's painted and wheel name.
+// order, so that the button is drawing number 1 and the scroller 3, the handles the input's enter, leave and wheel
+// name. The button's painted report is the runner's decoder's own, made once when the button has finished painting.
 const g = nt.regis;
 /** Section 10.6: drawings whose painting is watched at once. */
 const MAX_WATCHED_PAINTINGS = 32;
@@ -74,6 +75,8 @@ conformance.after(INPUT_DONE, "regis.on.after-input", () => {
   conformance.equal("regis.on.clicks", `${ON},${FIELDS}.type`, "a press and release on the button is a click", clicks.map((click) => [click.type, click.id]), [["click", "button"], ["click", "button"]]);
   conformance.equal("regis.on.enter-move-leave", `${ON},${FIELDS}.type`, "moving in, across and out gives pointerenter, pointermove and pointerleave", types.slice(0, 3), ["pointerenter", "pointermove", "pointerleave"]);
   conformance.equal("regis.on.wheel-amount", `${ON},NtWheelEventFields.deltaX,NtWheelEventFields.deltaY`, "the wheel over the scroller gives its amount in wheel steps (section 4.2)", wheels, [{ deltaX: 0, deltaY: 3 }]);
-  conformance.equal("regis.on.painted-heard", ON, "the painted report names the drawing (section 6.11)", painted, ["button"]);
+  // Section 6.11: one report when the drawing has finished painting; it is painted once, so heard once.
+  conformance.equal("regis.on.painted-heard", ON, "the button's one painting is reported once (section 6.11)", painted.length, 1);
+  conformance.ok("regis.on.painted-id", `${ON},RegisPaintedEvent.id`, "the painted event's id is the drawing listened to (section 6.11, { id })", painted.length > 0 && painted.every((id) => id === "button"), painted);
 });
 conformance.finish();

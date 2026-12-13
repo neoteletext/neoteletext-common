@@ -1,16 +1,22 @@
-# Page 206's pointer, wheel and painting, on the 960 by 540 screen the runner hit-tests (script-api.md sections 4 and 6.11).
+# Page 206's pointer and wheel, on the 960 by 540 screen the runner hit-tests (script-api.md sections 4 and 6.11).
 # The button covers 100 to 200 each way, its knob 110 to 130, the scroller 400 to 500 across and 100 to 200 down.
+# The runner injects every event of section 4.2 as written and derives none (section 16): pointerenter and
+# pointerleave are lines of their own, naming the button (handle 1) as the browser's would.
+# The button's painting is the runner's own decoder's painted report, so no painted line is written here.
 5 pointer move 50 50
-6 pointer move 150 150
+6 pointer enter 150 150 thing=1
+7 pointer move 150 150
 8 pointer down 150 150 buttons=1
 9 pointer up 150 150
 12 pointer move 115 115
 13 pointer down 115 115 buttons=1
 14 pointer up 115 115
 18 pointer move 50 50
+19 pointer leave 50 50 thing=1
 20 pointer move 450 150
-21 wheel 0 3 thing=3
-25 painted 1
+# Three wheel steps down over the scroller (handle 3): a wheel line's amounts are 1/120ths of a step
+# (WHEEL_UNITS_PER_LINE, section 16), so 3 steps are 360.
+21 wheel 0 360 thing=3
 30 pointer move 150 150
 31 pointer down 150 150 buttons=1
 32 pointer up 150 150
