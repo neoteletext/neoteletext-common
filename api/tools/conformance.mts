@@ -13,7 +13,10 @@
 //                                                    finish, and on any declared member no page exercises; with
 //                                                    --only, reads those pages alone and leaves coverage out
 //   node api/tools/conformance.mts runs              prints `PAGE TICKS` for each page, for scripts/run-conformance.sh
-//   node api/tools/conformance.mts members           prints every declared member (api/tools/members.mts)
+//   node api/tools/conformance.mts members           prints every declared member, as docs-build members gives it
+//
+// The declared members and the interfaces the generator reads come from the documentation build's reader,
+// `docs-build members --json` (DEC-8112), so that the reference and the suite count the API from one reading.
 //
 // The suite (api/conformance/):
 // - pages/NNN-name.ts, written by hand, and generated/NNN-name.ts, written by `generate`: each a classic script with
@@ -40,8 +43,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { stripTypeScriptTypes } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DeclarationError, declaredMembers } from "./members.mts";
-import { generatedPages } from "./conformance-generate.mts";
+import { DeclarationError, generatedPages, readDeclared } from "./conformance-generate.mts";
 
 const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const suiteRoot = join(apiRoot, "conformance");
@@ -132,7 +134,7 @@ function build(out: string): void {
 
 function generate(check: boolean): void {
   const folder = join(suiteRoot, "generated");
-  const pages = generatedPages(apiRoot);
+  const pages = generatedPages(apiRoot, readDeclared(apiRoot));
   const differing: string[] = [];
   const wanted = new Set(pages.keys());
   if (!check) mkdirSync(folder, { recursive: true });
@@ -187,7 +189,7 @@ function check(runsFolder: string, environment: Environment, only: ReadonlySet<s
   const expected = marks("expected-failures.txt");
   const unexercisable = marks("unexercised.txt");
   const applies = (mark: Expected | undefined): boolean => mark !== undefined && (mark.environment === "all" || mark.environment === environment);
-  const declared = new Set(declaredMembers(apiRoot));
+  const declared = new Set(readDeclared(apiRoot).members.map(([, id]) => id));
   const problems: string[] = [];
   const exercised = new Set<string>();
   const seenIds = new Map<string, string>();
@@ -296,7 +298,7 @@ function main(): void {
       for (const run of runs()) process.stdout.write(`${run.page} ${run.ticks}\n`);
       return;
     case "members":
-      process.stdout.write(`${declaredMembers(apiRoot).join("\n")}\n`);
+      for (const [area, id] of readDeclared(apiRoot).members) process.stdout.write(`${area}\t${id}\n`);
       return;
     default:
       throw new SuiteError("usage: conformance.mts generate [--check] | build DIR | check RUNS [--environment runner|browser] [--only PAGE,...] | runs | members");

@@ -27,6 +27,7 @@ const receiver0 = nt.naplps;
 const receiver1 = nt.naplps.colorMap;
 const receiver2 = nt.naplps.animation;
 conformance.equal("gen.literal.Naplps.displayArea.width", "Naplps.displayArea.width", "receiver0.displayArea.width is 1, as declared", receiver0.displayArea.width, 1);
+conformance.equal("gen.literal.Naplps.displayArea.height", "Naplps.displayArea.height", "receiver0.displayArea.height is 0.5625, as declared", receiver0.displayArea.height, 0.5625);
 conformance.throws("gen.refuse.Naplps.paint.none", "Naplps.paint", "Naplps.paint called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(receiver0, "paint"));
 conformance.throws("gen.refuse.Naplps.paint.symbol", "Naplps.paint", "Naplps.paint given a symbol for its first argument is refused with a TypeError", "TypeError", () => conformance.call(receiver0, "paint", Symbol("wrong")));
 conformance.throws("gen.refuse.Naplps.repaint.none", "Naplps.repaint", "Naplps.repaint called with no arguments is refused with a TypeError", "TypeError", () => conformance.call(receiver0, "repaint"));

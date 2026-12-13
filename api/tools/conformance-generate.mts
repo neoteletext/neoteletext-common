@@ -14,9 +14,63 @@
 //   its range, refused a position it does not have and a value of the wrong type, and a stopped device refused.
 // Written by hand, in api/conformance/pages/: everything whose result a reader of the specification must state.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { allMembers, surfaceDeclarations, type Declared, type Member } from "./members.mts";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+// ---- The declarations, as the documentation build reads them (DEC-8112).
+
+/** The documentation build, from the repository's root: scripts/check.sh builds it before the suite's steps. */
+const DOCS_BUILD = join("docs-build", "target", "debug", "neoteletext-docs-build");
+/** The most output `docs-build members --json` may give: about 0.6 MiB on today's declarations. */
+const MAX_DECLARED_BYTES = 64 * 1024 * 1024;
+
+export class DeclarationError extends Error {}
+
+export interface Parameter {
+  readonly optional: boolean;
+  readonly rest: boolean;
+  readonly type: string;
+}
+
+export interface Member {
+  readonly name: string;
+  /** The interface that declares it; null for a member of an object type written in place. */
+  readonly in: string | null;
+  /** A property's type, as written; a call's result. */
+  readonly type: string;
+  /** A call's parameters, of the overload that requires the fewest; null for a property. */
+  readonly parameters: readonly Parameter[] | null;
+  /** The members of an object type written in place as `type`. */
+  readonly inner: readonly Member[];
+}
+
+export interface Declared {
+  /** Every member a script can reach, as `[AREA, ID]`, sorted by area and id. */
+  readonly members: readonly (readonly [string, string])[];
+  /** Every declared interface and class, each with its own members and its bases'. */
+  readonly interfaces: ReadonlyMap<string, readonly Member[]>;
+}
+
+/** Runs `docs-build members --json` in the repository's root, above `apiRoot`. */
+export function readDeclared(apiRoot: string): Declared {
+  const root = resolve(apiRoot, "..");
+  const binary = join(root, DOCS_BUILD);
+  if (!existsSync(binary)) throw new DeclarationError(`${DOCS_BUILD} is missing: build it with (cd docs-build && cargo build --locked)`);
+  const text = execFileSync(binary, ["members", "--json"], { cwd: root, encoding: "utf8", maxBuffer: MAX_DECLARED_BYTES });
+  const parsed = JSON.parse(text) as { members: [string, string][]; interfaces: Record<string, Member[]> };
+  return { members: parsed.members, interfaces: new Map(Object.entries(parsed.interfaces)) };
+}
+
+/** An interface's members with the interface that declares each, its own first. */
+function allMembers(declarations: ReadonlyMap<string, readonly Member[]>, owner: string): { owner: string; member: Member }[] {
+  return (declarations.get(owner) ?? []).map((member) => ({ owner: member.in ?? owner, member }));
+}
+
+/** The members an interface declares itself, without its bases'. */
+function ownMembers(declarations: ReadonlyMap<string, readonly Member[]>, owner: string): Member[] {
+  return (declarations.get(owner) ?? []).filter((member) => member.in === owner);
+}
 
 /** Where a page reaches each interface's object: the receivers of the generated refusals. */
 interface Receiver {
@@ -135,7 +189,7 @@ function literalChecks(owner: string, expression: string, members: readonly Memb
   const out: string[] = [];
   for (const member of members) {
     const name = `${prefix}.${member.name}`;
-    const value = member.parameters === undefined ? literal(member.type) : undefined;
+    const value = member.parameters === null ? literal(member.type) : undefined;
     const path = `${expression}.${member.name}`;
     if (value !== undefined) out.push(`conformance.equal(${quote(`gen.literal.${name}`)}, ${quote(name)}, ${quote(`${path} is ${value}, as declared`)}, ${path}, ${value});`);
     if (member.inner.length > 0) out.push(...literalChecks(owner, path, member.inner, name));
@@ -144,14 +198,14 @@ function literalChecks(owner: string, expression: string, members: readonly Memb
 }
 
 /** The refusals of one interface's methods, called on what `expression` gives. */
-function refusals(declarations: ReadonlyMap<string, Declared>, owner: string, expression: string, label = owner): string[] {
+function refusals(declarations: ReadonlyMap<string, readonly Member[]>, owner: string, expression: string, label = owner): string[] {
   const out: string[] = [];
   // A call that ends its receiver goes last, so that a refusal the host does not make ends nothing the others need.
   const ending = new Set(["stop", "remove", "close", "abort"]);
   const members = allMembers(declarations, owner).sort((a, b) => Number(ending.has(a.member.name)) - Number(ending.has(b.member.name)));
   for (const { owner: declaredIn, member } of members) {
     const parameters = member.parameters;
-    if (parameters === undefined || member.name === "constructor") continue;
+    if (parameters === null || member.name === "constructor") continue;
     const name = `${declaredIn}.${member.name}`;
     if (NOT_REFUSED.has(name)) continue;
     const promised = member.type.startsWith("Promise");
@@ -168,7 +222,7 @@ function refusals(declarations: ReadonlyMap<string, Declared>, owner: string, ex
   return out;
 }
 
-function declaredPage(declarations: ReadonlyMap<string, Declared>, apiRoot: string, page: DeclaredPage): string {
+function declaredPage(declarations: ReadonlyMap<string, readonly Member[]>, apiRoot: string, page: DeclaredPage): string {
   const body: string[] = [];
   if (page.limits !== undefined) {
     const card = JSON.parse(readFileSync(join(apiRoot, "limits", `${page.limits}.limits.json`), "utf8")) as { interface: string; entries: { name: string; value: number }[] };
@@ -182,8 +236,7 @@ function declaredPage(declarations: ReadonlyMap<string, Declared>, apiRoot: stri
   // Each receiver is reached once, so that a receiver a call makes (a clock, a block) is one object.
   page.receivers.forEach((receiver, index) => body.push(`const receiver${index} = ${receiver.expression};`));
   page.receivers.forEach((receiver, index) => {
-    const declared = declarations.get(receiver.owner);
-    if (declared !== undefined) body.push(...literalChecks(receiver.owner, `receiver${index}`, declared.members));
+    body.push(...literalChecks(receiver.owner, `receiver${index}`, ownMembers(declarations, receiver.owner)));
   });
   page.receivers.forEach((receiver, index) => body.push(...refusals(declarations, receiver.owner, `receiver${index}`)));
   body.push("conformance.finish();");
@@ -215,16 +268,16 @@ interface KindTable {
 }
 
 /** The interface each kind's device has, from DeviceOfKind's entries (`synth7: [Dx7, StartOptions<"synth7">]`). */
-function deviceInterfaces(declarations: ReadonlyMap<string, Declared>): Map<string, string> {
+function deviceInterfaces(declarations: ReadonlyMap<string, readonly Member[]>): Map<string, string> {
   const out = new Map<string, string>();
-  for (const member of declarations.get("DeviceOfKind")?.members ?? []) {
+  for (const member of declarations.get("DeviceOfKind") ?? []) {
     const match = /^\[\s*([A-Za-z0-9]+)/.exec(member.type);
     if (match?.[1] !== undefined) out.set(member.name, match[1]);
   }
   return out;
 }
 
-function kindPage(declarations: ReadonlyMap<string, Declared>, table: KindTable, deviceInterface: string): string {
+function kindPage(declarations: ReadonlyMap<string, readonly Member[]>, table: KindTable, deviceInterface: string): string {
   const kind = table.kind;
   const body: string[] = [
     `// The kind ${kind} (script-api.md section 3.5.6), its device ${deviceInterface}, and every setting of its table`,
@@ -320,8 +373,8 @@ function kindPage(declarations: ReadonlyMap<string, Declared>, table: KindTable,
 }
 
 /** Every generated page, by file name. */
-export function generatedPages(apiRoot: string): Map<string, string> {
-  const declarations = surfaceDeclarations(apiRoot);
+export function generatedPages(apiRoot: string, declared: Declared): Map<string, string> {
+  const declarations = declared.interfaces;
   const out = new Map<string, string>();
   for (const page of DECLARED_PAGES) out.set(page.file, declaredPage(declarations, apiRoot, page));
   const tables = JSON.parse(readFileSync(join(apiRoot, "generated", "nt-audio-kinds.json"), "utf8")) as { kinds: Record<string, KindTable> };
