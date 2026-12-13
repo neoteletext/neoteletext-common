@@ -1,0 +1,13 @@
+# Page 603's event streams (script-api.md section 9.1, HTML section 9.2; the runner's mock table, section 16).
+request events GET https://channel.test/net-feed
++1 opened
++5 event message - first
++1 event update 7 second
++1 event message - third
+
+request events GET https://channel.test/net-closing
++1 opened
++20 event message - after-close
+
+request events GET https://channel.test/net-refused
++2 fail network

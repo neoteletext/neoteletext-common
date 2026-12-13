@@ -1,0 +1,11 @@
+# Page 308's pointer, in the raster's dots, y down (script-api.md sections 4.4 and 7.10). The region "button" holds
+# dots 240 to 359 across and 240 to 299 down; (300, 270) is inside it and (305, 272) too. The runner gives each line
+# the things under it, as the decoder does.
+10 pointer enter 300 270
+11 pointer move 305 272 buttons=0
+12 pointer down 300 270 button=0 buttons=1
+13 pointer up 300 270 button=0 buttons=0
+14 pointer leave 300 270
+# After the click listener's remove, at tick 20: a second press and release.
+30 pointer down 300 270 button=0 buttons=1
+31 pointer up 300 270 button=0 buttons=0

@@ -1,0 +1,34 @@
+# Page 602's network: answers by status, with headers, and the web client's failures (script-api.md section 9.2; the
+# runner's mock table, section 16).
+request fetch GET https://channel.test/net-ok.json
++1 head 200 type=basic text=OK
+header content-type: application/json
+header x-conformance: kept
++1 body {"a":1}
++1 end
+
+request fetch GET https://channel.test/net-missing
++1 head 404 type=basic text=Not Found
++1 end
+
+request fetch GET https://channel.test/net-error
++1 head 500 type=basic text=Internal Server Error
++1 end
+
+request fetch GET https://channel.test/net-fail
++2 fail network
+
+request fetch GET https://channel.test/net-timeout
++2 fail timeout
+
+request fetch GET https://channel.test/net-abort
++2 fail abort
+
+request fetch GET https://channel.test/net-slow
++30 head 200 type=basic text=OK
++1 end
+
+request fetch HEAD https://channel.test/net-ok.json
++1 head 200 type=basic text=OK
+header content-length: 7
++1 end

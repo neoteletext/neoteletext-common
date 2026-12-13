@@ -1,0 +1,4 @@
+# Page 802's wheel and visibility (pages/802-input-wheel-visibility.ts). Wheel amounts are in 1/120ths of a step.
+4 wheel 120 -60 at=3,7
+10 hide
+14 show

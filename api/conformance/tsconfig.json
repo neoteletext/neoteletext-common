@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "es2022",
+    "lib": ["es2022"],
+    "types": [],
+    "moduleDetection": "force",
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": false
+  },
+  "include": [
+    "../generated/nt-common.d.ts",
+    "../generated/nt-regis.d.ts",
+    "../generated/nt-naplps.d.ts",
+    "../generated/nt-teletext.d.ts",
+    "../generated/nt-audio-settings.d.ts",
+    "../declarations/nt-audio.d.ts",
+    "conformance.d.ts",
+    "harness.ts",
+    "channel.ts",
+    "pages/*.ts",
+    "generated/*.ts"
+  ]
+}

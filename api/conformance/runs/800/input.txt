@@ -1,0 +1,11 @@
+# Page 800's keys (pages/800-input-keys.ts): ArrowUp held from tick 5 to tick 10 with one repeat; Enter pressed and
+# released; the space bar, written \s; then a key the manifest does not claim.
+5 keydown ArrowUp
+8 keydown ArrowUp repeat
+10 keyup ArrowUp
+15 keydown Enter
+16 keyup Enter
+20 keydown \s
+21 keyup \s
+25 keydown x
+26 keyup x

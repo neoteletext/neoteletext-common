@@ -1,0 +1,4 @@
+# Page 607's requests: one entry, given to every request of it, answered at once.
+request fetch GET https://channel.test/net-many
++1 head 200 type=basic text=OK
++1 end

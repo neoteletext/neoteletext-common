@@ -1,0 +1,4 @@
+# Page 604's event streams: one entry, which a mock gives every request of it in turn (section 16), opening and then
+# holding the stream open, so that each counts against MAX_EVENT_STREAMS until it is closed.
+request events GET https://channel.test/net-stream
++1 opened

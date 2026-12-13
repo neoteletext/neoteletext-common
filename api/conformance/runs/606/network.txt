@@ -1,0 +1,4 @@
+# Page 606's sockets: one entry, given to every request of it, opening and then holding the socket open, so that each
+# counts against MAX_SOCKETS until it is closed.
+request socket GET wss://channel.test/net-socket
++1 opened

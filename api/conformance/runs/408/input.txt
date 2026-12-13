@@ -1,0 +1,13 @@
+# Page 408's pointer and wheel, in the teletext page's cells (x the column, y the row; section 4.4).
+# A click on the control "go" (columns 5 to 12 of row 10).
+20 pointer move 6 10
+21 pointer down 6 10 button=0 buttons=1
+23 pointer up 6 10 button=0 buttons=0
+# A press and release on the sprite "spr" (columns 20 and 21 of row 15); its pointerup listener was removed.
+30 pointer down 21 15 button=0 buttons=1
+32 pointer up 21 15 button=0 buttons=0
+# A press and release on an empty cell, which no listener hears.
+36 pointer down 1 1 button=0 buttons=1
+37 pointer up 1 1 button=0 buttons=0
+# One wheel step right and two up, in 1/120ths of a step, over the sprite "wheeler" (columns 30 to 33, rows 18 and 19).
+40 wheel 120 -240 at=31,18

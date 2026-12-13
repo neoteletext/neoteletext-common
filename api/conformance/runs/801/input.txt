@@ -1,0 +1,8 @@
+# Page 801's pointer (pages/801-input-pointer.ts). The control "core-button" covers row 5, columns 10 to 15.
+3 pointer move 12 5
+5 pointer down 12 5 button=0 buttons=1
+6 pointer up 12 5 button=0 buttons=0
+8 pointer down 30 15 button=0 buttons=1
+9 pointer up 30 15 button=0 buttons=0
+12 pointer down 11 5 type=touch id=7 secondary buttons=1
+13 pointer up 11 5 type=touch id=7 secondary buttons=0

@@ -1,0 +1,16 @@
+# Page 206's pointer, wheel and painting, on the 960 by 540 screen the runner hit-tests (script-api.md sections 4 and 6.11).
+# The button covers 100 to 200 each way, its knob 110 to 130, the scroller 400 to 500 across and 100 to 200 down.
+5 pointer move 50 50
+6 pointer move 150 150
+8 pointer down 150 150 buttons=1
+9 pointer up 150 150
+12 pointer move 115 115
+13 pointer down 115 115 buttons=1
+14 pointer up 115 115
+18 pointer move 50 50
+20 pointer move 450 150
+21 wheel 0 3 thing=3
+25 painted 1
+30 pointer move 150 150
+31 pointer down 150 150 buttons=1
+32 pointer up 150 150
