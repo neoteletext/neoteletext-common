@@ -254,3 +254,4 @@ regis.limit.hostMaxDrawings.at-limit all TODO-8142 MAX_HOST_STATE_BYTES refuses 
 regis.limit.hostMaxDrawings.past-limit all TODO-8142 the refusal names MAX_HOST_STATE_BYTES, as MOST_DRAWINGS is unreachable
 regis.limit.maxDrawingNumber.at-limit all TODO-8176 MOST_DRAWINGS (and today MAX_HOST_STATE_BYTES) bounds drawings far below MAX_DRAWING_NUMBER; numbers are reused
 regis.limit.maxDrawingNumber.past-limit all TODO-8176 the refusal names MAX_HOST_STATE_BYTES, as MAX_DRAWING_NUMBER is unreachable
+naplps.limit.maxFrames.at-limit all TODO-8174 the NAPLPS limits card gives maxFrames 256, the renderer's capacity, but an object takes at most the NAPLPS_OBJECTS record's 255 frames (sections 7.10 and 7.11), so 256 frames is a RangeError naming MAX_OBJECT_FRAMES
