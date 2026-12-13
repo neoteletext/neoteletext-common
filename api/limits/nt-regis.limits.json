@@ -5,19 +5,29 @@
     {
       "name": "width",
       "value": 960,
-      "description": "The screen's width in pixels, default addressing x 0 to 959 (DEC-7789 items 1 and 3; the manual's own is 800, section 1.5). The renderer's `SCREEN_WIDTH` still says 800 until DEC-7789 is built there.",
+      "description": "The screen's width in pixels, default addressing x 0 to 959 (DEC-7789 items 1 and 3; the manual's own is 800, section 1.5): the renderer's `SCREEN_WIDTH`, which the host gives by name.",
       "source": {
         "kind": "decision",
         "reference": "DEC-7789"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/surface.rs",
+        "constant": "SCREEN_WIDTH"
       }
     },
     {
       "name": "height",
       "value": 540,
-      "description": "The screen's height in pixels, default addressing y 0 to 539 (DEC-7789 items 1 and 3; the manual's own is 480, section 1.5). The renderer's `SCREEN_HEIGHT` still says 480 until DEC-7789 is built there.",
+      "description": "The screen's height in pixels, default addressing y 0 to 539 (DEC-7789 items 1 and 3; the manual's own is 480, section 1.5): the renderer's `SCREEN_HEIGHT`, which the host gives by name.",
       "source": {
         "kind": "decision",
         "reference": "DEC-7789"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/surface.rs",
+        "constant": "SCREEN_HEIGHT"
       }
     },
     {
@@ -82,29 +92,39 @@
     },
     {
       "name": "hostMaxDrawings",
-      "value": 2048,
-      "description": "Drawings one context may hold: the script host's bound, far below the renderer's 65,535 numbers so that one page cannot hold the renderer's whole memory (script-api.md section 10.6, `REGIS_MAX_DRAWINGS`; until TODO-7754 step 3 replaces it by charging the renderer's held bytes against `MAX_HOST_STATE_BYTES`).",
+      "value": 12157,
+      "description": "Drawings a page's two contexts may hold together: `MOST_DRAWINGS`, the renderer's drawing record bytes (`MAX_DRAWING_RECORD_BYTES`, 4,194,304) divided by what one drawing's record and extras cost it (`DRAWING_RECORD_BYTES` plus `DRAWING_EXTRAS_BYTES`, 345 bytes on a 64-bit machine), so the host holds no count of its own (script-api.md section 10.6; DEC-8020; TODO-7754 step 3). The figure depends on the size of the renderer's records, which this tool's evaluator cannot read, so it is the browser's at its livedevelopment c32f6774 (`native/script/src/limits/regis.rs`).",
       "source": {
         "kind": "host",
-        "reference": "REGIS_MAX_DRAWINGS, script-api.md section 10.6"
+        "reference": "MOST_DRAWINGS, script-api.md section 10.6 (DEC-8020)"
       }
     },
     {
       "name": "hostMaxContentsBytes",
-      "value": 65536,
-      "description": "Encoded contents of one drawing as the script host accepts them, below the renderer's `maxContentsBytes` for the same reason (script-api.md section 10.6, `REGIS_MAX_CONTENTS_BYTES`).",
+      "value": 4194304,
+      "description": "Encoded contents of one drawing as the script host accepts them: the renderer's own bound on all drawings' contents together, by name, so one drawing may hold all of it (script-api.md section 10.6; DEC-8020; TODO-7754 step 3, which withdrew the host's own `REGIS_MAX_CONTENTS_BYTES`).",
       "source": {
         "kind": "host",
-        "reference": "REGIS_MAX_CONTENTS_BYTES, script-api.md section 10.6"
+        "reference": "MAX_DRAWING_CONTENT_BYTES, script-api.md section 10.6 (DEC-8020)"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_DRAWING_CONTENT_BYTES"
       }
     },
     {
       "name": "hostMaxTotalContentsBytes",
-      "value": 1048576,
-      "description": "Encoded contents of every drawing of a context together, a starting value (script-api.md section 10.6, `REGIS_MAX_TOTAL_CONTENTS_BYTES`).",
+      "value": 4194304,
+      "description": "Encoded contents of every drawing of a page's two contexts together: the renderer's own bound, by name (script-api.md section 10.6; DEC-8020; TODO-7754 step 3, which withdrew the host's own `REGIS_MAX_TOTAL_CONTENTS_BYTES`).",
       "source": {
         "kind": "host",
-        "reference": "REGIS_MAX_TOTAL_CONTENTS_BYTES, script-api.md section 10.6"
+        "reference": "MAX_DRAWING_CONTENT_BYTES, script-api.md section 10.6 (DEC-8020)"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_DRAWING_CONTENT_BYTES"
       }
     },
     {
@@ -152,7 +172,7 @@
     {
       "name": "maxFrames",
       "value": 256,
-      "description": "Entries of a frame list, F (regis-v2.md; ANIM-6's one-byte frame number).",
+      "description": "Entries of a frame list, F: the frames the rule table's animation operations can name, 0 to its `MAX_FRAME` (255), which the renderer's `MAX_FRAME_ENTRIES` equals (regis-v2.md; ANIM-6's one-byte frame number).",
       "source": {
         "kind": "record",
         "reference": "regis::limits::MAX_FRAME_ENTRIES"
@@ -347,11 +367,25 @@
     },
     {
       "name": "maxPoints",
-      "value": 1024,
-      "description": "Extents and pixel-vector digits together in one raw fragment (script-api.md section 6.12 rule 7; section 10.6).",
+      "value": 4096,
+      "description": "Points of one `polyline` or `polygon`, and extents and pixel-vector digits together in one raw fragment: the renderer's most fill vertices, `MAX_FILL_VERTICES`, by name, so that any list of points may be filled (script-api.md section 6.12 rule 7; section 10.6; TODO-7754 step 4, which replaced 1,024).",
       "source": {
         "kind": "host",
         "reference": "MAX_POINTS, script-api.md section 10.6"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "MAX_FILL_VERTICES"
+      }
+    },
+    {
+      "name": "maxIdBytes",
+      "value": 64,
+      "description": "Bytes of a drawing's or a macrograph's id, `NtId` (script-api.md section 3.9; section 10.6, `MAX_ID_BYTES`).",
+      "source": {
+        "kind": "host",
+        "reference": "MAX_ID_BYTES, script-api.md section 10.6"
       }
     }
   ],

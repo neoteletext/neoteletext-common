@@ -923,14 +923,12 @@ interface RegisMeasure {
 interface RegisLimits {
   /**
    * The screen's width in pixels, default addressing x 0 to 959 (DEC-7789 items 1 and 3; the manual's own is 800,
-   * section 1.5). The renderer's `SCREEN_WIDTH` still says 800 until DEC-7789 is built there. Source: decision,
-   * DEC-7789.
+   * section 1.5): the renderer's `SCREEN_WIDTH`, which the host gives by name. Source: decision, DEC-7789.
    */
   readonly width: 960;
   /**
    * The screen's height in pixels, default addressing y 0 to 539 (DEC-7789 items 1 and 3; the manual's own is 480,
-   * section 1.5). The renderer's `SCREEN_HEIGHT` still says 480 until DEC-7789 is built there. Source: decision,
-   * DEC-7789.
+   * section 1.5): the renderer's `SCREEN_HEIGHT`, which the host gives by name. Source: decision, DEC-7789.
    */
   readonly height: 540;
   /**
@@ -956,23 +954,27 @@ interface RegisLimits {
    */
   readonly maxContentsBytes: 4194304;
   /**
-   * Drawings one context may hold: the script host's bound, far below the renderer's 65,535 numbers so that one page
-   * cannot hold the renderer's whole memory (script-api.md section 10.6, `REGIS_MAX_DRAWINGS`; until TODO-7754 step 3
-   * replaces it by charging the renderer's held bytes against `MAX_HOST_STATE_BYTES`). Source: host,
-   * REGIS_MAX_DRAWINGS, script-api.md section 10.6.
+   * Drawings a page's two contexts may hold together: `MOST_DRAWINGS`, the renderer's drawing record bytes
+   * (`MAX_DRAWING_RECORD_BYTES`, 4,194,304) divided by what one drawing's record and extras cost it
+   * (`DRAWING_RECORD_BYTES` plus `DRAWING_EXTRAS_BYTES`, 345 bytes on a 64-bit machine), so the host holds no count of
+   * its own (script-api.md section 10.6; DEC-8020; TODO-7754 step 3). The figure depends on the size of the renderer's
+   * records, which this tool's evaluator cannot read, so it is the browser's at its livedevelopment c32f6774
+   * (`native/script/src/limits/regis.rs`). Source: host, MOST_DRAWINGS, script-api.md section 10.6 (DEC-8020).
    */
-  readonly hostMaxDrawings: 2048;
+  readonly hostMaxDrawings: 12157;
   /**
-   * Encoded contents of one drawing as the script host accepts them, below the renderer's `maxContentsBytes` for the
-   * same reason (script-api.md section 10.6, `REGIS_MAX_CONTENTS_BYTES`). Source: host, REGIS_MAX_CONTENTS_BYTES,
-   * script-api.md section 10.6.
+   * Encoded contents of one drawing as the script host accepts them: the renderer's own bound on all drawings' contents
+   * together, by name, so one drawing may hold all of it (script-api.md section 10.6; DEC-8020; TODO-7754 step 3, which
+   * withdrew the host's own `REGIS_MAX_CONTENTS_BYTES`). Source: host, MAX_DRAWING_CONTENT_BYTES, script-api.md section
+   * 10.6 (DEC-8020).
    */
-  readonly hostMaxContentsBytes: 65536;
+  readonly hostMaxContentsBytes: 4194304;
   /**
-   * Encoded contents of every drawing of a context together, a starting value (script-api.md section 10.6,
-   * `REGIS_MAX_TOTAL_CONTENTS_BYTES`). Source: host, REGIS_MAX_TOTAL_CONTENTS_BYTES, script-api.md section 10.6.
+   * Encoded contents of every drawing of a page's two contexts together: the renderer's own bound, by name
+   * (script-api.md section 10.6; DEC-8020; TODO-7754 step 3, which withdrew the host's own
+   * `REGIS_MAX_TOTAL_CONTENTS_BYTES`). Source: host, MAX_DRAWING_CONTENT_BYTES, script-api.md section 10.6 (DEC-8020).
    */
-  readonly hostMaxTotalContentsBytes: 1048576;
+  readonly hostMaxTotalContentsBytes: 4194304;
   /**
    * Bytes of D operations and definitions one commit may stage, so one step's ReGIS (regis-v2.md, "Commit and
    * repaint"). Source: receiver, regis::limits::MAX_STAGED_BYTES.
@@ -986,7 +988,8 @@ interface RegisLimits {
   /** Layers 0 to 3 of top-level drawings (regis-v2.md, "Layers"; ANIM-12). Source: record, regis::limits::LAYERS. */
   readonly layers: 4;
   /**
-   * Entries of a frame list, F (regis-v2.md; ANIM-6's one-byte frame number). Source: record,
+   * Entries of a frame list, F: the frames the rule table's animation operations can name, 0 to its `MAX_FRAME` (255),
+   * which the renderer's `MAX_FRAME_ENTRIES` equals (regis-v2.md; ANIM-6's one-byte frame number). Source: record,
    * regis::limits::MAX_FRAME_ENTRIES.
    */
   readonly maxFrames: 256;
@@ -1051,10 +1054,17 @@ interface RegisLimits {
    */
   readonly providedSets: 55;
   /**
-   * Extents and pixel-vector digits together in one raw fragment (script-api.md section 6.12 rule 7; section 10.6).
-   * Source: host, MAX_POINTS, script-api.md section 10.6.
+   * Points of one `polyline` or `polygon`, and extents and pixel-vector digits together in one raw fragment: the
+   * renderer's most fill vertices, `MAX_FILL_VERTICES`, by name, so that any list of points may be filled
+   * (script-api.md section 6.12 rule 7; section 10.6; TODO-7754 step 4, which replaced 1,024). Source: host,
+   * MAX_POINTS, script-api.md section 10.6.
    */
-  readonly maxPoints: 1024;
+  readonly maxPoints: 4096;
+  /**
+   * Bytes of a drawing's or a macrograph's id, `NtId` (script-api.md section 3.9; section 10.6, `MAX_ID_BYTES`).
+   * Source: host, MAX_ID_BYTES, script-api.md section 10.6.
+   */
+  readonly maxIdBytes: 64;
 }
 
 // ---------------------------------------------------------------- signatures: ReGIS text (DEC-7818)
