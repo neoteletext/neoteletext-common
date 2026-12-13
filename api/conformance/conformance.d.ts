@@ -9,7 +9,7 @@
 //   CONFORMANCE END <passed> <failed>
 //
 // `<id>` is the check's name, unique across the suite, of letters, digits and the marks . - _ /; `<members>` the
-// declared members it exercises (api/tools/members.mts names them: `Regis.drawing`, `AudioChannel.watch`), with
+// declared members it exercises (as `docs-build members` names them: `Regis.drawing`, `AudioChannel.watch`), with
 // commas between, or "-" for none. END is logged once the page has called `finish()` and every check still waiting
 // on a promise or a later tick has settled; a context that logged a check and no END did not finish.
 //
