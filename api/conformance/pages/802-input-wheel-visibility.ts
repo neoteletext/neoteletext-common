@@ -4,6 +4,13 @@
 
 // runs/802/input.txt: a wheel of 120 and -60 (1/120ths of a step) at column 3, row 7, at tick 4; the tab hidden at
 // tick 10 and shown at tick 14.
+
+// Section 4.2: the wheel is the viewer's except over a thing whose wheel attribute is set, so the wheel turns over a
+// sprite that takes it at column 3, row 7; the runner picks a wheel line's thing as the browser does (DEC-8221).
+/** The sprite's one frame: a passive object of one character, an asterisk (EN 300 706 Table 35, G0 code 2/10). */
+const ASTERISK = 0x2a;
+nt.teletext.defineObject("wheel-mark", { type: "passive", triplets: [{ function: "g0Character", column: 0, code: ASTERISK }] });
+nt.teletext.sprite("wheel-area", { frames: ["wheel-mark"], row: 7, column: 3, rows: 1, columns: 1, wheel: true });
 const wheels: { type: string; deltaX: number; deltaY: number; x: number; y: number; pointerType: string; isPrimary: boolean }[] = [];
 nt.addEventListener("wheel", (event) => {
   wheels.push({ type: event.type, deltaX: event.deltaX, deltaY: event.deltaY, x: event.x, y: event.y, pointerType: event.pointerType, isPrimary: event.isPrimary });
