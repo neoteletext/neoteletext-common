@@ -48,6 +48,17 @@ const stepBytes = FRAGMENTS_PER_STEP * (FILL_FRAGMENT.length + overhead);
 let made = 0;
 let failed = "";
 let commitRefused = "";
+/**
+ * The steps of growth the host must still have room for before the next step: the step itself and the harness's own
+ * records after it. The host holds a drawing's contents about twice (TODO-8235), so MAX_HOST_STATE_BYTES (section 10.1
+ * rule 7, the budget's hostBytes) is reached before MAX_DRAWING_CONTENT_BYTES; past it even the harness's timer is
+ * refused, and the page could not report.
+ * Measured in the runner on 15 December 2026: each step grew hostBytes by 396,204 bytes, and the harness's timer
+ * was refused after the step that left 552,695 bytes of room, so two steps' room was too few and three is kept.
+ */
+const HOST_STEPS_KEPT = 3;
+let hostBefore = nt.budget().hostBytes.used;
+let hostRefused = "";
 /** The worker global's `error` event (section 4.2's table), which the declarations do not declare yet (TODO-8073). */
 interface GlobalErrorEvent {
   readonly error: unknown;
@@ -62,8 +73,14 @@ scope.addEventListener("error", (event) => {
   event.preventDefault();
 });
 const fill = (): void => {
-  if (commitRefused !== "") {
-    conformance.ok("regis.contents.reachable", `${DRAWING},${ENTRY}`, "the drawings can hold MAX_DRAWING_CONTENT_BYTES together: no commit is refused on the way", false, { used: contents()?.used, refused: commitRefused });
+  const host = nt.budget().hostBytes;
+  const grew = host.used - hostBefore;
+  hostBefore = host.used;
+  if (host.limit !== null && host.limit - host.used < HOST_STEPS_KEPT * grew) {
+    hostRefused = `MAX_HOST_STATE_BYTES: the host holds ${host.used} of ${host.limit} bytes, ${grew} more than a step before`;
+  }
+  if (commitRefused !== "" || hostRefused !== "") {
+    conformance.ok("regis.contents.reachable", `${DRAWING},${ENTRY},Budget.hostBytes`, "the drawings can hold MAX_DRAWING_CONTENT_BYTES together: no commit and no host bound refuses them on the way", false, { used: contents()?.used, refused: commitRefused || hostRefused });
     return;
   }
   const used = contents()?.used ?? 0;

@@ -116,6 +116,17 @@ const TOTAL = `${limit("maxContentsBytes")},${limit("hostMaxTotalContentsBytes")
 let filled = 0;
 let fillRefused = "";
 let commitRefused = "";
+/**
+ * The steps of growth the host must still have room for before the next step of the fill: the step itself and the
+ * harness's own records after it. The host holds a drawing's contents about twice (TODO-8235), so MAX_HOST_STATE_BYTES
+ * (section 10.1 rule 7, the budget's hostBytes) is reached before MAX_DRAWING_CONTENT_BYTES; past it even the
+ * harness's timer is refused, and the page could not report.
+ * Measured in the runner on 15 December 2026: each step grew hostBytes by 396,204 bytes, and the harness's timer
+ * was refused after the step that left 552,695 bytes of room, so two steps' room was too few and three is kept.
+ */
+const HOST_STEPS_KEPT = 3;
+let hostBefore = nt.budget().hostBytes.used;
+let hostRefused = "";
 /** The worker global's `error` event (section 4.2's table), which the declarations do not declare yet (TODO-8073). */
 interface GlobalErrorEvent {
   readonly error: unknown;
@@ -131,8 +142,14 @@ scope.addEventListener("error", (event) => {
   event.preventDefault();
 });
 const fill = (): void => {
-  if (commitRefused !== "") {
-    const seen = { used: contents()?.used, refused: commitRefused };
+  const host = nt.budget().hostBytes;
+  const grew = host.used - hostBefore;
+  hostBefore = host.used;
+  if (host.limit !== null && host.limit - host.used < HOST_STEPS_KEPT * grew) {
+    hostRefused = `MAX_HOST_STATE_BYTES: the host holds ${host.used} of ${host.limit} bytes, ${grew} more than a step before`;
+  }
+  if (commitRefused !== "" || hostRefused !== "") {
+    const seen = { used: contents()?.used, refused: commitRefused || hostRefused };
     conformance.ok("regis.limit.maxContentsBytes.at-limit", `${TOTAL},${ENTRY}`, "the drawings hold MAX_DRAWING_CONTENT_BYTES together, filled a step at a time: no commit is refused on the way", false, seen);
     conformance.ok("regis.limit.hostMaxTotalContentsBytes.at-limit", `${TOTAL},${ENTRY}`, "every drawing's contents together reach MAX_DRAWING_CONTENT_BYTES", false, seen);
     conformance.ok("regis.limit.maxContentsBytes.past-limit", TOTAL, "one byte past MAX_DRAWING_CONTENT_BYTES is a RangeError naming it: not reached", false, seen);
