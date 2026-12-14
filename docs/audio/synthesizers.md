@@ -13,7 +13,7 @@ Each instrument is NeoTeletext's own, written from public documents: service man
 | **synth7** | A six-operator FM synthesizer, sixteen notes over sixteen parts | The Yamaha DX7 |
 | **synth106** | A six-voice analogue synthesizer with a digitally clocked oscillator and a chorus | The Roland Juno-106 |
 | **synth60** | Its predecessor, with its own filter positions and chorus settings | The Roland Juno-60 |
-| **synthD** | A monophonic analogue synthesizer with three oscillators and a ladder filter | The Moog Minimoog Model D |
+| **synthd** | A monophonic analogue synthesizer with three oscillators and a ladder filter | The Moog Minimoog Model D |
 | **synth53** | A five-voice analogue synthesizer | The Sequential Circuits Prophet-5, revision 3 |
 | **synth52** | The same instrument with the earlier oscillator and filter chips | The Sequential Circuits Prophet-5, revision 2 |
 | **synth51** | As synth52 | The Sequential Circuits Prophet-5, revision 1 |

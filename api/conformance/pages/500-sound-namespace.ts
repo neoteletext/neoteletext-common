@@ -51,10 +51,10 @@ conformance.equal(
   kinds.filter((kind) => !["none", "channel", "key and channel"].includes(kind.pressure)).map((kind) => [kind.kind, kind.pressure]),
   [],
 );
-// Section 3.5.6's table: the CS-80 acts on polyphonic key pressure and channel pressure (S80-5, S80-6); the DX7 on
+// Section 3.5.6's table: synth80 acts on polyphonic key pressure and channel pressure (S80-5, S80-6); synth7 on
 // channel pressure (S7-22). The other kinds' pressure the section does not state, so it is not checked.
-conformance.equal("sound.kinds.pressure-synth80", "KindDescription.pressure", "the CS-80 acts on key and channel pressure", sound.kinds.synth80.pressure, "key and channel");
-conformance.equal("sound.kinds.pressure-synth7", "KindDescription.pressure", "the DX7 acts on channel pressure", sound.kinds.synth7.pressure, "channel");
+conformance.equal("sound.kinds.pressure-synth80", "KindDescription.pressure", "synth80 acts on key and channel pressure", sound.kinds.synth80.pressure, "key and channel");
+conformance.equal("sound.kinds.pressure-synth7", "KindDescription.pressure", "synth7 acts on channel pressure", sound.kinds.synth7.pressure, "channel");
 
 // Section 3.5.2: `nt.sound.budget` reads the step's sound commands used and left of SOUND_COMMAND_BUDGET; every message
 // is one command, counted at the call; the call that would pass the budget throws RangeError SOUND_COMMAND_BUDGET and

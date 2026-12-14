@@ -4,7 +4,7 @@
 
 /** Section 10.6: MAX_WATCHED, the page's metered values (levels, envelopes, voices), the rule table's and the scripts'. */
 const MAX_WATCHED = 32;
-/** Section 3.5.8: tracked values are bounded by the script's memory, so a page can watch every one of the TR-808's 22
+/** Section 3.5.8: tracked values are bounded by the script's memory, so a page can watch every one of synth808's 22
  *  knobs; this many tracked watches is far past MAX_WATCHED and far within any script's memory. */
 const MANY_TRACKED = 256;
 /** Section 10.6: AUDIO_CHANNELS. */

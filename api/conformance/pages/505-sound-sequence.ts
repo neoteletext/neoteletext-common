@@ -16,8 +16,8 @@ const four = bass.pattern({ notes: "A1 . A2 A1", accent: "x...", slide: "..x." }
 const two = bass.pattern({ notes: "C2 C3" });
 const fill = bass.pattern({ notes: "E2 E3 E2 E3" });
 
-conformance.throws("sound.sequence.every-type", "SequenceOptions.every,Tb303.sequence", "every given as text is a TypeError", "TypeError", () => conformance.call(bass, "sequence", four, clock, { fill, every: "2" }));
-conformance.throws("sound.sequence.clock-type", "Tb303.sequence", "a sequence with no clock is a TypeError", "TypeError", () => conformance.call(bass, "sequence", four, {}));
+conformance.throws("sound.sequence.every-type", "SequenceOptions.every,synth303.sequence", "every given as text is a TypeError", "TypeError", () => conformance.call(bass, "sequence", four, clock, { fill, every: "2" }));
+conformance.throws("sound.sequence.clock-type", "synth303.sequence", "a sequence with no clock is a TypeError", "TypeError", () => conformance.call(bass, "sequence", four, {}));
 const sequence = bass.sequence(four, clock, { fill, every: 2 });
 // The step the sequence plays next: 0 before the clock has handed out a step.
 conformance.equal("sound.sequence.step-first", "Sequence.step,SequenceOptions.fill,SequenceOptions.every", "a sequence not yet stepped plays step 0 next", sequence.step, 0);

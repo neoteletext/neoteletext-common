@@ -253,7 +253,7 @@ impl<'a> Walker<'a> {
             let members = self.declarations.interface_members(name);
             self.walk_members(area, name, &members, depth + 1);
             // What a base's type arguments name is what the inherited calls take:
-            // `Programs<Cs80Address>`'s `program(address)` takes a `Cs80Address`.
+            // `Programs<synth80Address>`'s `program(address)` takes a `synth80Address`.
             for base in self.declarations.bases(name) {
                 if let Some((_, arguments)) = dts::generic_parts(&base) {
                     for argument in arguments {

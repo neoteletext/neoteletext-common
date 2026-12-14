@@ -67,9 +67,26 @@ conformance_steps() {
     "$TSC" -p api/conformance/tsconfig.json
 }
 
+# DEC-8236 (TODO-8237): every audio device is named by its own name, in
+# lower case, and no file names a maker or a product outside DEC-8236 item
+# 4's places: a citation line, the one table and trademark notice of
+# docs/audio/synthesizers.md, the check itself, which must name what it
+# refuses, and the folders below, where "SID" is a Windows security
+# identifier, not the sound chip. The check is
+# neoteletext-common's gates/device-names.
+readonly DEVICE_NAMES=(
+    --file docs/audio/synthesizers.md
+    --file gates/device-names
+    --not-the-chip reviews/
+    --not-the-chip structure/
+)
+
 commit_steps() {
     step "the machinery's own test"
     gates/test
+
+    step "every device is named in lower case, and no maker or product outside DEC-8236 item 4's places (TODO-8237)"
+    gates/device-names "${DEVICE_NAMES[@]+"${DEVICE_NAMES[@]}"}"
     api_steps
     docs_steps
     conformance_steps

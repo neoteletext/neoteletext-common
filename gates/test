@@ -257,6 +257,48 @@ fi
 expect passes "another host keeps ssh's form of a path" remote_host_path
 expect refused "a local Linux step that fails fails the stage" local_host_fails
 
+# DEC-8236 (TODO-8237): gates/device-names refuses a maker's or product's
+# name outside a citation, a permitted file or a listed line, and a device
+# name not in lower case. The names are written in parts, so that this file
+# does not name them. Runs the check in a repository holding $2 at path $1,
+# staged, with any further arguments given to it.
+names() {
+    local path="$1" text="$2"
+    shift 2
+    local repository="$work/names-$RANDOM$RANDOM"
+    mkdir -p "$repository/$(dirname "$path")"
+    git -C "$repository" init -q
+    printf '%s\n' "$text" >"$repository/$path"
+    git -C "$repository" add -- "$path"
+    (cd "$repository" && "$gates/device-names" "$@") >/dev/null 2>&1
+}
+readonly MODEL="Ju""no-106" CHIP="S""ID" MAKER="Ro""land" EIGHT="Tr""808"
+expect refused "a product in prose" names docs/a.md "the $MODEL's chorus"
+expect passes "a product in a citation" names docs/a.md "synth106's knob ($MODEL owner's manual, page 23)"
+expect passes "a product on a Source: line" names src/a.rs "// Source: $MODEL service notes"
+expect refused "a maker in a comment" names src/a.rs "// as $MAKER's chorus does"
+expect refused "a product as a camelCase hump" names src/a.ts "const ${EIGHT}Pattern = 1;"
+expect refused "a product at a camelCase name's start" names src/a.ts "let x: ${EIGHT}Pattern;"
+expect refused "the chip" names src/a.rs "// the $CHIP's filter"
+expect passes "the chip where it is not the chip" names src/w.rs "// the container's $CHIP" --not-the-chip src/w.rs
+expect passes "the chip in a folder where it is not the chip" names src/windows/w.rs "let ${CHIP}_TEXT = 1;" --not-the-chip src/windows/
+expect passes "a side panel" names src/a.rs "let side_panels = SidePanel::default();"
+expect passes "a permitted file" names CREDITS.md "how a $MODEL sounds" --file CREDITS.md
+expect refused "a permitted file that is gone" names docs/a.md "synth106" --file CREDITS.md
+expect passes "a listed line" names src/a.rs "    // $MAKER filters, by Stinchcombe" --line "src/a.rs:// $MAKER filters, by Stinchcombe"
+expect refused "the same line not listed" names src/a.rs "    // $MAKER filters, by Stinchcombe"
+expect passes "an entry of a list of permitted lines" names scripts/check.sh "    --line 'src/a.rs:// $MAKER filters'"
+expect passes "a title in double quotes in a comment" names src/a.rs "/// (Stinchcombe, \"$MAKER filters\")"
+expect refused "a product in a string" names src/a.ts "const label = \"$MODEL\";"
+expect refused "a listed line no longer found" names docs/a.md "synth106" --line "docs/a.md:(Stinchcombe)"
+expect refused "a device name in capitals" names src/a.rs "const SYN""TH808_KEY: u8 = 1;"
+expect refused "a device name capitalised" names docs/a.md "Syn""th7 has sixteen parts."
+expect refused "a device name with a capital letter" names docs/a.md "syn""thD has three oscillators"
+expect refused "an effect's name in camel case" names src/a.ts "new Tape""Echo()"
+expect refused "a device name's case in a permitted file" names CREDITS.md "Syn""th7" --file CREDITS.md
+expect passes "the device names in lower case" names src/a.ts "synth7, synthd, synth808Pattern, tapeecho, Codec::synth53"
+expect passes "a domain that holds a maker's name" names data/list.dat "f${MAKER,,}.no"
+
 [[ "$failures" -eq 0 ]] || {
     printf '%d failed\n' "$failures" >&2
     exit 1

@@ -28,54 +28,54 @@ gen.refuse.Clock.removeEventListener.symbol all TODO-8067 the prelude takes a mi
 gen.refuse.Clock.set.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Clock.set.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Clock.start.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Cs80.synth80.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Cs80.synth80.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Cs80.synth80.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Cs80.synth80.ribbon.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Cs80.synth80.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Cs80.synth80.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Cs80.synth80.tune.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Dx7.synth7.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Dx7.synth7.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Dx7.synth7.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Dx7.synth7.operator.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Dx7.synth7.part.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Dx7.synth7.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Dx7.synth7.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.HallReverb.hallreverb.freeze.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.HallReverb.hallreverb.freeze.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.HallReverb.hallreverb.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.HallReverb.hallreverb.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno106.synth106.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno106.synth106.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno106.synth106.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno106.synth106.hold.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno106.synth106.hold.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno106.synth106.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno106.synth106.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno60.synth60.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno60.synth60.arpeggio.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno60.synth60.arpeggio.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno60.synth60.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno60.synth60.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno60.synth60.hold.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno60.synth60.hold.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno60.synth60.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Juno60.synth60.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Jupiter8.synth8.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Jupiter8.synth8.arpeggio.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Jupiter8.synth8.arpeggio.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Jupiter8.synth8.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Jupiter8.synth8.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Jupiter8.synth8.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Jupiter8.synth8.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Minimoog.synthd.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Minimoog.synthd.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Minimoog.synthd.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Minimoog.synthd.glide.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Minimoog.synthd.modulation.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Minimoog.synthd.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Minimoog.synthd.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth80.synth80.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth80.synth80.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth80.synth80.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth80.synth80.ribbon.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth80.synth80.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth80.synth80.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth80.synth80.tune.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth7.synth7.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth7.synth7.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth7.synth7.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth7.synth7.operator.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth7.synth7.part.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth7.synth7.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth7.synth7.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.hallreverb.hallreverb.freeze.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.hallreverb.hallreverb.freeze.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.hallreverb.hallreverb.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.hallreverb.hallreverb.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth106.synth106.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth106.synth106.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth106.synth106.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth106.synth106.hold.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth106.synth106.hold.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth106.synth106.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth106.synth106.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth60.synth60.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth60.synth60.arpeggio.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth60.synth60.arpeggio.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth60.synth60.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth60.synth60.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth60.synth60.hold.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth60.synth60.hold.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth60.synth60.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth60.synth60.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth8.synth8.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth8.synth8.arpeggio.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth8.synth8.arpeggio.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth8.synth8.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth8.synth8.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth8.synth8.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth8.synth8.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synthd.synthd.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synthd.synthd.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synthd.synthd.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synthd.synthd.glide.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synthd.synthd.modulation.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synthd.synthd.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synthd.synthd.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Naplps.cell.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Naplps.cell.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Nt.addEventListener.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
@@ -89,44 +89,44 @@ gen.refuse.NtShared.get.symbol all TODO-8067 the prelude takes a missing or wron
 gen.refuse.NtText.measure.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.NtText.runs.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.NtText.runs.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth51.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth52.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth53.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth51.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth52.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth53.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth51.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth52.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth53.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth51.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth52.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth53.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth51.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth52.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth53.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth51.unison.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth52.unison.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth53.unison.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth51.unison.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth52.unison.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Prophet5.synth53.unison.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Sid.synth6581.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Sid.synth8580.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Sid.synth6581.volume.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Sid.synth8580.volume.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth51.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth52.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth53.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth51.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth52.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth53.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth51.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth52.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth53.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth51.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth52.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth53.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth51.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth52.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth53.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth51.unison.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth52.unison.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth53.unison.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth51.unison.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth52.unison.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth53.synth53.unison.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth6581.synth6581.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth6581.synth8580.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth6581.synth6581.volume.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth6581.synth8580.volume.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Sound.addEventListener.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Sound.addEventListener.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.TapeEcho.tapeecho.heads.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.TapeEcho.tapeecho.heads.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.TapeEcho.tapeecho.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.TapeEcho.tapeecho.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Tb303.synth303.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Tb303.synth303.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Tb303.synth303.rest.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Tb303.synth303.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Tb303.synth303.slideSwitch.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Tb303.synth303.slideSwitch.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Tb303.synth303.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.tapeecho.tapeecho.heads.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.tapeecho.tapeecho.heads.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.tapeecho.tapeecho.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.tapeecho.tapeecho.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth303.synth303.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth303.synth303.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth303.synth303.rest.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth303.synth303.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth303.synth303.slideSwitch.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth303.synth303.slideSwitch.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth303.synth303.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Teletext.block.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Teletext.remove.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Teletext.remove.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
@@ -134,15 +134,15 @@ gen.refuse.TeletextBitmap.rows.none all TODO-8067 the prelude takes a missing or
 gen.refuse.TeletextBlock.cell.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.TeletextBlock.text.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.TeletextPagePlane.settings.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Tr808.synth808.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Tr808.synth808.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Vocoder.bandvocoder.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Vocoder.bandvocoder.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Vocoder.bandvocoder.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Vocoder.bandvocoder.freeze.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Vocoder.bandvocoder.freeze.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Vocoder.bandvocoder.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
-gen.refuse.Vocoder.bandvocoder.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth808.synth808.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.synth808.synth808.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.bandvocoder.bandvocoder.allNotesOff.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.bandvocoder.bandvocoder.bend.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.bandvocoder.bandvocoder.bendRange.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.bandvocoder.bandvocoder.freeze.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.bandvocoder.bandvocoder.freeze.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.bandvocoder.bandvocoder.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.bandvocoder.bandvocoder.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 regis.rotated.text-form all TODO-7886 rotated refuses ReGIS text until the renderer's reader gives each part its value
 regis.contents.reachable all TODO-8235 the host holds the contents about twice, so MAX_HOST_STATE_BYTES is reached at about 3.4 MB, before MAX_DRAWING_CONTENT_BYTES
 
@@ -206,28 +206,28 @@ gen.kind.synth8.setting.arpeggio_mode.tracked all TODO-8128 the decoder reads a 
 gen.kind.synth8.setting.arpeggio_range.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
 gen.kind.synth8.setting.arpeggio_rate.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
 gen.kind.synth8.setting.arpeggio_clock.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
-instrument.sid.gate-type all TODO-8067 gate given a number is taken instead of refused
-instrument.sid.control-kept-after-set all TODO-8138 the SID's copy of the registers ignores set, so sync loses the bits set wrote
-instrument.juno.hold-type all TODO-8067 hold given a number is taken instead of refused
-instrument.juno.portamento-on all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.juno.portamento-law all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.juno.arpeggio-on all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.juno.arpeggio-mode-read all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.juno.arpeggio-range-read all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.prophet5.unison-type all TODO-8067 unison given a boolean is taken instead of refused
-instrument.jupiter8.start-key-mode all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.jupiter8.start-split all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.jupiter8.arpeggio-on all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.jupiter8.arpeggio-mode all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.jupiter8.arpeggio-range all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.jupiter8.key-mode-read all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.jupiter8.key-mode-split all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.tb303.note-on-velocity all TODO-8067 a velocity option on the TB-303 is ignored instead of refused
-instrument.tb303.slide-switch-type all TODO-8067 slideSwitch given a number is taken instead of refused
-instrument.tr808.hit-velocity all TODO-8067 a velocity option on the TR-808 is ignored instead of refused
-instrument.hall-reverb.freeze-type all TODO-8067 freeze given a number is taken instead of refused
-instrument.vocoder.hold-down all TODO-8141 the engine's interface check refuses controller 64 for the band vocoder
-instrument.vocoder.hold-up all TODO-8141 the engine's interface check refuses controller 64 for the band vocoder
+instrument.synth6581.gate-type all TODO-8067 gate given a number is taken instead of refused
+instrument.synth6581.control-kept-after-set all TODO-8138 synth6581's copy of the registers ignores set, so sync loses the bits set wrote
+instrument.synth106.hold-type all TODO-8067 hold given a number is taken instead of refused
+instrument.synth106.portamento-on all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.synth106.portamento-law all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.synth106.arpeggio-on all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.synth106.arpeggio-mode-read all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.synth106.arpeggio-range-read all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.synth53.unison-type all TODO-8067 unison given a boolean is taken instead of refused
+instrument.synth8.start-key-mode all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.synth8.start-split all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.synth8.arpeggio-on all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.synth8.arpeggio-mode all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.synth8.arpeggio-range all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.synth8.key-mode-read all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.synth8.key-mode-split all TODO-8128 a script's watch of a setting no patch holds reads 0
+instrument.synth303.note-on-velocity all TODO-8067 a velocity option on synth303 is ignored instead of refused
+instrument.synth303.slide-switch-type all TODO-8067 slideSwitch given a number is taken instead of refused
+instrument.synth808.hit-velocity all TODO-8067 a velocity option on synth808 is ignored instead of refused
+instrument.hallreverb.freeze-type all TODO-8067 freeze given a number is taken instead of refused
+instrument.bandvocoder.hold-down all TODO-8141 the engine's interface check refuses controller 64 for the band vocoder
+instrument.bandvocoder.hold-up all TODO-8141 the engine's interface check refuses controller 64 for the band vocoder
 teletext.settings.remapping all TODO-8148 a re-mapping pair not of Table 4's eight is refused with RangeError COLOUR_TABLE_REMAPPING, not the TypeError of section 3.8
 teletext.removeObject.unknown all TODO-8150 removeObject of an id that names no Local Object returns instead of throwing TypeError
 teletext.object.bound.past all TODO-8151 a Local Object of 207 own triplets is refused naming LOCAL_OBJECT_TRIPLETS, not LOCAL_TRIPLETS

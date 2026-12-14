@@ -267,7 +267,7 @@ interface KindTable {
   readonly drums: readonly string[];
 }
 
-/** The interface each kind's device has, from DeviceOfKind's entries (`synth7: [Dx7, StartOptions<"synth7">]`). */
+/** The interface each kind's device has, from DeviceOfKind's entries (`synth7: [synth7, StartOptions<"synth7">]`). */
 function deviceInterfaces(declarations: ReadonlyMap<string, readonly Member[]>): Map<string, string> {
   const out = new Map<string, string>();
   for (const member of declarations.get("DeviceOfKind") ?? []) {
@@ -353,7 +353,7 @@ function kindPage(declarations: ReadonlyMap<string, readonly Member[]>, table: K
     "  // that ignores its argument and stops) touches nothing the settings' checks need.",
     "  const refuse = (): void => {",
     `    const target = nt.sound.channels[${KIND_CHANNEL + 1}].start(KIND);`,
-    // Several kinds share a device interface (Sid, Prophet5): the kind in the label keeps each check's id the page's own.
+    // Several kinds share a device interface (synth6581, synth53): the kind in the label keeps each check's id the page's own.
     ...refusals(declarations, deviceInterface, "target", `${deviceInterface}.${kind}`).map((line) => `    ${line}`),
     "    if (target.live) target.stop();",
     "  };",

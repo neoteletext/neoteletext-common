@@ -33,7 +33,7 @@ Which instrument each synthesizer models is said once, in `synthesizers.md` in t
 | DEC-6461 | The eleven names, each its own kind; a sound, a live sound, a blocks message and a bank for each name; no `model`, `chip` or revision field for a program to set. |
 | DEC-6464 version 2 | Reset all controllers is answered by every synthesizer as the MIDI Association's RP-015 says (the server writes it with value 0). |
 | DEC-6465 | The answers to the architecture's and the family documents' open questions, among them: new codec numbers 12 to 19 (answer 1); restatement within every 50 blocks, aiming at 25, and the server writing block 0's restatement (answer 2); 1 to 10 banks a sound (answer 3); no restatement made for a single joining viewer (answer 4); RPN 0 for bend range everywhere (answer 5); a synth7 bank of fewer than 32 voices filled with the default voice by the server, more than 32 refused (answer 18); no note layer for synth6581 and synth8580 (answer 8). |
-| DEC-6473 | Three readings of RP-015 and MIDI 1.0 (synthD's GLIDE switch off on reset; reset and all notes off answered on every channel; pedals reset only where they are pedals), which the engine's trackers follow (SRV-68). |
+| DEC-6473 | Three readings of RP-015 and MIDI 1.0 (synthd's GLIDE switch off on reset; reset and all notes off answered on every channel; pedals reset only where they are pedals), which the engine's trackers follow (SRV-68). |
 | DEC-6471 | The viewer-state proposal, accepted by the owner on 18 November 2026, which makes program protocol 13 and push protocol 8 (the engine's next version after 7); its program messages are `../viewer-state.md` VS-351 to VS-354. |
 | DEC-6477 | The answers to this document's open questions and those of the TypeScript, Python and integration documents, at the owner's delegation, and the settlement of the conflicts between the documents; it governs where this document first said otherwise: the server paces live blocks to the receiver's ring (SRV-77), every bytes field is marked `contentEncoding: "base64"` (SRV-6), every refusal of a sound and every `sound_built` names the sound (SRV-47, SRV-48), names follow this document in every document of the set. |
 | DEC-6474 | The Python kit validates every message at run time with `jsonschema`, is kept fully equal to the TypeScript kit, and generates its types from the schema (SRV-98). |
@@ -49,7 +49,7 @@ Which instrument each synthesizer models is said once, in `synthesizers.md` in t
 | `synth6581-synth8580.md` | ASID's message and register data (S6581-4 to S6581-17), the 28 register IDs and their names (S6581-11, S6581-27), the clock (S6581-39), times (S6581-41), the family's block bounds (S6581-42, S6581-43), the opening update and the restatement (S6581-45, S6581-46), the patch (S6581-50), no bank (S6581-51), no note layer (S6581-52), and what the protocol and the server must give these two (S6581-53, S6581-54). |
 | `synth7.md` | The 156 voice parameters with their ranges and packed places (S7-28), the fourteen function parameters (S7-33, S7-35), the single-voice dump (S7-38), the checksum (S7-39), the 32-voice dump (S7-41, S7-42), the parameter change (S7-43), the packed voice (S7-46 to S7-48), sizes and restatement (S7-49), the program mapping and the refusal of a third bank (S7-50), the default voice (S7-51). |
 | `synth106-synth60.md` | The patch message and manual message (S106-13, S106-14), the parameter change (S106-17), the switch bytes (S106-18), the mapping of the 18 values and three synth60 settings to fields (S106-22), the switch bands and canonical values (S106-24), the synth60 patch (S106-31, S106-32), what the server takes (S106-36 to S106-40). |
-| `synthd.md` | The 39 panel controls and their controllers on the Voyager's map (SD-17), the 60-byte patch (SD-22), the patch as control changes (SD-26), the bank (SD-27), the restatement (SD-28). |
+| `synthd.md` | The 39 panel controls and their controllers on the map synthd adopts (SD-17), the 60-byte patch (SD-22), the patch as control changes (SD-26), the bank (SD-27), the restatement (SD-28). |
 | `synth53-synth52-synth51.md` | The NRPN table (section 6.3), bank select by controller 32 (S53-13), the numbering of programs (S53-25), banks and blocks (S53-26), the 67 program parameters (S53-27), the dumps (S53-28, S53-29), packing (S53-31, S53-32), the program layout (S53-33), the revision parameter (S53-38), restatement (S53-46), what the server takes (S53-47). |
 | `synth8.md` | The channel map (S8-2), the 42 panel controls (S8-16), the key mode and split key (S8-18), the 42-byte patch (S8-23, S8-27), the bank, program numbers and restatement (S8-28, S8-29). |
 | `synth80.md` | The tone and master controllers (S80-10, S80-11), the twelve of NeoTeletext's own (S80-18), GLIDE MODE on controller 3 (S80-20), the 85-byte patch (S80-33), program change and bank select by controller 0 (S80-35, S80-36), the patch as control changes (S80-40), what the server must do (S80-41), the 22 preset tones (S80-42, S80-43), the restatement (S80-46). |
@@ -59,7 +59,7 @@ Which instrument each synthesizer models is said once, in `synthesizers.md` in t
 
 | Source | What it is used for here |
 |---|---|
-| `~/devel/neoteletext-app-server` at commit `df662b9`: `crates/teletext-runtime/src/protocol.rs` | Program protocol 12: `PROTOCOL` = 12; `LONGEST_LINE` 16 MiB; `SAFE_INTEGER_LIMIT`; `Connections`, `Base64`; `Sound` with its 51 variants; the instrument constants (`MOST_INSTRUMENT_BLOCKS`, `MOST_LIVE_INSTRUMENT_BLOCKS`, `SYNTH6581_IMAGE_BYTES` and the rest); `Refused` and the closed list `Rule`; `schema()`. The example every type below follows. |
+| `~/devel/neoteletext-app-server` at commit `df662b9`: `crates/teletext-runtime/src/protocol.rs` | Program protocol 12: `PROTOCOL` = 12; `LONGEST_LINE` 16 MiB; `SAFE_INTEGER_LIMIT`; `Connections`, `Base64`; `Sound` with its 51 variants; the instrument constants (`MOST_INSTRUMENT_BLOCKS`, `MOST_LIVE_INSTRUMENT_BLOCKS`, the synth6581 image bytes constant and the rest); `Refused` and the closed list `Rule`; `schema()`. The example every type below follows. |
 | The same, `protocol/check.rs` and `protocol/check/instrument.rs` | The rules a schema cannot state, checked over a message once read, the first fault refusing it whole with its path (`Path`, `fault`, `Refusal`). The instrument rules of protocol 12, which this document replaces. |
 | The same, `protocol/read.rs` | The strict reader that follows `type` and then `kind` to the message's own type and reports the path of the first fault serde finds. |
 | The same, `sound.rs`, `sound/instrument.rs`, `channel.rs` (`ProgramMessage::Sound`, `records`) | How a `sound` becomes records today: the server writes codecs 3 to 11's bodies itself, because the engine it pins (`4ddd34be`) predates them, and sends each record to each connection named as teletext packets numbered on that connection. |
@@ -109,21 +109,21 @@ Numbers written `0x…` are hexadecimal. "µs" is not used; times are written "m
 
 ### 3.2 The kinds
 
-**SRV-3. The synthesizer kinds.** The `Sound` enum (`#[serde(tag = "kind", rename_all = "snake_case")]`) MUST have exactly these synthesizer variants, besides the six of Opus and PCM and the three commands, which stay as they are (SRV-46). Each row's four kinds are the name's stored sound, live sound, events message and bank; the Rust variant names are the kind in upper camel case (`Synth106Live`, `SynthDBank`), with `#[serde(rename = "…")]` where serde's snake case would not give the kind (`synthd`, `synthd_live`, `synthd_events`, `synthd_bank`).
+**SRV-3. The synthesizer kinds.** The `Sound` enum (`#[serde(tag = "kind", rename_all = "snake_case")]`) MUST have exactly these synthesizer variants, besides the six of Opus and PCM and the three commands, which stay as they are (SRV-46). Each row's four kinds are the name's stored sound, live sound, events message and bank; the Rust variant names are the kind in upper camel case (DEC-8236 now writes every device name in lower case, so these documents name such a variant in words: the synth106 live variant, the synthd bank variant), with `#[serde(rename = "…")]` where serde's snake case would not give the kind (`synthd`, `synthd_live`, `synthd_events`, `synthd_bank`).
 
 | Name | Stored sound | Live sound | Events message | Bank | Their Rust types |
 |---|---|---|---|---|---|
-| synth6581 | `synth6581` | `synth6581_live` | `synth6581_events` | none (S6581-51) | `Synth6581Sound`, `Synth6581LiveSound`, `Synth6581EventsSound` |
+| synth6581 | `synth6581` | `synth6581_live` | `synth6581_events` | none (S6581-51) | the synth6581 sound type, the synth6581 live sound type, the synth6581 events sound type |
 | synth8580 | `synth8580` | `synth8580_live` | `synth8580_events` | none | the same three types |
-| synth7 | `synth7` | `synth7_live` | `synth7_events` | `synth7_bank` | `Synth7Sound`, `Synth7LiveSound`, `Synth7EventsSound`, `Synth7BankSound` |
-| synth106 | `synth106` | `synth106_live` | `synth106_events` | `synth106_bank` | `Synth106Sound`, `Synth106LiveSound`, `Synth106EventsSound`, `Synth106BankSound` |
-| synth60 | `synth60` | `synth60_live` | `synth60_events` | `synth60_bank` | `Synth60Sound`, `Synth60LiveSound`, `Synth60EventsSound`, `Synth60BankSound` |
-| synthD | `synthd` | `synthd_live` | `synthd_events` | `synthd_bank` | `SynthDSound`, `SynthDLiveSound`, `SynthDEventsSound`, `SynthDBankSound` |
-| synth53 | `synth53` | `synth53_live` | `synth53_events` | `synth53_bank` | `Synth53Sound`, `Synth53LiveSound`, `Synth53EventsSound`, `Synth53BankSound` |
+| synth7 | `synth7` | `synth7_live` | `synth7_events` | `synth7_bank` | the synth7 sound type, the synth7 live sound type, the synth7 events sound type, the synth7 bank sound type |
+| synth106 | `synth106` | `synth106_live` | `synth106_events` | `synth106_bank` | the synth106 sound type, the synth106 live sound type, the synth106 events sound type, the synth106 bank sound type |
+| synth60 | `synth60` | `synth60_live` | `synth60_events` | `synth60_bank` | the synth60 sound type, the synth60 live sound type, the synth60 events sound type, the synth60 bank sound type |
+| synthd | `synthd` | `synthd_live` | `synthd_events` | `synthd_bank` | the synthd sound type, the synthd live sound type, the synthd events sound type, the synthd bank sound type |
+| synth53 | `synth53` | `synth53_live` | `synth53_events` | `synth53_bank` | the synth53 sound type, the synth53 live sound type, the synth53 events sound type, the synth53 bank sound type |
 | synth52 | `synth52` | `synth52_live` | `synth52_events` | `synth52_bank` | the four synth53 types |
 | synth51 | `synth51` | `synth51_live` | `synth51_events` | `synth51_bank` | the four synth53 types |
-| synth8 | `synth8` | `synth8_live` | `synth8_events` | `synth8_bank` | `Synth8Sound`, `Synth8LiveSound`, `Synth8EventsSound`, `Synth8BankSound` |
-| synth80 | `synth80` | `synth80_live` | `synth80_events` | `synth80_bank` | `Synth80Sound`, `Synth80LiveSound`, `Synth80EventsSound`, `Synth80BankSound` |
+| synth8 | `synth8` | `synth8_live` | `synth8_events` | `synth8_bank` | the synth8 sound type, the synth8 live sound type, the synth8 events sound type, the synth8 bank sound type |
+| synth80 | `synth80` | `synth80_live` | `synth80_events` | `synth80_bank` | the synth80 sound type, the synth80 live sound type, the synth80 events sound type, the synth80 bank sound type |
 
 That is 42 synthesizer kinds: eleven stored sounds, eleven live sounds, eleven events messages and nine banks (`synth7_bank`, `synth106_bank`, `synth60_bank`, `synthd_bank`, `synth53_bank`, `synth52_bank`, `synth51_bank`, `synth8_bank`, `synth80_bank`); the synth6581 family has no bank kind, because DEC-6461 item 3 gives a bank only to a name whose family has banks. No variant MUST carry a `model`, `chip`, `variant`, `slots`, `images_per_block`, `first` or `patch_bytes` field. synth6581 and synth8580 share one set of types and synth53, synth52 and synth51 another, as today; the kind alone says which synthesizer plays (MIDI-48: the server writes tags 3 and 5 from the kind).
 
@@ -152,7 +152,7 @@ The types MAY be written by a macro in the source, but each MUST be a named, con
 - Source: `protocol.rs` (`Base64`); `protocol/check.rs` (`check_base64`); DEC-6477.
 - Verification: The existing base64 tests, run on every bytes field of this document; a schema test that every property whose type is `Base64` carries `contentEncoding: "base64"` and no other property does.
 
-**SRV-7. A MIDI channel is 1 to 16.** Every field named `channel` in this document's types MUST be a `u8` from 1 to 16, the MIDI channel as MIDI 1.0's prose numbers it; the server MUST write channel `c` as `c − 1` in the low four bits of a status byte, and in the channel field of a system exclusive message it builds (the DX7's sub-status byte, the Juno-106's byte d). The audio profile's audio channel, 0 to 3, keeps its field name `channel` only in `play`, `stop` and `gain` (SRV-46), whose meaning is unchanged.
+**SRV-7. A MIDI channel is 1 to 16.** Every field named `channel` in this document's types MUST be a `u8` from 1 to 16, the MIDI channel as MIDI 1.0's prose numbers it; the server MUST write channel `c` as `c − 1` in the low four bits of a status byte, and in the channel field of a system exclusive message it builds (synth7's sub-status byte, synth106's byte d). The audio profile's audio channel, 0 to 3, keeps its field name `channel` only in `play`, `stop` and `gain` (SRV-46), whose meaning is unchanged.
 - Reason: Channel numbers in a program's music should read as musicians, MIDI 1.0's prose and the family documents write them ("program changes on channels 1 and 2", S8-12); the server, which writes every byte, does the subtraction once.
 - Source: MIDI-67 (channels 1 to 16 in prose, 0 to 15 in the status byte); MIDI 1.0 4.2, Table I, note on `nnnn` ("N-1, where N = Channel #", PDF 100).
 - Verification: A test sends a note on channel 1 and channel 16 and checks status bytes `0x90` and `0x9F`; channel 0 and 17 are refused `out_of_range`.
@@ -172,7 +172,7 @@ The blocks MUST be 1 to `MOST_INSTRUMENT_BLOCKS` (65,535, the engine's `MOST_EVE
 
 ### 3.4 Timed events
 
-**SRV-10. The events of a note-playing family.** For each of the six families that play notes (synth7, synth106, synthD, synth53, synth8, synth80), the events of a stored sound and of an events message MUST be a list of that family's event type: `Synth7Event`, `Synth106Event`, `Synth60Event`, `SynthDEvent`, `Synth53Event`, `Synth8Event`, `Synth80Event`. Each is an internally tagged enum, `#[serde(tag = "event", rename_all = "snake_case", deny_unknown_fields)]`, with exactly these variants, whose structs are shared by every family except the last two, which are the family's own:
+**SRV-10. The events of a note-playing family.** For each of the six families that play notes (synth7, synth106, synthd, synth53, synth8, synth80), the events of a stored sound and of an events message MUST be a list of that family's event type: the synth7 event type, the synth106 event type, the synth60 event type, the synthd event type, the synth53 event type, the synth8 event type, the synth80 event type. Each is an internally tagged enum, `#[serde(tag = "event", rename_all = "snake_case", deny_unknown_fields)]`, with exactly these variants, whose structs are shared by every family except the last two, which are the family's own:
 
 | `event` | Rust variant and struct | Fields besides `time_us` | The MIDI message the server writes |
 |---|---|---|---|
@@ -193,7 +193,7 @@ The blocks MUST be 1 to `MOST_INSTRUMENT_BLOCKS` (65,535, the engine's `MOST_EVE
 | `parameter` | `Parameter(<Family>ParameterEvent)` | `channel`; `set`: the family's parameter type, an externally tagged enum of one named parameter and its typed value (SRV-25 onward) | the one message the family document names for that parameter's real-time change (MIDI-18) |
 | `real_time` | `RealTime(RealTimeEvent)` | `message`: `RealTimeMessage`, one of `timing_clock`, `start`, `continue` and `stop` (snake case, the engine's `RealTimeMessage`); no `channel`, since a real-time message has none (MIDI 1.0 4.2, printed page 30). *Added on 6 December 2026 by DEC-7950.* | the system real-time message `F8`, `FA`, `FB` or `FC` as MIDI-23's `real-time` event, `F7 01` and the byte, in a synth8 or synth60 sound only (MIDI-8, MIDI-16); in a sound of any other family refused with `never_carried`, its detail beginning "MIDI-8" |
 
-The family's two own structs are named `<Family>PatchEvent` and `<Family>ParameterEvent`: `Synth7PatchEvent`, `Synth7ParameterEvent`, `Synth106PatchEvent`, `Synth106ParameterEvent`, `Synth60PatchEvent`, `Synth60ParameterEvent`, `SynthDPatchEvent`, `SynthDParameterEvent`, `Synth53PatchEvent`, `Synth53ParameterEvent`, `Synth8PatchEvent`, `Synth8ParameterEvent`, `Synth80PatchEvent`, `Synth80ParameterEvent`. Every struct of this table MUST carry `time_us` (SRV-8) as its first field and MUST be `deny_unknown_fields`.
+The family's two own structs are named `<Family>PatchEvent` and `<Family>ParameterEvent`: the synth7 patch event type, the synth7 parameter event type, the synth106 patch event type, the synth106 parameter event type, the synth60 patch event type, the synth60 parameter event type, the synthd patch event type, the synthd parameter event type, the synth53 patch event type, the synth53 parameter event type, the synth8 patch event type, the synth8 parameter event type, the synth80 patch event type, the synth80 parameter event type. Every struct of this table MUST carry `time_us` (SRV-8) as its first field and MUST be `deny_unknown_fields`.
 
 The variants are the same in every family, whether or not the family acts on the message: whether a family takes a message is the engine's table of that family (SRV-88), and the server refuses one it does not take with `not_taken` (SRV-51), naming the family document's requirement. *Amended on 6 December 2026 by DEC-7950:* but a `real_time` event, or a real-time byte among raw bytes (SRV-13), in a sound of a family that does not take it, which is every family but synth8 and synth60, is refused with `never_carried`, not `not_taken`, since MIDI-8 lists those messages as never carried in that family's blocks. The server makes no clock of its own: the program sends each timing clock at the time its tempo gives (MIDI-8). The protocol's schema, `protocol/schema-16.json`, holds the form `{"event": "real_time", "time_us": …, "message": "timing_clock" | "start" | "continue" | "stop"}` in every family's event list.
 - Reason: MIDI-16 lists exactly these forms: typed objects for each channel message, an NRPN or RPN with its 14-bit number and value, a bank select with its program change, a patch, a named parameter, a system exclusive message as its bytes, and raw bytes. Writing a bank select only together with its program change, and a parameter number only together with its data, enforces MIDI-37's groups by the shape of the message. One set of variants for every family keeps the six event types alike for authors and kits; which messages a family takes is decided once, in the engine, not twice in the schema and the engine.
@@ -205,11 +205,11 @@ The variants are the same in every family, whether or not the family acts on the
 - Source: MIDI-44, MIDI-90.
 - Verification: The test of SRV-10's `rpn_step` row.
 
-**SRV-12. The events of synth6581 and synth8580.** The events of a `synth6581` or `synth8580` stored sound and of a `synth6581_events` or `synth8580_events` message MUST be a list of `Synth6581Event`, `#[serde(tag = "event", rename_all = "snake_case", deny_unknown_fields)]`, with exactly two variants:
-- `register_update`: `RegisterUpdate { time_us, registers: Synth6581Registers }`, an ASID register data message (command 0x4E) given by named fields;
+**SRV-12. The events of synth6581 and synth8580.** The events of a `synth6581` or `synth8580` stored sound and of a `synth6581_events` or `synth8580_events` message MUST be a list of the synth6581 event type, `#[serde(tag = "event", rename_all = "snake_case", deny_unknown_fields)]`, with exactly two variants:
+- `register_update`: `RegisterUpdate { time_us, registers }`, `registers` being the synth6581 registers type, an ASID register data message (command 0x4E) given by named fields;
 - `asid`: `AsidMessage { time_us, bytes: Base64 }`, one ASID message in its MIDI form, `F0 2D`, the command, the payload, `F7` (S6581-4), 4 to 257 bytes decoded (the longest system exclusive message MIDI-28 allows, so that a command the family does not take is refused as `not_taken` rather than by its length; a register data message is at most 40, S6581-10).
 
-`Synth6581Registers` MUST be a struct of exactly these 28 fields, each `Option<u8>` from 0 to 255 with default none (S6581-17: every value 0x00 to 0xFF is valid), named for the ASID register IDs of S6581-11 in ID order; a field given is a register present in the message's mask:
+The synth6581 registers type MUST be a struct of exactly these 28 fields, each `Option<u8>` from 0 to 255 with default none (S6581-17: every value 0x00 to 0xFF is valid), named for the ASID register IDs of S6581-11 in ID order; a field given is a register present in the message's mask:
 
 | ASID register ID | Field | Register (S6581-11, S6581-27) |
 |---|---|---|
@@ -260,7 +260,7 @@ There MUST be no note, controller, program, patch or bank event for these two ki
 - `events`: `{ "form": "events", "events": [ … ] }`, a list of 0 to `MOST_STORED_EVENTS` (100,000) of the family's events (SRV-10, SRV-12), in non-decreasing order of `time_us`;
 - `midi_file`: `{ "form": "midi_file", "bytes": …, "channel_map": … }`, a Standard MIDI File as `Base64`, 14 to `MOST_MIDI_FILE_BYTES` (1,048,576) bytes decoded, and for the six note-playing families an optional `channel_map` (SRV-23). The synth6581 family's file variant has no `channel_map` field.
 
-The Rust types are `Synth6581Music`, `Synth7Music`, `Synth106Music`, `Synth60Music`, `SynthDMusic`, `Synth53Music`, `Synth8Music`, `Synth80Music`; their file variants are `Synth6581MidiFile { bytes }` and, for the others, `MidiFile { bytes, channel_map }`. Two events with the same `time_us` MUST keep their order in the list (MIDI-35). An event with a smaller `time_us` than the one before it MUST be refused with `not_ascending`, naming both indexes. An event whose tick lies in a block at or past the sound's block count MUST be refused with `beyond_length`.
+The Rust types are the synth6581 music type, the synth7 music type, the synth106 music type, the synth60 music type, the synthd music type, the synth53 music type, the synth8 music type, the synth80 music type; their file variants are the synth6581 MIDI file variant, `{ bytes }`, and, for the others, `MidiFile { bytes, channel_map }`. Two events with the same `time_us` MUST keep their order in the list (MIDI-35). An event with a smaller `time_us` than the one before it MUST be refused with `not_ascending`, naming both indexes. An event whose tick lies in a block at or past the sound's block count MUST be refused with `beyond_length`.
 - Reason: DEC-6462 item 1 ("music as timed MIDI events or a Standard MIDI File"); one field with a tagged choice states in the schema that exactly one form is given. 14 bytes is the smallest file that holds a header chunk (`MThd`, its 4-byte length and 6 bytes); a shorter one cannot be read at all.
 - Source: MIDI-16, MIDI-19, MIDI-35, MIDI-112, MIDI-119; S6581-53 item 2; Standard MIDI Files 1.0, printed pages 3 and 4 (PDF 132 and 133: the header chunk is `MThd`, a 4-byte length of 6, and 6 bytes).
 - Verification: A test of each form for each family; a test of two events at one time in both orders; the refusals `not_ascending` and `beyond_length`.
@@ -274,26 +274,26 @@ The Rust types are `Synth6581Music`, `Synth7Music`, `Synth106Music`, `Synth60Mus
 
 | Type | Fields |
 |---|---|
-| `Synth6581Sound` (kinds `synth6581`, `synth8580`) | `connections`, `handle`, `generation`, `clock`: `Synth6581Clock` (`pal` or `ntsc`, required, S6581-39), `length`: `SoundLength`, `music`: `Synth6581Music` |
-| `Synth7Sound`, `Synth106Sound`, `Synth60Sound`, `SynthDSound`, `Synth53Sound` (kinds `synth53`, `synth52`, `synth51`), `Synth80Sound` | `connections`, `handle`, `generation`, `banks`: a list of 0 to the family's most banks (SRV-58) of `u8` handles, `lift_banks`: `Vec<BankName>` (SRV-15), `length`: `SoundLength`, `music`: the family's music type |
-| `Synth8Sound` | as the row above, with `key_mode`: `Synth8KeyMode` (`whole`, `dual` or `split`) and `split_key`: `u8` 0 to 127 after `generation` (S8-18; MIDI-48 tag 7) |
+| the synth6581 sound type (kinds `synth6581`, `synth8580`) | `connections`, `handle`, `generation`, `clock`: the synth6581 clock type (`pal` or `ntsc`, required, S6581-39), `length`: `SoundLength`, `music`: the synth6581 music type |
+| the synth7 sound type, the synth106 sound type, the synth60 sound type, the synthd sound type, the synth53 sound type (kinds `synth53`, `synth52`, `synth51`), the synth80 sound type | `connections`, `handle`, `generation`, `banks`: a list of 0 to the family's most banks (SRV-58) of `u8` handles, `lift_banks`: `Vec<BankName>` (SRV-15), `length`: `SoundLength`, `music`: the family's music type |
+| the synth8 sound type | as the row above, with `key_mode`: the synth8 key mode type (`whole`, `dual` or `split`) and `split_key`: `u8` 0 to 127 after `generation` (S8-18; MIDI-48 tag 7) |
 
 `banks` lists the sound's banks in order: bank index 0 first (MIDI-57). Banks lifted from the music follow them as the next bank indexes, in the order lifted (MIDI-58); the total MUST be at least 1 and within the family's most banks (SRV-58). `banks` MAY therefore be empty when `lift_banks` names at least one bank: MIDI-57's "1 to 10 banks" are the banks the sound's OBJECT names in its extension tag 4, which are `banks` followed by the lifted banks (SRV-79), and a sound whose only bank is lifted from its music names that one bank there as bank index 0. A stored sound whose `banks` and `lift_banks` together name no bank MUST be refused with `too_short` on the path `banks` (SRV-58).
 - Reason: MIDI-19: a stored sound names its kind, its handle and generation, its banks, its variant setting where its family has one in its OBJECT (the clock; synth8's key mode and split key), its music, and its length.
 - Source: MIDI-19, MIDI-48, MIDI-57, MIDI-58; S6581-39, S6581-53 item 1; S8-18; DEC-6477 (the question of an empty `banks`, raised by `typescript.md`, settled here).
 - Verification: A schema test of each type's fields; a test of each refusal of a missing field; a test of a synth7 sound with `banks` empty and one name in `lift_banks` whose music begins with a 32-voice dump, accepted, its OBJECT's tag 4 naming the lifted bank as bank index 0; the same sound with `lift_banks` empty refused `too_short` on `banks`.
 
-**SRV-17. The fields of a live sound.** Each live synthesizer sound MUST have exactly these fields: `Synth6581LiveSound`: `connections`, `handle`, `generation`, `clock`; `Synth8LiveSound`: `connections`, `handle`, `generation`, `key_mode`, `split_key`, `banks`; every other live type (`Synth7LiveSound`, `Synth106LiveSound`, `Synth60LiveSound`, `SynthDLiveSound`, `Synth53LiveSound`, `Synth80LiveSound`): `connections`, `handle`, `generation`, `banks`. A live sound's `banks` MUST name 1 to the family's most banks (SRV-58), since it lifts none. A live sound has no length, no music and no `lift_banks`: its events come in events messages, and a bank dump in them is refused as MIDI-51 says (SRV-63).
+**SRV-17. The fields of a live sound.** Each live synthesizer sound MUST have exactly these fields: the synth6581 live sound type: `connections`, `handle`, `generation`, `clock`; the synth8 live sound type: `connections`, `handle`, `generation`, `key_mode`, `split_key`, `banks`; every other live type (the synth7 live sound type, the synth106 live sound type, the synth60 live sound type, the synthd live sound type, the synth53 live sound type, the synth80 live sound type): `connections`, `handle`, `generation`, `banks`. A live sound's `banks` MUST name 1 to the family's most banks (SRV-58), since it lifts none. A live sound has no length, no music and no `lift_banks`: its events come in events messages, and a bank dump in them is refused as MIDI-51 says (SRV-63).
 - Reason: MIDI-20: a live sound is announced once, with its kind, handle, generation, banks and variant setting.
 - Source: MIDI-20; S6581-53 item 1.
 - Verification: A schema test of each type's fields.
 
-**SRV-18. The fields of an events message.** Each events message MUST have exactly these fields: `connections`, `handle`, `generation`, `until_us`: `u64` from 1 to `SAFE_INTEGER_LIMIT`, and `events`: a list of 0 to `MOST_LIVE_EVENTS` (25,600) of the family's events, in non-decreasing order of `time_us`. The types are `Synth6581EventsSound` (kinds `synth6581_events`, `synth8580_events`), `Synth7EventsSound`, `Synth106EventsSound`, `Synth60EventsSound`, `SynthDEventsSound`, `Synth53EventsSound` (kinds `synth53_events`, `synth52_events`, `synth51_events`), `Synth8EventsSound`, `Synth80EventsSound`. What the server does with one is SRV-74 to SRV-77.
+**SRV-18. The fields of an events message.** Each events message MUST have exactly these fields: `connections`, `handle`, `generation`, `until_us`: `u64` from 1 to `SAFE_INTEGER_LIMIT`, and `events`: a list of 0 to `MOST_LIVE_EVENTS` (25,600) of the family's events, in non-decreasing order of `time_us`. The types are the synth6581 events sound type (kinds `synth6581_events`, `synth8580_events`), the synth7 events sound type, the synth106 events sound type, the synth60 events sound type, the synthd events sound type, the synth53 events sound type (kinds `synth53_events`, `synth52_events`, `synth51_events`), the synth8 events sound type, the synth80 events sound type. What the server does with one is SRV-74 to SRV-77.
 - Reason: MIDI-20: each events message gives the events of a span and the time `until` up to which the program has given every event. 25,600 is MIDI-122's bound: 100 blocks of 256 events.
 - Source: MIDI-20, MIDI-122; S6581-53 item 2.
 - Verification: A schema test; a test at 25,600 events and one past it (`too_long`).
 
-**SRV-19. The fields of a bank message.** Each bank message MUST have exactly these fields: `connections`, `handle`, `generation`, `bank`: the family's bank type (SRV-27, SRV-32, SRV-35, SRV-38, SRV-41, SRV-44). The types are `Synth7BankSound`, `Synth106BankSound`, `Synth60BankSound`, `SynthDBankSound`, `Synth53BankSound` (kinds `synth53_bank`, `synth52_bank`, `synth51_bank`), `Synth8BankSound`, `Synth80BankSound`. What the server does with one is SRV-59 to SRV-62.
+**SRV-19. The fields of a bank message.** Each bank message MUST have exactly these fields: `connections`, `handle`, `generation`, `bank`: the family's bank type (SRV-27, SRV-32, SRV-35, SRV-38, SRV-41, SRV-44). The types are the synth7 bank sound type, the synth106 bank sound type, the synth60 bank sound type, the synthd bank sound type, the synth53 bank sound type (kinds `synth53_bank`, `synth52_bank`, `synth51_bank`), the synth8 bank sound type, the synth80 bank sound type. What the server does with one is SRV-59 to SRV-62.
 - Reason: MIDI-15: a bank as a list of patches, or as the interface's whole-bank bytes.
 - Source: MIDI-15, MIDI-55, MIDI-56.
 - Verification: A schema test of each type.
@@ -303,7 +303,7 @@ The Rust types are `Synth6581Music`, `Synth7Music`, `Synth106Music`, `Synth60Mus
 - Source: MIDI-14, MIDI-15, MIDI-55, MIDI-56.
 - Verification: For each family, a test sends a bank in both forms, built to hold the same patches, and checks identical bank records.
 
-**SRV-21. Every patch type has two forms.** Each note-playing family's patch type MUST be an internally tagged enum `#[serde(tag = "form", rename_all = "snake_case", deny_unknown_fields)]` with exactly two variants: `fields`, the named fields of the family's patch (the family's section below), and `bytes`, `{ "form": "bytes", "bytes": … }`, the patch in the adopted interface's own form, 1 to `MOST_PATCH_BYTES` (16,384) bytes decoded, whose exact length and content the family's section states. The types are `Synth7Patch`, `Synth106Patch`, `Synth60Patch`, `SynthDPatch`, `Synth53Patch`, `Synth8Patch`, `Synth80Patch`. From the `fields` form the server MUST write canonical values; a `bytes` form MUST, once checked, be carried byte for byte. A patch given in both forms that set the same parameters to the same values, with the bytes form at canonical values, MUST produce identical bytes (MIDI-14).
+**SRV-21. Every patch type has two forms.** Each note-playing family's patch type MUST be an internally tagged enum `#[serde(tag = "form", rename_all = "snake_case", deny_unknown_fields)]` with exactly two variants: `fields`, the named fields of the family's patch (the family's section below), and `bytes`, `{ "form": "bytes", "bytes": … }`, the patch in the adopted interface's own form, 1 to `MOST_PATCH_BYTES` (16,384) bytes decoded, whose exact length and content the family's section states. The types are the synth7 patch type, the synth106 patch type, the synth60 patch type, the synthd patch type, the synth53 patch type, the synth8 patch type, the synth80 patch type. From the `fields` form the server MUST write canonical values; a `bytes` form MUST, once checked, be carried byte for byte. A patch given in both forms that set the same parameters to the same values, with the bytes form at canonical values, MUST produce identical bytes (MIDI-14).
 - Reason: MIDI-14: two forms, both accepted, the same patch giving the same bytes. Carrying a checked bytes form unchanged is DEC-6453's byte-for-byte compatibility: a patch from any existing source plays as it came.
 - Source: MIDI-14; DEC-6453 item 2; DEC-6462 item 1; S106-36, S106-37, S53-47, S80-41 (e).
 - Verification: For each family, a server test encodes the family's default patch and three others from named fields and from bytes and checks the records byte for byte equal (MIDI-14's test).
@@ -332,11 +332,11 @@ The Rust types are `Synth6581Music`, `Synth7Music`, `Synth106Music`, `Synth60Mus
 
 ### 3.7 synth7
 
-**SRV-26. A synth7 voice as named fields.** `Synth7Patch::Fields` MUST hold `Synth7Voice`, with exactly these fields, each the voice parameter of `synth7.md`, S7-28, whose number is given, as an integer in the parameter's own range (the interface's values, unchanged: `algorithm` 0 is the algorithm the instrument shows as 1):
+**SRV-26. A synth7 voice as named fields.** the synth7 patch type's `Fields` form MUST hold the synth7 voice type, with exactly these fields, each the voice parameter of `synth7.md`, S7-28, whose number is given, as an integer in the parameter's own range (the interface's values, unchanged: `algorithm` 0 is the algorithm the instrument shows as 1):
 
 | Field | Type and range | Voice parameter (S7-28) |
 |---|---|---|
-| `operators` | `[Synth7Operator; 6]`, exactly six, **operator 1 first**, operator 6 last | operator n's fields are parameters `(6 − n) × 21` to `(6 − n) × 21 + 20` |
+| `operators` | an array of the synth7 operator type, exactly six, **operator 1 first**, operator 6 last | operator n's fields are parameters `(6 − n) × 21` to `(6 − n) × 21 + 20` |
 | `pitch_eg_rates` | `[u8; 4]`, each 0 to 99 | 126 to 129, PITCH EG RATE 1 to 4 |
 | `pitch_eg_levels` | `[u8; 4]`, each 0 to 99 | 130 to 133, PITCH EG LEVEL 1 to 4 |
 | `algorithm` | `u8` 0 to 31 | 134, ALGORITHM SELECT |
@@ -352,7 +352,7 @@ The Rust types are `Synth6581Music`, `Synth7Music`, `Synth106Music`, `Synth60Mus
 | `transpose` | `u8` 0 to 48 | 144, TRANSPOSE (24 none) |
 | `name` | `String` of 0 to 10 characters, each U+0020 to U+007E | 145 to 154, VOICE NAME 1 to 10, padded with spaces (0x20) to ten |
 
-`Synth7Operator` MUST have exactly these fields, in each operator's order of parameter offsets 0 to 20:
+The synth7 operator type MUST have exactly these fields, in each operator's order of parameter offsets 0 to 20:
 
 | Field | Type and range | Offset within the operator; S7-28's name |
 |---|---|---|
@@ -377,19 +377,19 @@ The operator switch (voice parameter 155) is not a field of a voice, since no st
 - Source: S7-28, S7-30, S7-31, S7-32; DEC-6462 item 1.
 - Verification: A test builds the default voice of S7-51 from fields and checks the 163 bytes of its single-voice dump against S7-38 and the DX7 II manual's values; a test sets each field to its lowest and highest value and checks the parameter number it lands on; each field one above its range is refused `out_of_range` with its path (`patch.operators[2].detune`).
 
-**SRV-27. A synth7 voice as bytes, and a synth7 bank.** `Synth7Patch::Bytes` MUST be exactly the 163 bytes of a single-voice dump (S7-38: `F0 43 0n 00 01 1B`, 155 voice bytes, the checksum, `F7`), any channel `n`, checked by S7-29, S7-38, S7-39 and S7-45 with the engine's own check; any other length, a wrong header, a wrong checksum or a parameter above its range MUST be refused with `invalid_patch`, naming the byte. `Synth7Bank` MUST be either `patches`, a list of 1 to 32 `Synth7Patch`, voice k of the list being program k of the bank (voice k of the 32-voice dump); or `bytes`, exactly the 4,104 bytes of one 32-voice dump (S7-41), any channel, checked by S7-39, S7-41, S7-42 and S7-45 and S7-46 to S7-48 with the engine's check, and refused with `invalid_bank`, naming the voice and the byte, when it fails. A list of more than 32 MUST be refused with `too_long` (DEC-6465 answer 18).
+**SRV-27. A synth7 voice as bytes, and a synth7 bank.** the synth7 patch type's `Bytes` form MUST be exactly the 163 bytes of a single-voice dump (S7-38: `F0 43 0n 00 01 1B`, 155 voice bytes, the checksum, `F7`), any channel `n`, checked by S7-29, S7-38, S7-39 and S7-45 with the engine's own check; any other length, a wrong header, a wrong checksum or a parameter above its range MUST be refused with `invalid_patch`, naming the byte. The synth7 bank type MUST be either `patches`, a list of 1 to 32 the synth7 patch type, voice k of the list being program k of the bank (voice k of the 32-voice dump); or `bytes`, exactly the 4,104 bytes of one 32-voice dump (S7-41), any channel, checked by S7-39, S7-41, S7-42 and S7-45 and S7-46 to S7-48 with the engine's check, and refused with `invalid_bank`, naming the voice and the byte, when it fails. A list of more than 32 MUST be refused with `too_long` (DEC-6465 answer 18).
 - Reason: S7-37 to S7-42; MIDI-15 (a bank as a list, or as the whole-bank dump); DEC-6465 answer 18.
 - Source: S7-29, S7-38, S7-39, S7-41, S7-42, S7-45 to S7-48, S7-55; DEC-6465 answer 18.
 - Verification: The tests of S7-41 (each header byte, the length, the checksum and EOX made wrong in turn), run through the server and checking each refusal; a bank of 1 voice and of 32; 33 refused.
 
-**SRV-28. synth7's named parameters.** `Synth7Parameter` MUST have exactly these variants, each holding a `u8` in the range given:
+**SRV-28. synth7's named parameters.** the synth7 parameter type MUST have exactly these variants, each holding a `u8` in the range given:
 1. for each operator n from 1 to 6 and each of the 21 operator fields of SRV-26, a variant named `op<n>_<field>`, where the field is written `eg_rate_1` to `eg_rate_4` and `eg_level_1` to `eg_level_4` for the two arrays and as SRV-26 names it otherwise (`op1_eg_rate_1`, …, `op6_detune`): 126 variants, voice parameters 0 to 125, operator n's offset f being parameter `(6 − n) × 21 + f`, each with S7-28's range;
 2. `pitch_eg_rate_1` to `pitch_eg_rate_4` (126 to 129), `pitch_eg_level_1` to `pitch_eg_level_4` (130 to 133), `algorithm` (134), `feedback` (135), `oscillator_sync` (136), `lfo_speed` (137), `lfo_delay` (138), `lfo_pitch_depth` (139), `lfo_amplitude_depth` (140), `lfo_sync` (141), `lfo_wave` (142), `pitch_sensitivity` (143), `transpose` (144), each with S7-28's range;
 3. `name_1` to `name_10` (145 to 154), each 0 to 127;
 4. `operator_switch` (155), 0 to 63;
 5. the fourteen function parameters of S7-33, each with its range: `mono_poly` (64, 0 to 1), `pitch_bend_range` (65, 0 to 12), `pitch_bend_step` (66, 0 to 12), `portamento_mode` (67, 0 to 1), `glissando` (68, 0 to 1), `portamento_time` (69, 0 to 99), `modulation_wheel_range` (70, 0 to 99), `modulation_wheel_assign` (71, 0 to 7), `foot_controller_range` (72, 0 to 99), `foot_controller_assign` (73, 0 to 7), `breath_controller_range` (74, 0 to 99), `breath_controller_assign` (75, 0 to 7), `after_touch_range` (76, 0 to 99), `after_touch_assign` (77, 0 to 7).
 That is 126 + 19 + 10 + 1 + 14 = 170 variants.
-- Reason: MIDI-18: every parameter the family's interface changes in real time, by name, its value's range in the schema. The DX7's real-time parameter message covers group 0's voice parameters 0 to 155 and group 2's function parameters 64 to 77 (S7-43), so all of them are named.
+- Reason: MIDI-18: every parameter the family's interface changes in real time, by name, its value's range in the schema. synth7's real-time parameter message covers group 0's voice parameters 0 to 155 and group 2's function parameters 64 to 77 (S7-43), so all of them are named.
 - Source: S7-28, S7-33, S7-43; MIDI-18.
 - Verification: A test sends every variant at its lowest and highest value and checks the parameter change written (SRV-29); a schema test checks the 170 names and ranges against S7-28 and S7-33 as data.
 
@@ -400,9 +400,9 @@ That is 126 + 19 + 10 + 1 + 14 = 170 variants.
 
 ### 3.8 synth106 and synth60
 
-**SRV-30. A synth106 patch as named fields.** `Synth106Patch::Fields` MUST hold `Synth106Panel`, with exactly these fields, each setting the field of S106-22 named in the last column:
+**SRV-30. A synth106 patch as named fields.** the synth106 patch type's `Fields` form MUST hold the synth106 panel type, with exactly these fields, each setting the field of S106-22 named in the last column:
 
-| Field | Type and values | Juno-106 parameter (S106-13, S106-18, S106-22) |
+| Field | Type and values | synth106 parameter (S106-13, S106-18, S106-22) |
 |---|---|---|
 | `lfo_rate` | `u8` 0 to 127 | 0, LFO rate |
 | `lfo_delay` | `u8` 0 to 127 | 1, LFO delay |
@@ -420,13 +420,13 @@ That is 126 + 19 + 10 + 1 + 14 = 170 variants.
 | `sustain` | `u8` 0 to 127 | 13, sustain |
 | `release` | `u8` 0 to 127 | 14, release |
 | `sub_level` | `u8` 0 to 127 | 15, sub level |
-| `range` | `Synth106Range`: `feet_16`, `feet_8`, `feet_4` | 16, bits 2 to 0: `001`, `010`, `100` |
+| `range` | the synth106 range type: `feet_16`, `feet_8`, `feet_4` | 16, bits 2 to 0: `001`, `010`, `100` |
 | `pulse` | `bool` | 16, bit 3 |
 | `sawtooth` | `bool` | 16, bit 4 |
-| `chorus` | `Synth106Chorus`: `off`, `one`, `two` | 16, bits 6 and 5: `x1` off (the server writes `01`), `10` I, `00` II |
-| `pwm` | `Synth106Pwm`: `lfo`, `manual` | 17, bit 0: 0 LFO, 1 MAN |
-| `envelope_polarity` | `Synth106Polarity`: `positive`, `negative` | 17, bit 1: 0 +, 1 − |
-| `vca` | `Synth106Vca`: `envelope`, `gate` | 17, bit 2: 0 ENV, 1 gate |
+| `chorus` | the synth106 chorus type: `off`, `one`, `two` | 16, bits 6 and 5: `x1` off (the server writes `01`), `10` I, `00` II |
+| `pwm` | the synth106 pwm type: `lfo`, `manual` | 17, bit 0: 0 LFO, 1 MAN |
+| `envelope_polarity` | the synth106 polarity type: `positive`, `negative` | 17, bit 1: 0 +, 1 − |
+| `vca` | the synth106 vca type: `envelope`, `gate` | 17, bit 2: 0 ENV, 1 gate |
 | `hpf` | `u8` 0 to 3, the panel switch's position | 17, bits 4 and 3: `3 − position` |
 
 The server MUST write chorus off as bits 6 and 5 equal to `01`, and every bit S106-18 says is 0 as 0.
@@ -434,26 +434,26 @@ The server MUST write chorus off as bits 6 and 5 equal to `01`, and every bit S1
 - Source: S106-13, S106-18, S106-22, S106-36.
 - Verification: A test checks the switch bytes for each of the 3 ranges, the 4 combinations of pulse and sawtooth, the 3 chorus values, and the 2 × 2 × 2 × 4 values of byte 17; the decodings of S106-15 as round trips.
 
-**SRV-31. A synth60 patch as named fields.** `Synth60Patch::Fields` MUST hold `Synth60Panel`, with exactly `Synth106Panel`'s fields except that `pwm` is `Synth60Pwm` (`lfo`, `manual`, `envelope`) and `chorus` is `Synth60Chorus` (`off`, `one`, `two`, `both`), and one more field, `sub_switch`: `bool`. From it the server MUST write the 33 bytes of S106-31: the function type `30` message, then `Bn 0F v` (controller 15: 0 for `lfo`, 43 for `manual`, 86 for `envelope`), `Bn 1C v` (controller 28: 0 off, 64 on), `Bn 5D v` (controller 93: 0 `off`, 32 `one`, 64 `two`, 96 `both`), with the 18 values agreeing with the three settings as S106-31 says (the PWM bit 1 for `manual` and `envelope`; chorus bits of II for `both`). On synth60 `range` is the octave transpose switch (S106-22: `feet_16` DOWN, `feet_8` NORMAL, `feet_4` UP).
+**SRV-31. A synth60 patch as named fields.** the synth60 patch type's `Fields` form MUST hold the synth60 panel type, with exactly the synth106 panel type's fields except that `pwm` is the synth60 pwm type (`lfo`, `manual`, `envelope`) and `chorus` is the synth60 chorus type (`off`, `one`, `two`, `both`), and one more field, `sub_switch`: `bool`. From it the server MUST write the 33 bytes of S106-31: the function type `30` message, then `Bn 0F v` (controller 15: 0 for `lfo`, 43 for `manual`, 86 for `envelope`), `Bn 1C v` (controller 28: 0 off, 64 on), `Bn 5D v` (controller 93: 0 `off`, 32 `one`, 64 `two`, 96 `both`), with the 18 values agreeing with the three settings as S106-31 says (the PWM bit 1 for `manual` and `envelope`; chorus bits of II for `both`). On synth60 `range` is the octave transpose switch (S106-22: `feet_16` DOWN, `feet_8` NORMAL, `feet_4` UP).
 - Reason: S106-36 (synth60 takes the same fields, with PWM source also envelope, chorus also I+II and a sub-oscillator switch) and S106-31 (the 33-byte form and its canonical values).
 - Source: S106-22, S106-24, S106-31, S106-36.
 - Verification: The 24 combinations of S106-31's test, built from fields, checked byte for byte.
 
-**SRV-32. synth106 and synth60 patches as bytes, and their banks.** `Synth106Patch::Bytes` MUST be exactly 24 bytes, a function type `30` or `31` message (S106-13, S106-14); `Synth60Patch::Bytes` exactly 33, a function type `30` or `31` message followed by the 9 bytes of S106-31 at canonical values in agreement. Either MUST be refused with `invalid_patch`, naming the byte, when S106-19 would have the instrument ignore it, or (synth60) when the three controller values are not canonical or the 18 values disagree with them (S106-37). `Synth106Bank` and `Synth60Bank` MUST be either `patches`, a list of 1 to 128 patches of that kind, patch k being program k; or `bytes`, 1 to 128 patches' messages back to back (24 bytes each for synth106, 33 for synth60), each a function type `30` message whose byte e is its position k (S106-38); a bank given as bytes whose byte e disagrees with its position, or holding a function type `31` message, MUST be refused with `invalid_bank`, naming the patch. When it builds a bank from `patches`, the server MUST write each patch as a function type `30` message with byte e set to k, whichever function type it was given as.
+**SRV-32. synth106 and synth60 patches as bytes, and their banks.** the synth106 patch type's `Bytes` form MUST be exactly 24 bytes, a function type `30` or `31` message (S106-13, S106-14); the synth60 patch type's `Bytes` form exactly 33, a function type `30` or `31` message followed by the 9 bytes of S106-31 at canonical values in agreement. Either MUST be refused with `invalid_patch`, naming the byte, when S106-19 would have the instrument ignore it, or (synth60) when the three controller values are not canonical or the 18 values disagree with them (S106-37). The synth106 bank type and the synth60 bank type MUST be either `patches`, a list of 1 to 128 patches of that kind, patch k being program k; or `bytes`, 1 to 128 patches' messages back to back (24 bytes each for synth106, 33 for synth60), each a function type `30` message whose byte e is its position k (S106-38); a bank given as bytes whose byte e disagrees with its position, or holding a function type `31` message, MUST be refused with `invalid_bank`, naming the patch. When it builds a bank from `patches`, the server MUST write each patch as a function type `30` message with byte e set to k, whichever function type it was given as.
 - Reason: S106-37 and S106-38.
 - Source: S106-13, S106-14, S106-16, S106-19, S106-31, S106-37, S106-38.
 - Verification: The tests of S106-37 and S106-38, through the server.
 
-**SRV-33. synth106's and synth60's named parameters.** `Synth106Parameter` MUST have one variant for each field of `Synth106Panel`, named as the field and holding the field's type; `Synth60Parameter` one for each field of `Synth60Panel`. The server MUST write:
+**SRV-33. synth106's and synth60's named parameters.** the synth106 parameter type MUST have one variant for each field of the synth106 panel type, named as the field and holding the field's type; the synth60 parameter type one for each field of the synth60 panel type. The server MUST write:
 1. on synth106, for every variant, one function type `32` message (S106-17), byte d the channel less one, byte e the parameter number (0 to 15 for the sliders; 16 for `range`, `pulse`, `sawtooth` and `chorus`; 17 for `pwm`, `envelope_polarity`, `vca` and `hpf`), byte f the value: the slider's value, or the whole switch byte made from the tracked state of the part (SRV-68) with the one field changed;
-2. on synth60, for the sliders, the same function type `32` message; for `range`, `pulse`, `sawtooth`, `chorus`, `pwm`, `envelope_polarity`, `vca`, `hpf` and `sub_switch`, the control change of the JU-06A controller S106-22 gives for the field (12, 16, 17, 93, 15, 21, 25, 20 and 28), at the canonical value of the position (S106-24), because a function type `32` message for parameter 16 or 17 on synth60 also resets the synth60 settings it overlaps (S106-32).
-- Reason: MIDI-18: the one message the family document names for a parameter's real-time change. The Juno-106's own parameter change is its interface's message for every value; on synth60 it would undo a setting it did not mean to change, so the JU-06A's controllers, which set exactly one field, are used for the switches.
+2. on synth60, for the sliders, the same function type `32` message; for `range`, `pulse`, `sawtooth`, `chorus`, `pwm`, `envelope_polarity`, `vca`, `hpf` and `sub_switch`, the control change of the adopted controller map that S106-22 gives for the field (12, 16, 17, 93, 15, 21, 25, 20 and 28), at the canonical value of the position (S106-24), because a function type `32` message for parameter 16 or 17 on synth60 also resets the synth60 settings it overlaps (S106-32).
+- Reason: MIDI-18: the one message the family document names for a parameter's real-time change. synth106's own parameter change is its interface's message for every value; on synth60 it would undo a setting it did not mean to change, so the adopted map's controllers (S106-22), which set exactly one field, are used for the switches.
 - Source: S106-17, S106-18, S106-22, S106-24, S106-25, S106-32; MIDI-18.
 - Verification: For each variant of each kind, a test sends it after a patch with every other field set and checks that exactly that field changed in the receiver's panel and every other is as it was.
 
-### 3.9 synthD
+### 3.9 synthd
 
-**SRV-34. A synthD patch as named fields.** `SynthDPatch::Fields` MUST hold `SynthDPanel`, with exactly these 42 fields, one for each controller or coarse and fine pair of `synthd.md`, SD-22, which together set the 39 panel controls of SD-17 (each RANGE selector being two fields, its octave controller and its LO/HI controller, as table C of SD-17 carries it). Each field holds the value of its controller or pair as the adopted interface carries it: a pair is a `u16` from 0 to 16,383 (`coarse × 128 + fine`, SD-18); every other field a `u8` from 0 to 127. The meaning of a value is SD-18, SD-19 and SD-20's law. The table is in the order of the patch's bytes:
+**SRV-34. A synthd patch as named fields.** the synthd patch type's `Fields` form MUST hold the synthd panel type, with exactly these 42 fields, one for each controller or coarse and fine pair of `synthd.md`, SD-22, which together set the 39 panel controls of SD-17 (each RANGE selector being two fields, its octave controller and its LO/HI controller, as table C of SD-17 carries it). Each field holds the value of its controller or pair as the adopted interface carries it: a pair is a `u16` from 0 to 16,383 (`coarse × 128 + fine`, SD-18); every other field a `u8` from 0 to 127. The meaning of a value is SD-18, SD-19 and SD-20's law. The table is in the order of the patch's bytes:
 
 | Patch bytes (SD-22) | Field | Type | SD-17 control (number) | Controller or pair |
 |---|---|---|---|---|
@@ -501,23 +501,23 @@ The server MUST write chorus off as bits 6 and 5 equal to `01`, and every bit S1
 | 59 | `keyboard_control_2` | `u8` 0 to 127 | KEYBOARD CONTROL 2 (37) | 113 |
 
 The server MUST write a pair's coarse byte as `floor(value ÷ 128)` and its fine byte as `value mod 128`, and MUST write the 60 bytes in the order of SD-22.
-- Reason: synthD has no patch format anywhere; its patch is its interface's control values (decision A4, SD-22), so the named fields are those values by name, which round-trip exactly with the 60 bytes. A RANGE selector is two controllers on the Voyager's map (its octave and its LO/HI), and a field for each keeps the fields one for one with the controllers. DEC-6477 (server answer 1) keeps the fields raw controller values rather than typed positions.
+- Reason: synthd has no patch format anywhere; its patch is its interface's control values (decision A4, SD-22), so the named fields are those values by name, which round-trip exactly with the 60 bytes. A RANGE selector is two controllers on the map synthd adopts (its octave and its LO/HI), and a field for each keeps the fields one for one with the controllers. DEC-6477 (server answer 1) keeps the fields raw controller values rather than typed positions.
 - Source: SD-17, SD-18, SD-21, SD-22, SD-26; DEC-6476 (the Voyager's map adopted); DEC-6477.
 - Verification: A test decodes SD-21's default patch from its 60 bytes into fields and back; for every field, its lowest and highest value land on the bytes the table names.
 
-**SRV-35. A synthD patch as bytes, and a synthD bank.** `SynthDPatch::Bytes` MUST be exactly 60 bytes, each 0 to 127 (SD-22), carried unchanged; a byte of 128 or more, or another length, MUST be refused with `invalid_patch`. `SynthDBank` MUST be either `patches`, a list of 1 to 128 `SynthDPatch`; or `bytes`, 1 to 128 patches of 60 bytes back to back (a length that is a multiple of 60, at most 7,680), patch k at byte `k × 60` (SD-27, MIDI-56 item 2), refused with `invalid_bank` when its length is not a multiple of 60 or a byte is 128 or more.
+**SRV-35. A synthd patch as bytes, and a synthd bank.** the synthd patch type's `Bytes` form MUST be exactly 60 bytes, each 0 to 127 (SD-22), carried unchanged; a byte of 128 or more, or another length, MUST be refused with `invalid_patch`. The synthd bank type MUST be either `patches`, a list of 1 to 128 the synthd patch type; or `bytes`, 1 to 128 patches of 60 bytes back to back (a length that is a multiple of 60, at most 7,680), patch k at byte `k × 60` (SD-27, MIDI-56 item 2), refused with `invalid_bank` when its length is not a multiple of 60 or a byte is 128 or more.
 - Reason: SD-22, SD-27, MIDI-56.
 - Source: SD-22, SD-27; MIDI-56.
 - Verification: A test of a bank of 1 and of 128 patches in both forms; 129 refused; 61 bytes refused.
 
-**SRV-36. synthD's named parameters.** `SynthDParameter` MUST have one variant for each field of `SynthDPanel`, named as the field and holding its type. The server MUST write a `u8` field as the control change of its controller, and a `u16` field as the two control changes of its pair, coarse then fine, at one tick (MIDI-37 (b), MIDI-75).
+**SRV-36. synthd's named parameters.** the synthd parameter type MUST have one variant for each field of the synthd panel type, named as the field and holding its type. The server MUST write a `u8` field as the control change of its controller, and a `u16` field as the two control changes of its pair, coarse then fine, at one tick (MIDI-37 (b), MIDI-75).
 - Reason: SD-17: each control is moved by its controller or pair and no other message; MIDI-18.
 - Source: SD-17, SD-18; MIDI-18, MIDI-37, MIDI-75.
 - Verification: A test sends every variant and checks the control changes written.
 
 ### 3.10 synth53, synth52 and synth51
 
-**SRV-37. A synth53 program as named fields.** `Synth53Patch::Fields` MUST hold `Synth53Program`, with exactly these 57 fields, which carry the 66 program parameters other than parameter 20 (the ten UNISON NOTE parameters in one list), each an integer in its parameter's stated range (S53-27; `synth53-synth52-synth51.md` section 6.3), named as S53-47 says (the interface's parameter names in lower case, words joined by underscores, "ON/OFF" left out, ">" written `to`, the document's misprints corrected, the ten UNISON NOTE parameters one list):
+**SRV-37. A synth53 program as named fields.** the synth53 patch type's `Fields` form MUST hold the synth53 program type, with exactly these 57 fields, which carry the 66 program parameters other than parameter 20 (the ten UNISON NOTE parameters in one list), each an integer in its parameter's stated range (S53-27; `synth53-synth52-synth51.md` section 6.3), named as S53-47 says (the interface's parameter names in lower case, words joined by underscores, "ON/OFF" left out, ">" written `to`, the document's misprints corrected, the ten UNISON NOTE parameters one list):
 
 | Field | Type and range | Parameter |
 |---|---|---|
@@ -584,19 +584,19 @@ Parameter 20, FILTER REV SELECT, MUST NOT be a field: from fields the server MUS
 - Source: S53-27, S53-33, S53-38, S53-47; section 6.3 of the family document.
 - Verification: A test builds S53-30's default program from fields for each kind and checks the 128 bytes (parameter 20 per kind); each field one above its maximum refused `out_of_range` with its path.
 
-**SRV-38. A synth53 program as bytes, and a synth53 bank.** `Synth53Patch::Bytes` MUST be exactly the 157 bytes of an edit buffer dump (`F0 01 31 03`, 152 packed bytes, `F7`; S53-29), unpacked and checked by S53-31 and S53-33 with the engine's check (every parameter within its maximum, every reserved and padding byte 0; parameter 20 either value, S53-38), and refused with `invalid_patch`, naming the parameter, when it fails. `Synth53Bank` MUST be either `patches`, `{ "form": "patches", "group": g, "patches": [ … ] }`, `group` a `u8` 0 to 9 and 1 to 40 `Synth53Patch`, patch k being program k of group g; or `bytes`, 1 to 40 program dumps of 159 bytes back to back (`F0 01 31 02`, group, program, 152 packed bytes, `F7`; S53-28), every one of the same group and each of a different program number, refused with `invalid_bank`, naming the dump, when two groups or a repeated program appear or a dump fails S53-28 or S53-33. When it builds a bank from `patches` the server MUST write each program as a program dump carrying `g` and its position k, packed by S53-32.
+**SRV-38. A synth53 program as bytes, and a synth53 bank.** the synth53 patch type's `Bytes` form MUST be exactly the 157 bytes of an edit buffer dump (`F0 01 31 03`, 152 packed bytes, `F7`; S53-29), unpacked and checked by S53-31 and S53-33 with the engine's check (every parameter within its maximum, every reserved and padding byte 0; parameter 20 either value, S53-38), and refused with `invalid_patch`, naming the parameter, when it fails. The synth53 bank type MUST be either `patches`, `{ "form": "patches", "group": g, "patches": [ … ] }`, `group` a `u8` 0 to 9 and 1 to 40 the synth53 patch type, patch k being program k of group g; or `bytes`, 1 to 40 program dumps of 159 bytes back to back (`F0 01 31 02`, group, program, 152 packed bytes, `F7`; S53-28), every one of the same group and each of a different program number, refused with `invalid_bank`, naming the dump, when two groups or a repeated program appear or a dump fails S53-28 or S53-33. When it builds a bank from `patches` the server MUST write each program as a program dump carrying `g` and its position k, packed by S53-32.
 - Reason: S53-26 (a), S53-28, S53-29, S53-47.
 - Source: S53-25, S53-26, S53-28, S53-29, S53-31, S53-32, S53-33, S53-38, S53-47.
 - Verification: The tests of S53-28 and S53-29 through the server; a bank of 40 programs of group 3 in both forms gives identical records; a bank given as bytes with two groups is refused.
 
-**SRV-39. synth53's named parameters.** `Synth53Parameter` MUST have one variant for each field of `Synth53Program` except `unison_notes`, named as the field and holding its type and range, and ten variants `unison_note_1` to `unison_note_10` (parameters 55 to 64, each 0 to 10): 56 + 10 = 66 variants, one for each program parameter but parameter 20. The server MUST write each as the parameter's NRPN sequence: controllers 99 and 98 the parameter number's high and low seven bits, then 6 and 38 the value's high and low seven bits, at one tick (MIDI-37 (c)).
+**SRV-39. synth53's named parameters.** the synth53 parameter type MUST have one variant for each field of the synth53 program type except `unison_notes`, named as the field and holding its type and range, and ten variants `unison_note_1` to `unison_note_10` (parameters 55 to 64, each 0 to 10): 56 + 10 = 66 variants, one for each program parameter but parameter 20. The server MUST write each as the parameter's NRPN sequence: controllers 99 and 98 the parameter number's high and low seven bits, then 6 and 38 the value's high and low seven bits, at one tick (MIDI-37 (c)).
 - Reason: The adopted interface prefers NRPN for every program parameter ("NRPNs are the preferred method … since they cover the complete range of all parameters", Prophet-5 MIDI, page 1; MIDI-72); MIDI-18.
 - Source: S53-22, S53-23; MIDI-18, MIDI-37, MIDI-72.
 - Verification: A test sends every variant and checks the four control changes written.
 
 ### 3.11 synth8
 
-**SRV-40. A synth8 patch as named fields.** `Synth8Patch::Fields` MUST hold `Synth8Panel`, with exactly these 42 fields, each a `u8` 0 to 127, the value of the controller `synth8.md`, S8-23, gives, its meaning the law of S8-21 and S8-30:
+**SRV-40. A synth8 patch as named fields.** the synth8 patch type's `Fields` form MUST hold the synth8 panel type, with exactly these 42 fields, each a `u8` 0 to 127, the value of the controller `synth8.md`, S8-23, gives, its meaning the law of S8-21 and S8-30:
 
 | Byte | Field | Panel control, controller |
 |---|---|---|
@@ -647,21 +647,21 @@ Parameter 20, FILTER REV SELECT, MUST NOT be a field: from fields the server MUS
 - Source: S8-16, S8-21, S8-23, S8-30; DEC-6476 (controller 57 is the VCO-2 NORMAL / LOW FREQ switch, controller 63 a second controller of the RANGE knob).
 - Verification: A test decodes S8-22's default patch from its 42 bytes into fields and back.
 
-**SRV-41. A synth8 patch as bytes, and a synth8 bank.** `Synth8Patch::Bytes` MUST be exactly 42 bytes, each 0 to 127, carried unchanged, else refused with `invalid_patch`. `Synth8Bank` MUST be either `patches`, 1 to 64 `Synth8Patch`; or `bytes`, 1 to 64 patches of 42 bytes back to back (a multiple of 42, at most 2,688), refused with `invalid_bank` otherwise (S8-29 (a)).
+**SRV-41. A synth8 patch as bytes, and a synth8 bank.** the synth8 patch type's `Bytes` form MUST be exactly 42 bytes, each 0 to 127, carried unchanged, else refused with `invalid_patch`. The synth8 bank type MUST be either `patches`, 1 to 64 the synth8 patch type; or `bytes`, 1 to 64 patches of 42 bytes back to back (a multiple of 42, at most 2,688), refused with `invalid_bank` otherwise (S8-29 (a)).
 - Reason: S8-23, S8-29.
 - Source: S8-23, S8-29; MIDI-56.
 - Verification: A bank of 1 and of 64 patches in both forms; 65 refused.
 
-**SRV-42. synth8's named parameters.** `Synth8Parameter` MUST have one variant for each field of `Synth8Panel`, named as the field, each a `u8` 0 to 127. The server MUST write each as the control change of its controller on the event's channel, which MUST be 1 (the upper half) or 2 (the lower half); a `patch` or `parameter` event on channels 3 to 16 MUST be refused with `not_taken` (S8-2). An inline `patch` event MUST be written as the 42 control changes of S8-27, in byte order, on its channel, at one tick.
+**SRV-42. synth8's named parameters.** the synth8 parameter type MUST have one variant for each field of the synth8 panel type, named as the field, each a `u8` 0 to 127. The server MUST write each as the control change of its controller on the event's channel, which MUST be 1 (the upper half) or 2 (the lower half); a `patch` or `parameter` event on channels 3 to 16 MUST be refused with `not_taken` (S8-2). An inline `patch` event MUST be written as the 42 control changes of S8-27, in byte order, on its channel, at one tick.
 - Reason: S8-2, S8-16, S8-27; MIDI-18, MIDI-60, MIDI-70.
 - Source: S8-2, S8-16, S8-27; MIDI-70.
 - Verification: A test sends every variant on channels 1 and 2 and checks the control change; on channel 3 checks the refusal.
 
 ### 3.12 synth80
 
-**SRV-43. A synth80 patch as named fields, and the preset tones.** `Synth80Patch::Fields` MUST hold `Synth80Panel`, with exactly these fields: `channel_1` and `channel_2`, each a `Synth80Tone`; and the 33 master fields below, each a `u8` 0 to 127, the value of the controller `synth80.md`, S80-33, gives. `Synth80Tone` MUST be an internally tagged enum (`tag = "form"`) of two variants: `fields`, a `Synth80ToneFields` of the 26 fields below; and `preset`, `{ "form": "preset", "name": … }`, `name` a `Synth80Preset`, one of the 22 preset tones of S80-42, whose 26 values the server takes from the engine's `presets::PRESETS` (S80-42). A preset MUST be accepted for either channel (S80-42: "MAY be accepted for the other").
+**SRV-43. A synth80 patch as named fields, and the preset tones.** the synth80 patch type's `Fields` form MUST hold the synth80 panel type, with exactly these fields: `channel_1` and `channel_2`, each a synth80 tone type; and the 33 master fields below, each a `u8` 0 to 127, the value of the controller `synth80.md`, S80-33, gives. The synth80 tone type MUST be an internally tagged enum (`tag = "form"`) of two variants: `fields`, a synth80 tone fields type of the 26 fields below; and `preset`, `{ "form": "preset", "name": … }`, `name` a synth80 preset type, one of the 22 preset tones of S80-42, whose 26 values the server takes from the engine's `presets::PRESETS` (S80-42). A preset MUST be accepted for either channel (S80-42: "MAY be accepted for the other").
 
-`Synth80ToneFields`, each `u8` 0 to 127 (bytes 0 to 25 for channel I, 26 to 51 for channel II; controllers of S80-10 for channel I and channel II):
+The synth80 tone fields type, each `u8` 0 to 127 (bytes 0 to 25 for channel I, 26 to 51 for channel II; controllers of S80-10 for channel I and channel II):
 
 | Field | Control | Ch. I byte, controller | Ch. II byte, controller |
 |---|---|---|---|
@@ -692,7 +692,7 @@ Parameter 20, FILTER REV SELECT, MUST NOT be a field: from fields the server MUS
 | `after_brilliance` | AFTER BRILLIANCE | 24, 65 | 50, 91 |
 | `after_level` | AFTER LEVEL | 25, 66 | 51, 92 |
 
-The master fields of `Synth80Panel`, each `u8` 0 to 127:
+The master fields of the synth80 panel type, each `u8` 0 to 127:
 
 | Byte | Field | Control, controller |
 |---|---|---|
@@ -730,17 +730,17 @@ The master fields of `Synth80Panel`, each `u8` 0 to 127:
 | 83 | `tremolo_chorus_speed` | TREMOLO/CHORUS SPEED, 30 (NeoTeletext's own) |
 | 84 | `tremolo_chorus_depth` | TREMOLO/CHORUS DEPTH, 31 (NeoTeletext's own) |
 
-`Synth80Preset` MUST be exactly these 22 values, from S80-42's lists: channel I's row `string_1`, `string_3`, `brass_1`, `flute`, `electric_piano`, `clavichord_1`, `harpsichord_1`, `organ_1`, `guitar_1`, `funky_1`, `funky_3`; channel II's row `string_2`, `string_4`, `brass_2`, `brass_3`, `bass`, `clavichord_2`, `harpsichord_2`, `organ_2`, `guitar_2`, `funky_2`, `funky_4`.
-- Reason: S80-41 (e): one name for each of the 85 controls, the names being this document's; S80-42: a channel's 26 tone values from the name of any preset tone, through the server; S80-43: a patch built from two tones. A tone is an object of its own so that a preset can stand in its place. The fields are the controllers' values, as for synthD and synth8.
+The synth80 preset type MUST be exactly these 22 values, from S80-42's lists: channel I's row `string_1`, `string_3`, `brass_1`, `flute`, `electric_piano`, `clavichord_1`, `harpsichord_1`, `organ_1`, `guitar_1`, `funky_1`, `funky_3`; channel II's row `string_2`, `string_4`, `brass_2`, `brass_3`, `bass`, `clavichord_2`, `harpsichord_2`, `organ_2`, `guitar_2`, `funky_2`, `funky_4`.
+- Reason: S80-41 (e): one name for each of the 85 controls, the names being this document's; S80-42: a channel's 26 tone values from the name of any preset tone, through the server; S80-43: a patch built from two tones. A tone is an object of its own so that a preset can stand in its place. The fields are the controllers' values, as for synthd and synth8.
 - Source: S80-10, S80-11, S80-18, S80-20, S80-33, S80-41, S80-42, S80-43.
 - Verification: The test of S80-42 ("BRASS 1" for channel I and "BRASS 3" for channel II, bytes 0 to 25 and 26 to 51 equal to the two `PRESETS` tones); S80-45's default patch from fields equals its 85 bytes.
 
-**SRV-44. A synth80 patch as bytes, and a synth80 bank.** `Synth80Patch::Bytes` MUST be exactly 85 bytes, each 0 to 127, carried unchanged, else refused with `invalid_patch`. `Synth80Bank` MUST be either `patches`, 1 to 128 `Synth80Patch`; or `bytes`, 1 to 128 patches of 85 bytes back to back (at most 10,880), refused with `invalid_bank` otherwise (S80-41 (a)).
+**SRV-44. A synth80 patch as bytes, and a synth80 bank.** the synth80 patch type's `Bytes` form MUST be exactly 85 bytes, each 0 to 127, carried unchanged, else refused with `invalid_patch`. The synth80 bank type MUST be either `patches`, 1 to 128 the synth80 patch type; or `bytes`, 1 to 128 patches of 85 bytes back to back (at most 10,880), refused with `invalid_bank` otherwise (S80-41 (a)).
 - Reason: S80-33, S80-41.
 - Source: S80-33, S80-41; MIDI-56.
 - Verification: A bank of 1 and of 128 patches in both forms; 129 refused.
 
-**SRV-45. synth80's named parameters.** `Synth80Parameter` MUST have one variant for each master field of `Synth80Panel`, named as the field, and one for each tone field of each channel, named `channel_1_<field>` and `channel_2_<field>`: 33 + 52 = 85 variants, each a `u8` 0 to 127. The server MUST write each as the control change of its controller. An inline `patch` event MUST be written as the 85 control changes of S80-40, in byte order, at one tick.
+**SRV-45. synth80's named parameters.** the synth80 parameter type MUST have one variant for each master field of the synth80 panel type, named as the field, and one for each tone field of each channel, named `channel_1_<field>` and `channel_2_<field>`: 33 + 52 = 85 variants, each a `u8` 0 to 127. The server MUST write each as the control change of its controller. An inline `patch` event MUST be written as the 85 control changes of S80-40, in byte order, at one tick.
 - Reason: S80-10, S80-11, S80-18, S80-20, S80-40; MIDI-18, MIDI-60.
 - Source: The same.
 - Verification: A test sends every variant and checks the control change.
@@ -843,7 +843,7 @@ It MUST NOT be sent for a live sound, an events message or a bank.
 
 ### 4.2 Packing patches
 
-**SRV-55. The server packs every patch through the engine.** From a patch in the `fields` form the server MUST build the engine's value of that family's patch and call the engine's packer, which MUST write the adopted interface's form: synth7, the single-voice dump of S7-38 (and the packed voice of S7-46 to S7-48 inside a 32-voice dump); synth106 and synth60, the messages of S106-13 and S106-31; synthD, the 60 values of SD-22; synth53, the 128-byte program of S53-33 packed into 152 bytes by S53-32, inside an edit buffer dump (S53-29) or a program dump (S53-28); synth8, the 42 values of S8-23; synth80, the 85 values of S80-33; synth6581 and synth8580, the register data message of S6581-10 to S6581-13. No packing code MUST exist in the server or in either kit.
+**SRV-55. The server packs every patch through the engine.** From a patch in the `fields` form the server MUST build the engine's value of that family's patch and call the engine's packer, which MUST write the adopted interface's form: synth7, the single-voice dump of S7-38 (and the packed voice of S7-46 to S7-48 inside a 32-voice dump); synth106 and synth60, the messages of S106-13 and S106-31; synthd, the 60 values of SD-22; synth53, the 128-byte program of S53-33 packed into 152 bytes by S53-32, inside an edit buffer dump (S53-29) or a program dump (S53-28); synth8, the 42 values of S8-23; synth80, the 85 values of S80-33; synth6581 and synth8580, the register data message of S6581-10 to S6581-13. No packing code MUST exist in the server or in either kit.
 - Reason: DEC-6462 items 1 and 3: the server packs; MIDI-21: the engine's functions are the one implementation.
 - Source: MIDI-14, MIDI-54; S7-38, S7-46 to S7-48, S106-13, S106-31, SD-22, S53-29, S53-32, S53-33, S8-23, S80-33, S6581-10 to S6581-13.
 - Verification: The round-trip tests of each family's section; inspection.
@@ -866,7 +866,7 @@ It MUST NOT be sent for a live sound, an events message or a bank.
 |---|---|---|
 | synth7 | 2 | Programs 0 to 31 reach bank index 0 and 32 to 63 bank index 1 (S7-50, which itself requires this refusal) |
 | synth106, synth60 | 1 | There is no bank select; programs 0 to 127 reach bank index 0 only (S106-10) |
-| synthD | 1 | There is no bank select; programs 0 to 127 reach the bank (SD-12) |
+| synthd | 1 | There is no bank select; programs 0 to 127 reach the bank (SD-12) |
 | synth53, synth52, synth51 | 10 | One bank a group, groups 0 to 9, chosen by controller 32 (S53-13, S53-26); no two of one group (`duplicate`) |
 | synth8 | 1 | One bank of up to 64 patches (S8-29) |
 | synth80 | 3 | Controller 0 values 0 to 2 choose among three banks (S80-36) |
@@ -899,11 +899,11 @@ A sound of these families naming no bank at all MUST be refused with `too_short`
 **SRV-63. Bank dumps lifted out of a stored sound's music.** The server MUST take out of a stored sound's music, before placing its events, each system exclusive message that is one of the family's bank-image messages and stands before the sound's first note on, and make a bank of each as if a bank message had sent it, with the name `lift_banks` gives it (SRV-15), naming it as the sound's next bank index. The messages lifted MUST be, per family:
 - synth7: a 32-voice dump (S7-41), each one a bank of its own;
 - the synth53 family: program dumps (S53-28), all those of one group making one bank, in the order their groups first appear;
-- the synth106 family, synthD, synth8 and synth80: none (the synth106 family's function type `30` message is its inline patch, MIDI-60, and the others take no system exclusive).
+- the synth106 family, synthd, synth8 and synth80: none (the synth106 family's function type `30` message is its inline patch, MIDI-60, and the others take no system exclusive).
 A bank dump after the first note on, or any bank dump in a live sound's events, MUST be refused with `bank_dump_after_note`, naming its time. A lifted bank MUST be checked as SRV-60 says.
-- Reason: MIDI-58, which leaves to the family document which messages are bank dumps. A Juno-106 patch message is both a bank image's unit and the interface's inline patch; taken as the inline patch it means what the instrument does with it, so it is not lifted.
+- Reason: MIDI-58, which leaves to the family document which messages are bank dumps. A synth106 patch message is both a bank image's unit and the interface's inline patch; taken as the inline patch it means what the instrument does with it, so it is not lifted.
 - Source: MIDI-58; S7-41, S7-42, S53-28, S106-13, S106-38.
-- Verification: The test of MIDI-58 (a file that begins with a DX7 32-voice dump and plays program 5); a test with three Prophet-5 program dumps of groups 2, 2 and 4 before the first note makes two banks; a dump after a note is refused.
+- Verification: The test of MIDI-58 (a file that begins with a synth7 32-voice dump and plays program 5); a test with three synth53 program dumps of groups 2, 2 and 4 before the first note makes two banks; a dump after a note is refused.
 
 ### 4.4 Blocks
 
@@ -1013,12 +1013,12 @@ A bank dump after the first note on, or any bank dump in a live sound's events, 
 **SRV-83. Meta events, escapes and system exclusive in a file.** The server MUST use set tempo and end of track, drop every other meta event, join a system exclusive message split across `F0` and `F7` continuation events into one message at the time of its first part (at most `MOST_JOINED_SYSEX_BYTES`, 16,384), drop `F7` escape events that are not continuations, and then treat each message as a timed event (SRV-24), lift it into a bank (SRV-63) or refuse it (MIDI-115, MIDI-117).
 - Reason: MIDI-115, MIDI-117.
 - Source: The same.
-- Verification: The tests of MIDI-115 and MIDI-117 (a DX7 32-voice dump split into five packets at a file's start, lifted into a bank).
+- Verification: The tests of MIDI-115 and MIDI-117 (a synth7 32-voice dump split into five packets at a file's start, lifted into a bank).
 
 **SRV-84. What a file holds that the synthesizer does not take.** The server MUST drop, and count by kind in `sound_built`'s `dropped` (SRV-47), every message of a file the family does not take, every message of a channel the channel map maps to none, every system common and real-time message inside an escape, every other escape, and every meta event other than set tempo and end of track; it MUST NOT refuse a file for them (MIDI-118). A message the family takes but whose content is faulty (an inline patch failing its check, a value outside its range) MUST still be refused.
 - Reason: MIDI-118: files are made for many instruments; but a message the synthesizer would act on and play wrongly is a fault of the file, which the author must learn of.
 - Source: MIDI-118, MIDI-63.
-- Verification: The test of MIDI-118 (one message of each kind a synthD sound does not take; the report checked); a file holding a DX7 voice with a wrong checksum is refused.
+- Verification: The test of MIDI-118 (one message of each kind a synthd sound does not take; the report checked); a file holding a synth7 voice with a wrong checksum is refused.
 
 **SRV-85. A file's bounds and its length.** The server MUST refuse a file of more than `MOST_MIDI_FILE_BYTES` (1,048,576) bytes, more than `MOST_MIDI_FILE_TRACKS` (1,024) tracks or more than `MOST_MIDI_FILE_EVENTS` (100,000) events, meta events and dropped messages counted, with `midi_file_too_large`; a chunk or event whose stated length passes the file's end, a variable-length quantity of more than `MOST_FILE_VLQ_BYTES` (4) bytes, or a data byte with no status, with `midi_file_malformed`; and it MUST believe no length past the bytes it has. The sound's length MUST be the later of the last event's tick and the last end-of-track's tick, plus the tail, as SRV-9 says; a file given with `length_us` MUST have every event and every end of track within it, or be refused with `beyond_length`.
 - Reason: MIDI-119, MIDI-120.
@@ -1156,7 +1156,7 @@ The target `instrument_sound` MUST be deleted with protocol 12's kinds, its corp
 
 ### 4.14 What is removed
 
-**SRV-99. Protocol 12's synthesizer kinds are removed from the server.** In the commit that makes protocol 13's sound messages, the server MUST delete: the `Sound` variants `Synth6581Blocks`, `Synth8580Blocks`, `Synth7Blocks`, `Synth106Blocks`, `Synth60Blocks`, `SynthDBlocks`, `Synth53Blocks`, `Synth52Blocks`, `Synth51Blocks`, `Synth8Blocks`, `Synth80Blocks`; the types `Synth6581BlocksSound`, `Synth7BlocksSound`, `SynthSound`, `SynthLiveSound`, `SynthBlocksSound`, `SynthBankSound` and the enum `Synth` with its `codec`, `model` and `patch_bytes`; the protocol 12 shapes of `Synth6581Sound`, `Synth6581LiveSound`, `Synth7Sound`, `Synth7LiveSound`, `Synth7BankSound`, `Synth8Sound` and `Synth8LiveSound` (their names are reused for protocol 13's types); the constants `SYNTH6581_IMAGE_BYTES`, `SYNTH6581_IMAGES_PER_BLOCK`, `SYNTH7_SLOT_BYTES`, `SYNTH7_MOST_SLOTS`, `SYNTH7_PATCH_BYTES`, `SYNTH7_MOST_PATCHES`, `SYNTH106_PATCH_BYTES`, `SYNTHD_PATCH_BYTES`, `SYNTH53_PATCH_BYTES`, `SYNTH8_PATCH_BYTES`, `SYNTH80_PATCH_BYTES`, `SYNTH_MOST_PATCHES`; `protocol/check/instrument.rs` and `protocol/check/instrument/patch.rs`; `sound/instrument.rs`; the fuzz target `instrument_sound`; and every test of those. No alias, no compatibility path and no second reader of version 12 MUST remain.
+**SRV-99. Protocol 12's synthesizer kinds are removed from the server.** In the commit that makes protocol 13's sound messages, the server MUST delete: the `Sound` variants for the blocks of synth6581, synth8580, synth7, synth106, synth60, synthd, synth53, synth52, synth51, synth8 and synth80; the synth6581 and synth7 blocks sound types, the types `SynthSound`, `SynthLiveSound`, `SynthBlocksSound`, `SynthBankSound` and the enum `Synth` with its `codec`, `model` and `patch_bytes`; the protocol 12 shapes of the synth6581 sound type, the synth6581 live sound type, the synth7 sound type, the synth7 live sound type, the synth7 bank sound type, the synth8 sound type and the synth8 live sound type (their names are reused for protocol 13's types); the constants of synth6581's image length and images per block, synth7's slot length, most slots, patch length and most patches, the patch lengths of synth106, synthd, synth53, synth8 and synth80, and `SYNTH_MOST_PATCHES`; `protocol/check/instrument.rs` and `protocol/check/instrument/patch.rs`; `sound/instrument.rs`; the fuzz target `instrument_sound`; and every test of those. No alias, no compatibility path and no second reader of version 12 MUST remain.
 - Reason: DEVELOPMENT.md section 2.1 ("No compatibility shims … delete what is replaced in the same change"); MIDI-111.
 - Source: `protocol.rs`, `protocol/check/instrument.rs`, `sound/instrument.rs`, `fuzz/fuzz_targets/instrument_sound.rs` at `df662b9`.
 - Verification: A search of the server for each name finds only protocol 13's types of the reused names.
@@ -1202,7 +1202,7 @@ Of the program-facing interface the architecture and the family documents descri
 | Running status carried from one `raw` event into another | Each event is read alone, as each block is (MIDI-12) | SRV-13 |
 | A restatement made for one joining connection | DEC-6465 answer 4; MIDI-100 | SRV-69 |
 | A request number on a sound message, and an answer to each accepted sound but `sound_built` | DEC-6477 typescript answer 3: sound calls stay unanswered; a refusal and `sound_built` name the sound instead | SRV-47, SRV-48 |
-| Global settings of the adopted interfaces (the DX7's function mode settings beyond parameters 64 to 77, the Prophet-5's NRPN 4,096 to 4,109, Deckard's Dream's global bend range) | Each family document leaves them out with its reason; no event variant or parameter names them | S7-33, S53-27, S80-7 |
+| Global settings of the adopted interfaces (synth7's function mode settings beyond parameters 64 to 77, synth53's NRPN 4,096 to 4,109, Deckard's Dream's global bend range) | Each family document leaves them out with its reason; no event variant or parameter names them | S7-33, S53-27, S80-7 |
 | A `sound_built` answer for live sounds and banks | Their sizes are what the program sent or does not end; the refusal is the only answer a program needs | SRV-47 |
 | Any check in a kit beyond the schema | DEC-6462 item 3 | SRV-52 |
 
@@ -1219,11 +1219,11 @@ Each item exists because neither MIDI 1.0, Standard MIDI Files 1.0, the architec
 5. **A bank select only as fields of a program change, and a parameter number only with its data or step** (SRV-10), so that MIDI-37's groups cannot be split by the shape of a typed event.
 6. **The value 0 written for controllers 96 and 97** (SRV-11).
 7. **Running status bounded to one `raw` event** (SRV-13).
-8. **The named fields of the control-value families as controller values** (SRV-34, SRV-40, SRV-43): synthD's, synth8's and synth80's fields carry the value of their controller (or pair) by name, not a decoded position, so that fields and bytes round-trip exactly (DEC-6477 answer 1).
+8. **The named fields of the control-value families as controller values** (SRV-34, SRV-40, SRV-43): synthd's, synth8's and synth80's fields carry the value of their controller (or pair) by name, not a decoded position, so that fields and bytes round-trip exactly (DEC-6477 answer 1).
 9. **synth7's operators listed operator 1 first** (SRV-26), and the voice name as printable text in the fields form.
 10. **synth53's parameter 20 left out of the named fields** and written from the kind (SRV-37), because a field the server overwrites would be the revision field DEC-6461 item 3 removed; S53-47 spoke of 67 named parameters.
 11. **synth80's tone as fields or a preset name** (SRV-43), the form S80-42 and S80-43 ask the server to support.
-12. **synth60's switch parameters written as JU-06A controllers** (SRV-33), so that a real-time change of one switch does not reset another (S106-32).
+12. **synth60's switch parameters written as controllers of the adopted map** (SRV-33), so that a real-time change of one switch does not reset another (S106-32).
 13. **The most banks of each family** (SRV-58), stated by `synth7.md` for synth7 and here for the rest, by the same reason.
 14. **The bank table, the live table and sending a bank on demand** (SRV-59, SRV-61, SRV-72), which MIDI-57 and MIDI-20 imply but do not specify.
 15. **Which system exclusive messages are lifted as bank dumps** (SRV-63): synth7's 32-voice dump and the synth53 family's program dumps, and not the synth106 family's patch message.
@@ -1243,9 +1243,9 @@ Each item exists because neither MIDI 1.0, Standard MIDI Files 1.0, the architec
 
 Every question of this section was answered by DEC-6477 (18 November 2026, at the owner's delegation; decided under DEC-7854 on 6 December 2026); each answer is recorded under its question, and the requirements cited follow it.
 
-**1. Named fields of synthD, synth8 and synth80: controller values, or typed positions?** *Answered by DEC-6477 (answer 1): option A, raw controller values, as written (SRV-34, SRV-40, SRV-43).*
-- *Option A* (written): every field is its controller's value, 0 to 127 (synthD's pairs 0 to 16,383); a switch is "off" at 0 to 63 and a selector's position follows the family document's bands. Exact round trip with the bytes form; the interface's own units (DEC-6453); nothing for the server to scale.
-- *Option B:* switches as `bool` and selectors as enums of their positions (for example synthD's oscillator ranges as `lo`, `feet_32`, `feet_16`, `feet_8`, `feet_4`, `feet_2`), the server writing canonical values. Friendlier to write; the bands of S8-21, S8-30, S80-15 and SD-20 move into the schema, and a value read back from bytes that is not canonical cannot be shown exactly.
+**1. Named fields of synthd, synth8 and synth80: controller values, or typed positions?** *Answered by DEC-6477 (answer 1): option A, raw controller values, as written (SRV-34, SRV-40, SRV-43).*
+- *Option A* (written): every field is its controller's value, 0 to 127 (synthd's pairs 0 to 16,383); a switch is "off" at 0 to 63 and a selector's position follows the family document's bands. Exact round trip with the bytes form; the interface's own units (DEC-6453); nothing for the server to scale.
+- *Option B:* switches as `bool` and selectors as enums of their positions (for example synthd's oscillator ranges as `lo`, `feet_32`, `feet_16`, `feet_8`, `feet_4`, `feet_2`), the server writing canonical values. Friendlier to write; the bands of S8-21, S8-30, S80-15 and SD-20 move into the schema, and a value read back from bytes that is not canonical cannot be shown exactly.
 - *Recommendation:* A now. B can be added later as a third `form` of the patch without breaking A, at the cost of a protocol version.
 
 **2. Should the server keep a live sound within the receiver's ring?** *Answered by DEC-6477 (answer 2): option B, as `integration.md` INT-18 has it, against this document's first recommendation: the server holds completed blocks and sends each at most 25 blocks ahead of the live sound's clock, because DEC-6462 puts the work in the server and a thin kit cannot know a receiver's ring. SRV-74, SRV-77 and SRV-90 are amended accordingly.*

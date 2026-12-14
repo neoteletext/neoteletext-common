@@ -30,7 +30,7 @@ Which instrument each synthesizer models is said once, in `synthesizers.md` in t
 | Decision | What this document takes from it |
 |---|---|
 | DEC-6462 | The Rust server is the core of the synthesizers' programming interface; a program sends structured, typed JSON (a patch as named, typed fields or as its standard system exclusive; music as timed MIDI events or a Standard MIDI File; a bank as a list of patches or its dump; play, stop, gain); the server validates it, builds blocks and records, splits long system exclusive into bank objects and restates for late joiners; the kits are thin: types generated from, or checked against, the server's schema, and the calls that send them; no instrument logic; **the TypeScript and Python kits are equals, neither can do what the other cannot**; the Python and TypeScript documents describe the generated types and how to call them. |
-| DEC-6461 | The eleven names, each a kind of its own: synth6581, synth8580, synth7, synth106, synth60, synthD (`synthd` in identifiers), synth53, synth52, synth51, synth8, synth80. |
+| DEC-6461 | The eleven names, each a kind of its own: synth6581, synth8580, synth7, synth106, synth60, synthd, synth53, synth52, synth51, synth8, synth80. |
 | DEC-6453 | Every synthesizer is programmed exactly as its adopted interface does it; a Python program therefore sends the adopted interface's own messages and patch forms, never a form of the kit's. |
 | DEC-6464 version 2, DEC-6465, DEC-6473 | The common MIDI behaviours and the answers to the family documents' open questions; nothing here depends on them except that the worked examples obey them. |
 | DEC-6471 | Program protocol 13 also removes cookies and the server session (`viewer-state.md`); the Python kit takes those changes in the same release (PY-55). |
@@ -197,7 +197,7 @@ The choice and its reasons are in PY-7; open question 3 records the alternatives
 | `"$ref": "#/$defs/Name"` | The class or alias `Name` |
 | `"anyOf": [A, {"type": "null"}]` | `A \| None` |
 | `"anyOf"` or `"oneOf"` of other members | A type alias of the union of the members' types |
-| A `oneOf` or `anyOf` member that is an object with a string `const` in a property named `type`, `kind`, `event` or `form` (the tag of a tagged union) | A class named by PY-10 rule 2 (`Sound` and `synth7_bank` give `SoundSynth7Bank`) |
+| A `oneOf` or `anyOf` member that is an object with a string `const` in a property named `type`, `kind`, `event` or `form` (the tag of a tagged union) | A class named by PY-10 rule 2 (`Sound` and `play` give `SoundPlay`) |
 | `allOf` of a `$ref` and an object (what `schemars` writes for a tagged enum's variant that is a named type) | One `TypedDict` class holding the referenced class's keys and the object's, by inheritance from the referenced class |
 | `minimum`, `maximum`, `minLength`, `maxLength`, `minItems`, `maxItems`, `pattern` | Not a type: written in the key's comment (`# 0 to 255`, `# at most 64 items`, `# pattern ^[0-9A-F]{3}$`); held at run time by validation (PY-35) |
 | `description` | The class's docstring, or the key's comment, as the schema words it |
@@ -210,10 +210,10 @@ The choice and its reasons are in PY-7; open question 3 records the alternatives
 - Verification: A generator test for each row, on a schema of that one construct; a test that a schema with `patternProperties` (one construct `schemars` does not emit here) stops the generator naming it; the generated module type-checks under `mypy --strict`.
 
 **PY-10. Names.** The generated types MUST be named by these rules, which are word for word the same in `typescript.md` TS-10 and `python.md` PY-10, so that a type has one name in both kits:
-1. Each definition of the schema's `$defs` MUST be one type under its own name, which is the server's Rust type's name (`Refused`, `Rule`, `Sound`, `Synth7BankSound`, `Synth106Panel`, `Synth106Event`).
-2. Each branch of a tagged union, that is of a `oneOf` or `anyOf` whose branches each hold a string `const` in a property named `type`, `kind`, `event` or `form`, MUST be one type, the branch whole with its tag, named the union's name followed by the tag's value in upper camel case: the value's parts between underscores, each with its first letter a capital and the rest as written (`Sound` and `synth7_bank` give `SoundSynth7Bank`; `Sound` and `synthd` give `SoundSynthd`; `ProgramMessage` and `sound` give `ProgramMessageSound`; `Synth106Event` and `note_on` give `Synth106EventNoteOn`; `Synth106Patch` and `fields` give `Synth106PatchFields`).
-3. Any other object or union the schema writes inline MUST be named its enclosing type's name followed by its property's name in upper camel case (a union written inline as the property `bank` of `Synth7BankSound` is `Synth7BankSoundBank`).
-4. A member type (TS-11, PY-12) MUST be named its branch's name followed by `Member` (`SoundSynth7BankMember`, `SoundPlayMember`, `ProgramMessagePageMember`), and the union of every sound kind's member type MUST be named `SoundMember`.
+1. Each definition of the schema's `$defs` MUST be one type under its own name, which is the server's Rust type's name (`Refused`, `Rule`, `Sound`, the synth7 bank sound type, the synth106 panel type, the synth106 event type).
+2. Each branch of a tagged union, that is of a `oneOf` or `anyOf` whose branches each hold a string `const` in a property named `type`, `kind`, `event` or `form`, MUST be one type, the branch whole with its tag, named the union's name followed by the tag's value in upper camel case: the value's parts between underscores, each with its first letter a capital and the rest as written (`ProgramMessage` and `sound` give `ProgramMessageSound`; `Sound` and `play` give `SoundPlay`). Applied to a tag that names a device, such as `synth7_bank` or `synthd`, the rule wrote the device's name with a capital; DEC-8236 now writes every device name in lower case, so these documents name such a type in words (the synth7 bank wire type, the synth106 event type's note-on branch, the synth106 patch type's fields branch).
+3. Any other object or union the schema writes inline MUST be named its enclosing type's name followed by its property's name in upper camel case (a union written inline as the property `bank` of the synth7 bank sound type is the synth7 bank sound bank type).
+4. A member type (TS-11, PY-12) MUST be named its branch's name followed by `Member` (the synth7 bank member type, `SoundPlayMember`, `ProgramMessagePageMember`), and the union of every sound kind's member type MUST be named `SoundMember`.
 5. Two types MUST NOT receive one name, and no type's name MAY be a reserved word of TypeScript or of Python: the generator MUST fail, naming both paths or the word, rather than number, rename or drop a type.
 
 A key of a `TypedDict` that is a Python keyword (none is today) MUST use the functional form `TypedDict("Name", {...})`, which allows it; it is not a renaming, and the wire's key is unchanged.
@@ -226,7 +226,7 @@ A key of a `TypedDict` that is a Python keyword (none is today) MUST use the fun
 - Source: REQ-5207; PY-4.
 - Verification: Inspection of the generated module; the kit test of PY-4.
 
-**PY-12. Member types.** For every program message that has a `connections` field (`page`, `subpages`, `index`, `sound`, `author_log`, `packets`, `regis`, `regis_links`, `regis_cursor`, `naplps`, and any `server.md` adds), the generator MUST also emit a member type: the same `TypedDict` without `connections` and, for a `sound` message, without `type`, named by PY-10 rule 4 (`SoundSynth7BankMember`, `SoundPlayMember`), and a union alias `SoundMember` of every sound member type. A program MUST build only member types; the kit adds `type` and `connections` (PY-20).
+**PY-12. Member types.** For every program message that has a `connections` field (`page`, `subpages`, `index`, `sound`, `author_log`, `packets`, `regis`, `regis_links`, `regis_cursor`, `naplps`, and any `server.md` adds), the generator MUST also emit a member type: the same `TypedDict` without `connections` and, for a `sound` message, without `type`, named by PY-10 rule 4 (the synth7 bank member type, `SoundPlayMember`), and a union alias `SoundMember` of every sound member type. A program MUST build only member types; the kit adds `type` and `connections` (PY-20).
 - Reason: Who a message is for is the kit's to fill from a hearer, chunked by `start`'s `named_connections` as today (`_chunks`); the program says what, not to which connection numbers. The TypeScript kit's `sound(to, member)` takes the same split (`members.ts`, `Audience` and `SoundMember`).
 - Source: `app.py` (`_audience`, `_chunks`, `_sound`); `members.ts`.
 - Verification: A kit test that a member type built with `connections` is a `mypy` error (a test file checked by `mypy` with an expected error); a test that `sound` fills `connections`.
@@ -542,8 +542,8 @@ Each example is a complete program of section 5, kept in the kit's guide and run
 - Source: MIDI-58; MIDI-112 to MIDI-120.
 - Verification: Its test checks the member carries the file's bytes exactly and that a report given by the harness reaches the handler.
 
-**PY-72. A named parameter in a live sound (synth8 and synthD).** The kit MUST carry the example of section 5.7: a live synth8 sound in which the program moves a parameter by name (MIDI-18) as the viewer turns the wheel, and a stored synthD sound given its patch as the 60 values in the family's order.
-- Reason: The two remaining families, synth8 and synthD, and the named-parameter form of MIDI-18, which no other example shows.
+**PY-72. A named parameter in a live sound (synth8 and synthd).** The kit MUST carry the example of section 5.7: a live synth8 sound in which the program moves a parameter by name (MIDI-18) as the viewer turns the wheel, and a stored synthd sound given its patch as the 60 values in the family's order.
+- Reason: The two remaining families, synth8 and synthd, and the named-parameter form of MIDI-18, which no other example shows.
 - Source: MIDI-18; `synth8.md`; `synthd.md` SD-22.
 - Verification: Their tests check the members and the fixture.
 
@@ -690,7 +690,7 @@ A program sends a short tune for synth6581 once to each connection that opens pa
 
 ```python
 from neoteletext_app.app import App, connection_hears
-from neoteletext_app.protocol_types import SoundPlayMember, SoundSynth6581Member, Synth6581Event
+from neoteletext_app.protocol_types import SoundMember, SoundPlayMember
 
 TUNE_PAGE = 0x300
 TUNE_HANDLE = 4
@@ -704,8 +704,8 @@ PULSE_GATE_ON = 0x41
 PULSE_GATE_OFF = 0x40
 
 
-def tune() -> SoundSynth6581Member:
-    events: list[Synth6581Event] = [
+def tune() -> SoundMember:
+    events = [
         # A full register update at time 0: every register of IDs 0 to 24 written (SRV-25).
         {"event": "register_update", "time_us": 0, "registers": {
             "voice1_frequency_low": NOTES[0][0], "voice1_frequency_high": NOTES[0][1],
@@ -753,11 +753,9 @@ The viewer plays synth106 from the keyboard on page 310: the keys `a` to `k` are
 from neoteletext_app.app import App, connection_hears
 from neoteletext_app.event import Event
 from neoteletext_app.protocol_types import (
+    SoundMember,
     SoundPlayMember,
     SoundStopMember,
-    SoundSynth106EventsMember,
-    SoundSynth106LiveMember,
-    Synth106Event,
 )
 
 from .patch_by_fields import BRASS_BANK, brass_bank
@@ -779,7 +777,7 @@ class Player:
 
     def __init__(self, start_ms: int) -> None:
         self.start_ms = start_ms
-        self.pending: list[Synth106Event] = []
+        self.pending: list[dict[str, object]] = []
 
 
 class Keyboard(App):
@@ -794,7 +792,7 @@ class Keyboard(App):
         if page != KEYBOARD_PAGE:
             return
         to = connection_hears(connection)
-        live: SoundSynth106LiveMember = {"kind": "synth106_live", "handle": LIVE_HANDLE, "generation": 0, "banks": [BRASS_BANK]}
+        live: SoundMember = {"kind": "synth106_live", "handle": LIVE_HANDLE, "generation": 0, "banks": [BRASS_BANK]}
         play: SoundPlayMember = {"kind": "play", "channel": 1, "handle": LIVE_HANDLE, "generation": 0, "gain": 100, "fade_ms": 0, "loop": False, "after": False, "duck": 0, "page": "310"}
         self.sound(to, brass_bank())
         self.sound(to, live)
@@ -816,7 +814,7 @@ class Keyboard(App):
 
     async def on_wake(self) -> None:
         for connection, player in self.players.items():
-            events: SoundSynth106EventsMember = {
+            events: SoundMember = {
                 "kind": "synth106_events",
                 "handle": LIVE_HANDLE,
                 "generation": 0,
@@ -841,11 +839,11 @@ What happens: each events message is validated and written. The server writes th
 The same family: a patch given as named, typed fields (MIDI-14 form 1; SRV-30: the sixteen sliders 0 to 127, range, pulse, sawtooth, chorus, PWM source, envelope polarity, VCA control and high-pass filter), used as the one patch of a bank, which a sound of the family must name (MIDI-57), and inline as the first event of a stored phrase (MIDI-60). The module is `patch_by_fields.py`, which section 5.2 imports.
 
 ```python
-from neoteletext_app.protocol_types import SoundSynth106BankMember, SoundSynth106Member, Synth106Panel
+from neoteletext_app.protocol_types import SoundMember
 
 BRASS_BANK = 5
 
-BRASS: Synth106Panel = {
+BRASS = {
     "lfo_rate": 40, "lfo_delay": 0, "dco_lfo": 0, "dco_pwm": 0, "noise_level": 0,
     "vcf_frequency": 52, "vcf_resonance": 18, "vcf_envelope": 70, "vcf_lfo": 0, "vcf_keyboard": 64,
     "vca_level": 90, "attack": 22, "decay": 60, "sustain": 80, "release": 30, "sub_level": 40,
@@ -854,11 +852,11 @@ BRASS: Synth106Panel = {
 }
 
 
-def brass_bank() -> SoundSynth106BankMember:
+def brass_bank() -> SoundMember:
     return {"kind": "synth106_bank", "handle": BRASS_BANK, "generation": 0, "bank": {"form": "patches", "patches": [{"form": "fields", **BRASS}]}}
 
 
-def brass_phrase() -> SoundSynth106Member:
+def brass_phrase() -> SoundMember:
     return {
         "kind": "synth106",
         "handle": 7,
@@ -874,18 +872,18 @@ def brass_phrase() -> SoundSynth106Member:
     }
 ```
 
-What happens: a program sends `brass_bank()` before `brass_phrase()`. The server encodes the fields into the Juno-106's 24-byte patch message (S106-37), once for the bank image and once as one system exclusive event at tick 0, before the note on (MIDI-35); the two are identical bytes (MIDI-14). A missing field or a field out of its range is refused by the kit's schema validation before writing (PY-35); what the schema cannot state is the server's refusal (PY-38). `Synth106Panel` is the generated type of the server's `Synth106Panel` (SRV-30), and the patch's `fields` form is that type's keys beside `form`, as SRV-21's internally tagged enum writes it.
+What happens: a program sends `brass_bank()` before `brass_phrase()`. The server encodes the fields into synth106's 24-byte patch message (S106-37), once for the bank image and once as one system exclusive event at tick 0, before the note on (MIDI-35); the two are identical bytes (MIDI-14). A missing field or a field out of its range is refused by the kit's schema validation before writing (PY-35); what the schema cannot state is the server's refusal (PY-38). The synth106 panel type is the generated type of the server's synth106 panel type (SRV-30), and the patch's `fields` form is that type's keys beside `form`, as SRV-21's internally tagged enum writes it.
 
 ### 5.4 A patch by system exclusive: synth7
 
-A program has a DX7 voice as the 163 bytes of a single-voice bulk dump, as any librarian saves it, and sends it inline at the start of a stored sound (MIDI-14 form 2; MIDI-54, synth7's patch form; MIDI-60). The sound names a bank, as every sound of a family with banks must (MIDI-57): a bank of that one voice in the `patches` form, which the server fills to 32 voices with the default voice (SRV-56).
+A program has a synth7 voice as the 163 bytes of a single-voice bulk dump, as any librarian saves it, and sends it inline at the start of a stored sound (MIDI-14 form 2; MIDI-54, synth7's patch form; MIDI-60). The sound names a bank, as every sound of a family with banks must (MIDI-57): a bank of that one voice in the `patches` form, which the server fills to 32 voices with the default voice (SRV-56).
 
 ```python
 from pathlib import Path
 
-from neoteletext_app.protocol_types import SoundSynth7BankMember, SoundSynth7Member
+from neoteletext_app.protocol_types import SoundMember
 
-#: A DX7 single-voice bulk dump is 163 bytes (MIDI-54); a file of another length is not one,
+#: A synth7 single-voice bulk dump is 163 bytes (MIDI-54); a file of another length is not one,
 #: and a program should not send what it knows is wrong. The server checks the bytes.
 VOICE_DUMP_BYTES = 163
 VOICES = 9
@@ -899,11 +897,11 @@ def read_voice(voice_file: Path) -> bytes:
     return dump
 
 
-def voice_bank(voice_file: Path) -> SoundSynth7BankMember:
+def voice_bank(voice_file: Path) -> SoundMember:
     return {"kind": "synth7_bank", "handle": VOICES, "generation": 0, "bank": {"form": "patches", "patches": [{"form": "bytes", "bytes": read_voice(voice_file)}]}}
 
 
-def electric_piano(voice_file: Path) -> SoundSynth7Member:
+def electric_piano(voice_file: Path) -> SoundMember:
     return {
         "kind": "synth7",
         "handle": 8,
@@ -929,18 +927,18 @@ The length check is the program's own choice about its own file, not a kit rule.
 from pathlib import Path
 
 from neoteletext_app.app import App, page_hears
-from neoteletext_app.protocol_types import SoundSynth53BankMember, SoundSynth53Member
+from neoteletext_app.protocol_types import SoundMember
 
 BANK_HANDLE = 20
 #: Controller 32's value 1 chooses group 0 (S53-13), the group of the bank's dumps.
 GROUP_0 = 1
 
 
-def group_bank(dumps_file: Path) -> SoundSynth53BankMember:
+def group_bank(dumps_file: Path) -> SoundMember:
     return {"kind": "synth53_bank", "handle": BANK_HANDLE, "generation": 0, "bank": {"form": "bytes", "bytes": dumps_file.read_bytes()}}
 
 
-def two_programs() -> SoundSynth53Member:
+def two_programs() -> SoundMember:
     return {
         "kind": "synth53",
         "handle": 21,
@@ -972,10 +970,10 @@ The server splits the bank's dumps into the bank codec's records (MIDI-55), chec
 **synth80.** A bank given as a list of patches, each in the interface's bytes: for synth80 a patch is 85 control values in `synth80.md`'s fixed order (MIDI-54; S80-33). Three such banks are what Deckard's Dream's controller 0 chooses among (values 0 to 2; S80-36).
 
 ```python
-from neoteletext_app.protocol_types import SoundSynth80BankMember
+from neoteletext_app.protocol_types import SoundMember
 
 
-def strings_bank(patches: list[bytes]) -> SoundSynth80BankMember:
+def strings_bank(patches: list[bytes]) -> SoundMember:
     return {
         "kind": "synth80_bank",
         "handle": 30,
@@ -988,19 +986,19 @@ A sound naming banks 30, 31 and 32 as bank indexes 0, 1 and 2 then chooses bank 
 
 ### 5.6 A Standard MIDI File: synth7
 
-A program plays a Standard MIDI File made for a DX7 on synth7, its channels 1 and 2 mapped to parts 1 and 2 and every other channel dropped (MIDI-116; SRV-23). The file opens with a 32-voice bulk dump, which the server lifts into a bank with the handle the program names (MIDI-58; SRV-15); that lifted bank is the sound's only bank, so `banks` is empty and the lifted bank is bank index 0, as SRV-16 allows (DEC-6477). The program hears the server's report, `sound_built` (SRV-47), by `on_sound_built` (PY-25).
+A program plays a Standard MIDI File made for the instrument synth7 models on synth7, its channels 1 and 2 mapped to parts 1 and 2 and every other channel dropped (MIDI-116; SRV-23). The file opens with a 32-voice bulk dump, which the server lifts into a bank with the handle the program names (MIDI-58; SRV-15); that lifted bank is the sound's only bank, so `banks` is empty and the lifted bank is bank index 0, as SRV-16 allows (DEC-6477). The program hears the server's report, `sound_built` (SRV-47), by `on_sound_built` (PY-25).
 
 ```python
 from pathlib import Path
 
 from neoteletext_app.app import App, page_hears
-from neoteletext_app.protocol_types import SoundBuilt, SoundSynth7Member
+from neoteletext_app.protocol_types import SoundBuilt, SoundMember
 
 FILE_PAGE = 0x330
 LIFTED_BANK = 40
 
 
-def from_file(midi_file: Path) -> SoundSynth7Member:
+def from_file(midi_file: Path) -> SoundMember:
     return {
         "kind": "synth7",
         "handle": 41,
@@ -1027,14 +1025,14 @@ class FilePlayer(App):
 
 The kit sends the file's bytes as they are; it parses nothing (MIDI-112). The server reads the file within MIDI-119's bounds (at most 1,048,576 bytes, 1,024 tracks, 100,000 events), merges tempo (MIDI-114), joins split system exclusive (MIDI-117), lifts the leading dump into bank 40 as the sound's bank index 0, refuses a dump after the first note (MIDI-58), builds the blocks, and reports what it dropped (MIDI-118; SRV-47).
 
-### 5.7 A named parameter in a live sound, and a patch of control values: synth8 and synthD
+### 5.7 A named parameter in a live sound, and a patch of control values: synth8 and synthd
 
-**synth8.** In a live synth8 sound the viewer's mouse wheel moves the filter's cutoff by name (MIDI-18; SRV-22). The program names the parameter as SRV-42 names synth8's parameters, the field names of `Synth8Panel` (SRV-40), and gives its value; the server writes the controller the family document names for it (controller 3, S8-16). Announcing the live sound, setting `start_ms`, and advancing `until_us` by wakes between turns of the wheel are as in section 5.2, left out here.
+**synth8.** In a live synth8 sound the viewer's mouse wheel moves the filter's cutoff by name (MIDI-18; SRV-22). The program names the parameter as SRV-42 names synth8's parameters, the field names of the synth8 panel type (SRV-40), and gives its value; the server writes the controller the family document names for it (controller 3, S8-16). Announcing the live sound, setting `start_ms`, and advancing `until_us` by wakes between turns of the wheel are as in section 5.2, left out here.
 
 ```python
 from neoteletext_app.app import App, connection_hears
 from neoteletext_app.event import Event
-from neoteletext_app.protocol_types import SoundSynth8EventsMember
+from neoteletext_app.protocol_types import SoundMember
 
 LIVE8 = 50
 #: The cutoff's lowest and highest values, the program's own choice of how far the wheel moves it.
@@ -1059,7 +1057,7 @@ class Sweep(App):
         cutoff = min(HIGHEST_CUTOFF, max(LOWEST_CUTOFF, self.cutoff.get(connection, MIDDLE_CUTOFF) - event.dy))
         self.cutoff[connection] = cutoff
         time_us = (self.now() - self.start_ms[connection]) * MICROSECONDS_PER_MILLISECOND
-        events: SoundSynth8EventsMember = {
+        events: SoundMember = {
             "kind": "synth8_events",
             "handle": LIVE8,
             "generation": 0,
@@ -1072,19 +1070,19 @@ class Sweep(App):
 
 The clamp is the program's own choice of how the wheel moves; the kit checks the value only against the schema's range for `vcf_cutoff`.
 
-**synthD.** A stored synthD sound whose patch is the 60 control values in `synthd.md`'s fixed order (SD-22), given as the interface's bytes, sent inline (MIDI-60): the server writes them as the 60 control changes they stand for, at one tick (SD-26, MIDI-79). The same values are the one patch of the bank the sound names (MIDI-57).
+**synthd.** A stored synthd sound whose patch is the 60 control values in `synthd.md`'s fixed order (SD-22), given as the interface's bytes, sent inline (MIDI-60): the server writes them as the 60 control changes they stand for, at one tick (SD-26, MIDI-79). The same values are the one patch of the bank the sound names (MIDI-57).
 
 ```python
-from neoteletext_app.protocol_types import SoundSynthdBankMember, SoundSynthdMember
+from neoteletext_app.protocol_types import SoundMember
 
 BASS_BANK = 61
 
 
-def bass_bank(values: bytes) -> SoundSynthdBankMember:
+def bass_bank(values: bytes) -> SoundMember:
     return {"kind": "synthd_bank", "handle": BASS_BANK, "generation": 0, "bank": {"form": "patches", "patches": [{"form": "bytes", "bytes": values}]}}
 
 
-def bass(values: bytes) -> SoundSynthdMember:
+def bass(values: bytes) -> SoundMember:
     return {
         "kind": "synthd",
         "handle": 60,
@@ -1105,7 +1103,7 @@ def bass(values: bytes) -> SoundSynthdMember:
 ## 6. What is left out
 
 1. **An Opus encoder in the Python kit** (PY-58): not part of the synthesizers' interface; recorded as a to-do for the owner, since it leaves the kits unequal.
-2. **Helpers that build sounds** (a note layer, a scale, a tempo, a score object, a default patch, a parameter table): every one is instrument logic or a copy of the server's or a family document's data (DEC-6462 item 3, MIDI-22). A channel that wants one writes it in the channel. The TypeScript kit's `SynthScore`, `Synth6581Image`, `Synth6581Track`, the `*-patch.ts` packers and their kin are removed by `typescript.md` for the same reason and have no Python counterpart.
+2. **Helpers that build sounds** (a note layer, a scale, a tempo, a score object, a default patch, a parameter table): every one is instrument logic or a copy of the server's or a family document's data (DEC-6462 item 3, MIDI-22). A channel that wants one writes it in the channel. The TypeScript kit's `SynthScore`, the synth6581 image type, the synth6581 track type, the `*-patch.ts` packers and their kin are removed by `typescript.md` for the same reason and have no Python counterpart.
 3. **Reading a Standard MIDI File or a system exclusive file in the kit**: the server reads them (MIDI-112). A program reads a file's bytes with `Path.read_bytes` and passes them.
 4. **Checking a synthesizer message beyond the schema** in the kit (PY-38).
 5. **Dataclasses, `pydantic` models or any run-time model library** for the types (PY-8; open question 3, answered by DEC-6474 item 3).

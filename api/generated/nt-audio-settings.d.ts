@@ -1666,7 +1666,7 @@ interface SoundSettings {
   };
 }
 
-/** Each kind's preset tones by name, in their order (the CS-80's, S80-42); never for a kind that has none. */
+/** Each kind's preset tones by name, in their order (synth80's, S80-42); never for a kind that has none. */
 interface SoundPresets {
   readonly synth6581: never;
   readonly synth8580: never;
@@ -1708,7 +1708,7 @@ interface SoundPresets {
   readonly bandvocoder: never;
 }
 
-/** Each kind's drums by name (the TR-808's, S808-3); never for a kind that has none. */
+/** Each kind's drums by name (synth808's, S808-3); never for a kind that has none. */
 interface SoundDrums {
   readonly synth6581: never;
   readonly synth8580: never;

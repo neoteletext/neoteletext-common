@@ -36,7 +36,7 @@ const BOOLEAN_POSITIONS: ReadonlyMap<string, boolean> = new Map([
 ]);
 /**
  * A position named by a whole number written in decimal, which `set` also takes as that number, and no other number: the
- * vocoder's band counts, the Jupiter-8's arpeggio ranges.
+ * vocoder's band counts, synth8's arpeggio ranges.
  */
 const NUMBER_NAME = /^(?:0|[1-9][0-9]*)$/u;
 /** A name written as a TypeScript property without quotes. */
@@ -337,12 +337,12 @@ function settingsDeclarations(tables: Tables): string {
     ),
   );
   parts.push(
-    byKind("SoundPresets", "Each kind's preset tones by name, in their order (the CS-80's, S80-42); never for a kind that has none.", tables, (one) =>
+    byKind("SoundPresets", "Each kind's preset tones by name, in their order (synth80's, S80-42); never for a kind that has none.", tables, (one) =>
       names(`  readonly ${key(one.kind)}:`, one.presets),
     ),
   );
   parts.push(
-    byKind("SoundDrums", "Each kind's drums by name (the TR-808's, S808-3); never for a kind that has none.", tables, (one) =>
+    byKind("SoundDrums", "Each kind's drums by name (synth808's, S808-3); never for a kind that has none.", tables, (one) =>
       names(`  readonly ${key(one.kind)}:`, one.drums),
     ),
   );

@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# The device-name check every repository's commit gate runs (DEC-8236,
+# TODO-8237). The sixteen audio devices are named by their own names, always
+# in lower case (synth6581, synth8580, synth7, synth106, synth60, synthd,
+# synth53, synth52, synth51, synth8, synth80, synth303, synth808, tapeecho,
+# hallreverb, bandvocoder), and no tracked file names a maker or a product
+# of the instruments they model outside the places DEC-8236 item 4 permits:
+#   - a citation: a `Source:` line, or a line that names the manual, service
+#     notes, schematic, datasheet, patent, specification, page, figure,
+#     section or measurement it cites (CITATION below);
+#   - the files a repository names with --file (its LICENSING.md and
+#     CREDITS.md; neoteletext-common's docs/audio/synthesizers.md, whose
+#     one table and trademark disclaimer say which instrument each device
+#     models);
+#   - the lines a repository names with --line 'path:text', each a citation
+#     whose line carries no such word (a paper's title, a quotation), the
+#     text as the line holds it with its leading and trailing spaces
+#     removed.
+# The citation words also take a path into ~/devel/synthesizer-reference/
+# (the folder of evidence DEC-7020 keeps outside the repositories, whose
+# folders bear the instruments' names), an address, a PDF, and the translated
+# project music-synthesizer-for-android named with its files.
+# --not-the-chip 'path' names a file, or a folder ending in /, where "SID"
+# is not the sound chip (a Windows security identifier, a cookie's name):
+# only that word is let be there. The case rule holds everywhere, permitted
+# files included.
+#
+# It reads what is staged (the commit gate checks what is committed), from
+# the repository's root, and prints each line it refuses with the reason.
+set -euo pipefail
+
+files=() not_the_chip=() lines=() source=--cached
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+    --file) files+=("$2"); shift 2 ;;
+    --not-the-chip) not_the_chip+=("$2"); shift 2 ;;
+    --line) lines+=("$2"); shift 2 ;;
+    # The files as they are now, for use while editing; the gate reads what is staged.
+    --worktree) source=""; shift ;;
+    *) echo "device-names: unknown argument $1" >&2; exit 2 ;;
+    esac
+done
+
+# A wide first pass that git does fast; the exact rules are the Perl below.
+# Through a file, not a variable: a file git takes for text may hold a NUL.
+candidates="$(mktemp)"
+trap 'rm -f "$candidates"' EXIT
+status=0
+git grep ${source:+"$source"} -n -I -i -E \
+    'dx-?7|juno|jupiter|prophet|moog|model.?d|ju-?06a|voyager|tx-?7|system-8|c64|tb-?303|tr-?808|cs-?80|commodore|roland|yamaha|sequential|sid|mos|synth|tape.?echo|hall.?reverb|band.?vocoder' \
+    -- . >"$candidates" || status=$?
+[[ "$status" -le 1 ]] || { echo "device-names: git grep failed" >&2; exit 2; }
+
+DEVICE_FILES="$(printf '%s\n' "${files[@]+"${files[@]}"}")" \
+DEVICE_NOT_THE_CHIP="$(printf '%s\n' "${not_the_chip[@]+"${not_the_chip[@]}"}")" \
+DEVICE_LINES="$(printf '%s\n' "${lines[@]+"${lines[@]}"}")" \
+    perl -e '
+use strict; use warnings;
+my %file = map { $_ => 1 } grep { length } split /\n/, $ENV{DEVICE_FILES};
+my @not_the_chip = grep { length } split /\n/, $ENV{DEVICE_NOT_THE_CHIP};
+my %line = map { $_ => 0 } grep { length } split /\n/, $ENV{DEVICE_LINES};
+# The makers and products, in every spelling and case, as a word or the
+# start of one, or as a hump of a camelCase name.
+my $product = qr{
+    (?<![A-Za-z]) (?i: dx-?7 | juno | jupiter | prophet | minimoog | moog | model[ _-]?d\b
+                     | tb-?303(?!\d) | tr-?808(?!\d) | cs-?80(?!\d) | commodore | roland | yamaha
+                     | sequential\s+circuits | ju-?06a | voyager | tx-?7(?!\d) | system-8 | (?<![0-9])c64(?![0-9a-f]) )
+  | (?<=[a-z]) (?: Dx7 | DX7 | Juno | JUNO | Jupiter | Prophet | Minimoog | Moog | Tb303 | TB303
+                 | Tr808 | TR808 | Cs80 | CS80 | Roland | Yamaha | Commodore | Voyager | Ju06a )
+  | Sequential(?=\x27s) | MOS(?=\s+Technology)
+}x;
+# The chip: SID as a word or a name'"'"'s part, never "side".
+my $chip = qr{ (?<![A-Za-z]) (?: SIDs? (?![A-Za-z]) | Sids? (?![a-z]) | sids? (?![a-z]) ) | (?<=[a-z]) Sid (?![a-z]) }x;
+# A device name written other than in lower case.
+my $case = qr{
+    (?<![A-Za-z]) SYNTH (?: 6581|8580|7|106|60|53|52|51|8|80|303|808|D ) (?![A-Za-z])
+  | Synth (?: 6581|8580|7|106|60|53|52|51|8|80|303|808 ) (?![a-z]) | [Ss]ynthD (?![a-z])
+  | Tape_?[Ee]cho | TAPE_?ECHO | tape[E]cho | Hall_?[Rr]everb | HALL_?REVERB | hall[R]everb
+  | Band_?[Vv]ocoder | BAND_?VOCODER | band[V]ocoder
+}x;
+my $citation = qr{Source:|manual|service notes|schematic|data ?sheet|patent|specification|\bpages?\b|\bfigure|\bsection|measur|synthesizer-reference/|music-synthesizer-for-android|https?://|\.pdf\b}i;
+my $refused = 0;
+for (split /\n/, do { local $/; <STDIN> }) {
+    my ($path, $number, $text) = /^([^:]*):(\d+):(.*)$/ or next;
+    my @why;
+    push @why, "a device name not in lower case" if $text =~ $case;
+    (my $trimmed = $text) =~ s/^\s+|\s+$//g;
+    my $listed = exists $line{"$path:$trimmed"};
+    $line{"$path:$trimmed"} = 1 if $listed;
+    # A title or a quotation in double quotes, in a comment or a Markdown
+    # document, belongs to a citation: the name inside it is the source, not ours.
+    my $scan = $text;
+    $scan =~ s{"[^"]*"}{""}g if $path =~ /\.md$/ || $text =~ m{^\s*(?://|#|\*|/\*)};
+    # An entry of a repository list of permitted lines repeats the line it
+    # permits, which is checked where it stands.
+    my $entry = $text =~ /^\s*--line\s/;
+    unless ($file{$path} || $listed || $text =~ $citation || $entry) {
+        push @why, "a maker or product named" if $scan =~ $product;
+        push @why, "the chip named SID" if $scan =~ $chip && !grep { $path eq $_ || (m{/$} && index($path, $_) == 0) } @not_the_chip;
+    }
+    next unless @why;
+    print STDERR "$path:$number: ", join("; ", @why), ": $trimmed\n";
+    $refused = 1;
+}
+for (sort grep { !$line{$_} } keys %line) {
+    print STDERR "a permitted line no longer found (remove it from the list): $_\n";
+    $refused = 1;
+}
+for (sort keys %file) {
+    next if -e $_;
+    print STDERR "a permitted file that does not exist (remove it from the list): $_\n";
+    $refused = 1;
+}
+exit $refused;
+' <"$candidates" || {
+    echo "device-names: name each device by its own name, in lower case; a maker or product only in a citation, a permitted file or a listed line (DEC-8236 item 4)" >&2
+    exit 1
+}
+echo "ok: every device is named in lower case, and no maker or product is named outside DEC-8236 item 4's places"

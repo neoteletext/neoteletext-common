@@ -170,7 +170,7 @@ The audio profile's records are unchanged in their frame, their types, their car
 | synth7, stored | 13 | none | the sound's banks, bank index 0 first | none | none | none | the total |
 | synth106, stored | 14 | none | the banks | 0 | none | none | the total |
 | synth60, stored | 14 | none | the banks | 1 | none | none | the total |
-| synthD, stored | 15 | none | the banks | none | none | none | the total |
+| synthd, stored | 15 | none | the banks | none | none | none | the total |
 | synth53, stored | 16 | none | the banks | 0 | none | none | the total |
 | synth52, stored | 16 | none | the banks | 1 | none | none | the total |
 | synth51, stored | 16 | none | the banks | 2 | none | none | the total |
@@ -274,7 +274,7 @@ A synthesizer's sound belongs to a page exactly as every sound of the audio prof
 **INT-22. A stored synthesizer sound starts at its first block, every time.** When a page is opened, each sound armed for it MUST start as REQ-45 says; a stored event sound MUST start at block 0, with a new synthesizer instance in the lane of its audio channel (MIDI-3), playing from its banks as they stand at that moment (MIDI-65). When the page is left, the sound MUST fade out as REQ-45 says and its lane MUST be freed.
 - Reason: The audio profile's rule ("it starts whenever that page is opened"); a new instance makes the sound the same on every opening, with no state carried from the last.
 - Source: REQ-45; REQ-3000; MIDI-3, MIDI-65.
-- Verification: A receiver test opens, leaves and opens again a page with an armed stored synthD sound and checks the samples of the two openings are identical from their first sample.
+- Verification: A receiver test opens, leaves and opens again a page with an armed stored synthd sound and checks the samples of the two openings are identical from their first sample.
 
 **INT-23. A live synthesizer sound joins at its newest block.** When a page with an armed live event sound is opened, the receiver MUST start it at the newest block it holds (DEC-611), with a new synthesizer instance whose parts stand as MIDI-61 says, and the server's restatements MUST put it right within 1,000 milliseconds (MIDI-96, MIDI-100).
 - Reason: DEC-611, unchanged for synthesizers.
@@ -519,7 +519,7 @@ A synthesizer's sound belongs to a page exactly as every sound of the audio prof
 | New: "Banks" | New, normative | The bank codec, the two forms of a bank image, which patch is which program, a sound's 1 to 10 banks, waiting for a bank, reading a bank's bounds, the default for a faulty patch, bank select, banks fixed for a sound's life, a dump lifted out of music. | MIDI-50 to MIDI-66 |
 | New: "Synthesizer sounds in a receiver" | New, normative | A new instance for each playing; rendering as played into a stream with its lead; the render budget; looping; a progressive play's missing block; joining a live sound and the restatement it relies on; a lost block; the counters. | MIDI-3, MIDI-4, MIDI-93 to MIDI-106; INT-22 to INT-26, INT-32 to INT-38 |
 | New: "The common MIDI behaviours" | New, normative | The common layer and the one rule for reset all controllers, all notes off, all sound off, the sustain pedal, velocity 0, the mode messages, pitch bend range by RPN 0, pitch bend resolution and volume. | MIDI-9, MIDI-71, MIDI-82, MIDI-84 to MIDI-92 |
-| New: one item for each family: "synth6581 and synth8580", "synth7", "synth106 and synth60", "synthD", "synth53, synth52 and synth51", "synth8", "synth80" | Seven new, normative | The family's codec and variant tag; its channel map; the complete table of the messages it acts on (every status, controller, NRPN, RPN and system exclusive message, with ranges); its patch form byte for byte; its bank image; its program mapping; its default patch; its restatement; its response to reset all controllers for every controller it takes; what a lost block does. | Each family document's requirements (S6581-n, S7-n, S106-n, SD-n, S53-n, S8-n, S80-n) |
+| New: one item for each family: "synth6581 and synth8580", "synth7", "synth106 and synth60", "synthd", "synth53, synth52 and synth51", "synth8", "synth80" | Seven new, normative | The family's codec and variant tag; its channel map; the complete table of the messages it acts on (every status, controller, NRPN, RPN and system exclusive message, with ranges); its patch form byte for byte; its bank image; its program mapping; its default patch; its restatement; its response to reset all controllers for every controller it takes; what a lost block does. | Each family document's requirements (S6581-n, S7-n, S106-n, SD-n, S53-n, S8-n, S80-n) |
 | DOC-1862, "What a receiver does with sound" | Revised | That a play of an event sound waits for its banks; the progressive rule for a missing event block; that a play of a bank is ignored. | INT-24, INT-25, INT-8 |
 | DOC-2295, "Sound in the browser" | Revised | That synthesizers are rendered in each tab's decoder as streams, the stream's bound in the sound helper, the stream named with its audio channel, that a tab switch changes no tab's sound, and the features the browser builds. | INT-33, INT-37, INT-42 to INT-50 |
 | DOC-1972, "Sounds" (the program protocol's `sound` message) | Revised for protocol 13 | Every member of program protocol 13 for synthesizers, with every field, range and refusal rule, as `server.md` names them: the kinds `<name>`, `<name>_live`, `<name>_events` and `<name>_bank`; a patch in named fields or as the interface's bytes (`form` `fields` or `bytes`); a bank as a list of patches or as a dump (`form` `patches` or `bytes`); a stored sound with its `music` (`form` `events` or `midi_file`), its `length` (`length_us` or `tail_us`), its `banks` and its `lift_banks`; events tagged by `event`, timed by `time_us`; a live sound's announcement; the events message with `until_us`; the report `sound_built`, with the messages dropped from a file; `refused`'s `sound`; and `play`, `stop` and `gain`, unchanged. Where `server.md` makes several members, one item for each group, beside this one. | `server.md`'s SRV requirements; MIDI-13 to MIDI-22, MIDI-112 to MIDI-122 |
@@ -668,7 +668,7 @@ Each measurement below MUST be made on the build that implements this document, 
 | synth6581 (and synth8580) | 3 (one chip) | to be measured | to be measured | to be measured | to be measured |
 | synth7 | 16 notes over 16 parts | to be measured | to be measured | to be measured | to be measured |
 | synth106 (and synth60) | 6 | to be measured | to be measured | to be measured | to be measured |
-| synthD | 1 | to be measured | to be measured | to be measured | to be measured |
+| synthd | 1 | to be measured | to be measured | to be measured | to be measured |
 | synth53 (and synth52, synth51) | 5 | to be measured | to be measured | to be measured | to be measured |
 | synth8 | 8 | to be measured | to be measured | to be measured | to be measured |
 | synth80 | 8 | to be measured | to be measured | to be measured | to be measured |

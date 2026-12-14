@@ -4,7 +4,7 @@
 const clock = nt.sound.clock({ tempo: 118 });
 const drums = nt.sound.channels[3].start("synth808");
 clock.addEventListener("step", (step) => {
-  const hits: Tr808Drum[] = ["closed_hi_hat"];
+  const hits: synth808Drum[] = ["closed_hi_hat"];
   if (step.position % 8 === 0) hits.push("bass_drum");
   if (step.position % 8 === 4) hits.push("snare_drum");
   drums.hit(hits, { accent: step.position === 0, at: step });

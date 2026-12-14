@@ -71,8 +71,8 @@ Which instrument each synthesizer models is said once, in `synthesizers.md` in t
 - **The server document.** `server.md` in this folder.
 - **The schema.** The JSON Schema the server generates from its Rust types with the `schemars` derive: `protocol/schema-13.json` in the server's repository. **The schema's copy** is the kit's `schema/protocol-13.json`.
 - **Generated types.** The TypeScript types the kit's generator (TS-9) writes from the schema's copy.
-- **Wire type.** The generated type of a message, or of one kind of the `sound` message, exactly as the line carries it with its tag (for example `SoundSynth7Bank`, with `kind`, `connections`, `handle`, `generation` and `bank`, named by TS-10 rule 2 from the `Sound` union and the kind; the server's `Synth7BankSound`, the same fields without the tag, is its definition in `$defs`).
-- **Member type.** A wire type without the fields the kit fills, `type` and `connections`, named the wire type's name followed by `Member` (`SoundSynth7BankMember`); `SoundMember` is the union of every kind's member type (TS-11, as PY-12).
+- **Wire type.** The generated type of a message, or of one kind of the `sound` message, exactly as the line carries it with its tag (for example the synth7 bank wire type, with `kind`, `connections`, `handle`, `generation` and `bank`, named by TS-10 rule 2 from the `Sound` union and the kind; the server's synth7 bank sound type, the same fields without the tag, is its definition in `$defs`).
+- **Member type.** A wire type without the fields the kit fills, `type` and `connections`, named the wire type's name followed by `Member` (the synth7 bank member type); `SoundMember` is the union of every kind's member type (TS-11, as PY-12).
 - **Validators.** The validation functions Ajv's standalone mode compiles from the schema's copy (`scripts/validators.ts`, as built), one for each program message and each server message by its `type`.
 - **Instrument logic.** Anything that knows what a synthesizer, a MIDI message, a patch, a bank, a block, a tick or a Standard MIDI File means beyond what the schema states: packing or unpacking a patch, building or reading a block, placing an event in time, restating, reading a file, checking a range the schema does not state.
 - **A synthesizer message.** A program's `sound` message of one of the 42 synthesizer kinds of SRV-3.
@@ -91,7 +91,7 @@ Numbers written `0x…` are hexadecimal. A "commit gate", "push gate" and "full 
 ### 3.1 The kit's place
 
 **TS-1. The kit holds no instrument logic.** The kit MUST NOT contain, for any synthesizer: patch packing or unpacking in any form (named fields to bytes, bytes to fields, system exclusive checksums, packed and unpacked voices); building, splitting or reading blocks, slots, register images, event lists, records or bank images; placing events in blocks or ticks, or rounding times; restating a live sound's state, repeating program changes, or tracking a part's state; reading or writing Standard MIDI Files or system exclusive files; converting notes to registers, frequencies to register values, or panel units to controller values; tables of patch fields, controllers, ranges or defaults; a default patch; a clock of a sound, or a block number; or any check of a synthesizer message beyond what the schema's validators make (TS-16, TS-17). What it holds for the synthesizers is exactly: the schema's copy, the generated types and validators, the calls and handlers of section 3.5, the harness of section 3.6, and their tests.
-- Reason: DEC-6462 item 3; one implementation, in the server, tested once. A second copy drifts, as today's did: the kit's `synth-patch-rules.ts` is a port of the server's `patch.rs` at `e2f5e1b`, and the server checked DX7 banks less than the receiver while the kit checked them differently again (`synthesizer-wire-format.html` section 12).
+- Reason: DEC-6462 item 3; one implementation, in the server, tested once. A second copy drifts, as today's did: the kit's `synth-patch-rules.ts` is a port of the server's `patch.rs` at `e2f5e1b`, and the server checked synth7 banks less than the receiver while the kit checked them differently again (`synthesizer-wire-format.html` section 12).
 - Source: DEC-6462 items 1 and 3; `midi-architecture.md`, MIDI-13 and MIDI-22; `synth6581-synth8580.md`, S6581-52 and S6581-54; `python.md`, PY-28 (the same list for the Python kit).
 - Verification: Inspection of the release's source against every item of the list; `test/thin.test.ts`, which lists the files of `src/sound/` and `src/wire/` and checks the list equals the files TS-36 keeps, so that a new module there needs this requirement changed; Knip's check that nothing exported is unused.
 
@@ -139,7 +139,7 @@ This document chose generation over the alternative DEC-6462 item 3 also allows,
 |---|---|---|
 | How a type is made | The generator writes it from the schema at every gate and build. | A person writes it, as `protocol.ts` and `instrument-wire.ts` are written today. |
 | What the check can prove | That the type is the schema's, by construction: the generator is its only author. | Only that sample values pass both the type and the schema (`test/protocol.test.ts` today "holds a valid value of each type to the schema"); a field the schema has and the hand-written type lacks, or a bound the type states wrongly, passes unless a sample happens to exercise it. A full structural comparison of a hand-written type with the schema needs the TypeScript compiler's type checker driven from a script, which is a second generator in all but name. |
-| Size | The synthesizers' patches and parameters alone are hundreds of fields in two forms each: synth7's 155 voice parameters and 14 function parameters, synth80's 85 values, synthD's 39 controls, synth53's 66 program parameters, synth6581's 28 registers, each with its range. | The same hundreds of fields, written and kept in step by hand at every schema change. |
+| Size | The synthesizers' patches and parameters alone are hundreds of fields in two forms each: synth7's 155 voice parameters and 14 function parameters, synth80's 85 values, synthd's 39 controls, synth53's 66 program parameters, synth6581's 28 registers, each with its range. | The same hundreds of fields, written and kept in step by hand at every schema change. |
 | What it costs | A generator of a few hundred lines for the few keywords `schemars` writes (TS-9), written and tested once. | Every schema change edited twice. |
 | What the other documents said | `viewer-state.md` section 14.4: "protocol 13 types generated from the schema"; `python.md`, PY-7: the Python kit's types are generated, by a generator of its own. | DEC-6462 allows it. |
 
@@ -176,16 +176,16 @@ The bounds the generator writes into comments are documentation only: the valida
 - Verification: `test/types-generator.test.ts`: one case for each row, a small schema and the exact text expected; a case for each keyword the table does not list, checking generation fails naming it; a case of an object without `additionalProperties: false`, failing.
 
 **TS-10. The generated types' names.** The generated types MUST be named by these rules, which are word for word the same in `typescript.md` TS-10 and `python.md` PY-10, so that a type has one name in both kits:
-1. Each definition of the schema's `$defs` MUST be one type under its own name, which is the server's Rust type's name (`Refused`, `Rule`, `Sound`, `Synth7BankSound`, `Synth106Panel`, `Synth106Event`).
-2. Each branch of a tagged union, that is of a `oneOf` or `anyOf` whose branches each hold a string `const` in a property named `type`, `kind`, `event` or `form`, MUST be one type, the branch whole with its tag, named the union's name followed by the tag's value in upper camel case: the value's parts between underscores, each with its first letter a capital and the rest as written (`Sound` and `synth7_bank` give `SoundSynth7Bank`; `Sound` and `synthd` give `SoundSynthd`; `ProgramMessage` and `sound` give `ProgramMessageSound`; `Synth106Event` and `note_on` give `Synth106EventNoteOn`; `Synth106Patch` and `fields` give `Synth106PatchFields`).
-3. Any other object or union the schema writes inline MUST be named its enclosing type's name followed by its property's name in upper camel case (a union written inline as the property `bank` of `Synth7BankSound` is `Synth7BankSoundBank`).
-4. A member type (TS-11, PY-12) MUST be named its branch's name followed by `Member` (`SoundSynth7BankMember`, `SoundPlayMember`, `ProgramMessagePageMember`), and the union of every sound kind's member type MUST be named `SoundMember`.
+1. Each definition of the schema's `$defs` MUST be one type under its own name, which is the server's Rust type's name (`Refused`, `Rule`, `Sound`, the synth7 bank sound type, the synth106 panel type, the synth106 event type).
+2. Each branch of a tagged union, that is of a `oneOf` or `anyOf` whose branches each hold a string `const` in a property named `type`, `kind`, `event` or `form`, MUST be one type, the branch whole with its tag, named the union's name followed by the tag's value in upper camel case: the value's parts between underscores, each with its first letter a capital and the rest as written (`ProgramMessage` and `sound` give `ProgramMessageSound`; `Sound` and `play` give `SoundPlay`). Applied to a tag that names a device, such as `synth7_bank` or `synthd`, the rule wrote the device's name with a capital; DEC-8236 now writes every device name in lower case, so these documents name such a type in words (the synth7 bank wire type, the synth106 event type's note-on branch, the synth106 patch type's fields branch).
+3. Any other object or union the schema writes inline MUST be named its enclosing type's name followed by its property's name in upper camel case (a union written inline as the property `bank` of the synth7 bank sound type is the synth7 bank sound bank type).
+4. A member type (TS-11, PY-12) MUST be named its branch's name followed by `Member` (the synth7 bank member type, `SoundPlayMember`, `ProgramMessagePageMember`), and the union of every sound kind's member type MUST be named `SoundMember`.
 5. Two types MUST NOT receive one name, and no type's name MAY be a reserved word of TypeScript or of Python: the generator MUST fail, naming both paths or the word, rather than number, rename or drop a type.
 - Reason: The server names its types (SRV-3 asks that each be a named type of `$defs` so that "the generated TypeScript and Python types" are readable); names derived from the schema's own structure are stable under regeneration, so a channel's code does not break when an unrelated type is added; numbering clashes would make a name depend on order. One rule in both kits gives every type one name in both, so that `kit-calls.tsv`, the guides and the examples read the same (DEC-6462 item 3; DEC-6477).
 - Source: SRV-3; `python.md`, PY-10; DEC-6477.
 - Verification: `test/types-generator.test.ts`: the names written for a schema of each shape of rules 1 to 4, and a clash and a reserved word failing (rule 5); the same cases as `python.md` PY-10's generator tests, from one table of schemas and names.
 
-**TS-11. Member types.** For every branch of `ProgramMessage` that has a `connections` field, and for every kind of the `sound` message, the generator MUST also write a member type: the wire type without `type` and `connections`, made with TypeScript's own operators from the wire type (never restated), named by TS-10 rule 4 (`SoundSynth7BankMember`, `SoundPlayMember`); and a union `SoundMember` of every sound kind's member type. A program MUST build only member types; the kit adds `type` and `connections` (TS-20).
+**TS-11. Member types.** For every branch of `ProgramMessage` that has a `connections` field, and for every kind of the `sound` message, the generator MUST also write a member type: the wire type without `type` and `connections`, made with TypeScript's own operators from the wire type (never restated), named by TS-10 rule 4 (the synth7 bank member type, `SoundPlayMember`); and a union `SoundMember` of every sound kind's member type. A program MUST build only member types; the kit adds `type` and `connections` (TS-20).
 - Reason: Who a message is for is the kit's to fill from an audience, chunked by `start`'s `budgets.named_connections` as today; the program says what, not to which connection numbers. It is `python.md`'s PY-12, so that both kits' member types have one name.
 - Source: `python.md`, PY-12; as built (`src/channel/sender.ts`, `toAudience`).
 - Verification: A type test (`test/types/members.test-d.ts`, checked by the type check) that a member built with `connections` or `type` is an error; `test/sound-calls.test.ts` that `sound` fills both.
@@ -341,8 +341,8 @@ It MUST write one `sound` message for each chunk of the audience's connections, 
 | File (lines) | What it does today | Fate | Replaced by |
 |---|---|---|---|
 | `instrument-fields.ts` (85) | Writes a synthesizer member as protocol 12's fields, base64, and checks each as the server does | Deleted | Members written as given (TS-19); the server's checks |
-| `instrument-members.ts` (106) | Hand-written member types of every synthesizer kind (`Synth6581Sound`, `SynthSound`, `SynthBank`, `Synth8Sound` and their live and blocks forms) | Deleted | Generated wire and member types (TS-8, TS-11) |
-| `instrument-profile.ts` (97) | The instrument codecs' constants (`INSTRUMENT_BLOCK_MS`, `MOST_INSTRUMENT_BLOCKS`, `MOST_LIVE_INSTRUMENT_BLOCKS`, `SYNTH6581_IMAGE_BYTES`, `SLOT_BYTES`, `MOST_SLOTS`, `SYNTH7_PATCH_BYTES`, `SYNTH_PATCH_BYTES`, `SYNTHS`, `SYNTH_FAMILY` and others) | Deleted | The schema's bounds, in the generated types' comments (TS-13); the server's and the engine's constants |
+| `instrument-members.ts` (106) | Hand-written member types of every synthesizer kind (the synth6581 sound type, `SynthSound`, `SynthBank`, the synth8 sound type and their live and blocks forms) | Deleted | Generated wire and member types (TS-8, TS-11) |
+| `instrument-profile.ts` (97) | The instrument codecs' constants (`INSTRUMENT_BLOCK_MS`, `MOST_INSTRUMENT_BLOCKS`, `MOST_LIVE_INSTRUMENT_BLOCKS`, the synth6581 image bytes constant, `SLOT_BYTES`, `MOST_SLOTS`, the synth7 patch bytes constant, `SYNTH_PATCH_BYTES`, `SYNTHS`, `SYNTH_FAMILY` and others) | Deleted | The schema's bounds, in the generated types' comments (TS-13); the server's and the engine's constants |
 | `member-pieces.ts` (58) | Range, handle, base64 and slot-block checks of instrument members | Deleted | The validators (TS-16); the server's checks |
 | `midi-bytes.ts` (82) | A bounded reader of a Standard MIDI File's bytes | Deleted | The server's file reader (MIDI-112 to MIDI-119) |
 | `midi-file.ts` (229) | Reads a Standard MIDI File into a score of slots | Deleted | The server's file reader; the program sends the file's bytes (TS-26) |
@@ -367,7 +367,7 @@ It MUST write one `sound` message for each chunk of the audience's connections, 
 | `synth7-sysex.ts` (86) | Reads a 32-voice dump into a bank | Deleted | The program sends the dump's bytes as a bank in the `bytes` form (SRV-20); the server reads it (`synth7.md`) |
 | `synth8-patch.ts` (198) | Packs a synth8 patch | Deleted | The server's encoding (`synth8.md`) |
 | `synth80-patch.ts` (211) | Packs a synth80 patch | Deleted | The server's encoding (`synth80.md`, S80-41, S80-42) |
-| `synthd-patch.ts` (213) | Packs a synthD patch | Deleted | The server's encoding (`synthd.md`) |
+| `synthd-patch.ts` (213) | Packs a synthd patch | Deleted | The server's encoding (`synthd.md`) |
 
 *`src/sound/`, the sampled sounds and the profile:*
 
@@ -441,14 +441,14 @@ The audio demo (`neoteletext-server-channel-audiodemo`, at `3dc1d68`, kit 14.0.0
 | File | What it does with kit 14.0.0 | What it becomes |
 |---|---|---|
 | `src/handles.ts` | The one table of handles, generations, audio channels and gains | Unchanged but for the gains (TS-41); `BANK` and `FIRST_SYNTH_BANK` are the handles of `<name>_bank` members |
-| `src/library.ts` | Builds every stored sound once; checks the duet's halves are of equal blocks by dividing bytes by `SYNTH6581_IMAGE_BYTES` and `SLOT_BYTES` | Builds the same sounds as generated members; the duet's check compares the two halves' `length_us` (equal, so their loops stay together), not bytes |
+| `src/library.ts` | Builds every stored sound once; checks the duet's halves are of equal blocks by dividing bytes by the synth6581 image bytes constant and `SLOT_BYTES` | Builds the same sounds as generated members; the duet's check compares the two halves' `length_us` (equal, so their loops stay together), not bytes |
 | `src/openings.ts`, `src/audio-demo.ts` | Sends a page's sounds, a bank before any sound naming it, then the play commands, to `{ session }` | The same order, to `{ connection }` (TS-20); each play a `SoundPlayMember` with every field the schema requires, sent once to a connection on the page (`integration.md` INT-28) |
-| `src/live-page.ts` | Announces `synth6581Live` to each viewer; every 200 ms sends `synth6581Blocks` of 25-register images, numbering blocks itself (`first`) | Announces a `synth6581_live` member (handle `LIVE_SYNTH6581`, `clock: "pal"`) to each connection that opens the page, which for a live sound already playing sends that connection its OBJECT only (SRV-73; DEC-6477 typescript answer 6), and every 200 ms sends a `synth6581_events` member to the page's connections with the register updates of the batch, each at its time in microseconds from the run's start, and `until_us` the run's time plus one batch, in microseconds, which the server sends at most 25 blocks ahead of their time (SRV-77); no block numbers. The first update of the run is a full register update (S6581-46) |
+| `src/live-page.ts` | Announces `synth6581Live` to each viewer; every 200 ms sends `synth6581Blocks` of 25-register images, numbering blocks itself (`first`) | Announces a `synth6581_live` member (handle the live synth6581 constant, `clock: "pal"`) to each connection that opens the page, which for a live sound already playing sends that connection its OBJECT only (SRV-73; DEC-6477 typescript answer 6), and every 200 ms sends a `synth6581_events` member to the page's connections with the register updates of the batch, each at its time in microseconds from the run's start, and `until_us` the run's time plus one batch, in microseconds, which the server sends at most 25 blocks ahead of their time (SRV-77); no block numbers. The first update of the run is a full register update (S6581-46) |
 | `src/keyboard-page.ts` | Sends a player's eight notes as stored synth7 sounds of slots, a new generation when they choose another patch | The same eight stored sounds and generations, each a `synth7` member whose `music` is `events` (a `program_change`, a `note_on`, a `note_off`) and whose `length` is `{ "tail_us": … }`, naming the bank; the player's patch keyed on the connection (TS-28) |
-| `src/synth6581/player.ts`, `song.ts`, `tune.ts`, `duet.ts`, `effects.ts`, `instruments.ts`, `live.ts` | Build `Synth6581Image`s with the kit's `Synth6581Track`, `synth6581Frequency`, `synth6581Note`, `synth6581Gate`, `synth6581HardRestart` | Compute their own registers and send `register_update` events (SRV-12): a full register update at time 0 (S6581-45), then, at each 20 ms step, the registers that step changes; the frequency formula and the hard restart move into a new `src/synth6581/registers.ts` of the demo's own, citing the datasheet as the kit's modules did, since note help belongs in an example program (DEC-6465 answer 8); a step's time is the step's number times 20,000 microseconds |
-| `src/synth7/patches.ts`, `operators.ts` | Write six voices with `synth7InitVoice` and the kit's `Synth7Patch` | Write six voices as generated synth7 patches in the `fields` form, from a starting voice of the demo's own written from the DX7's initial voice as `synth7.md` states it |
-| `src/synth7/bank.ts` | Packs the six voices with `packSynth7Patch` into 128-byte patches back to back | A `synth7_bank` member whose `bank` is `{ "form": "patches", … }` of the six voices (what a bank of fewer than 32 voices means is `synth7.md`'s, its open question 18 as answered by DEC-6465) |
-| `src/synth7/tune.ts`, `duet.ts`, `phrase.ts`, `keyboard-notes.ts`, `parts.ts` | Add timed notes to `Synth7Score` in milliseconds, and build blocks of slots | Build lists of generated events (SRV-10): each `time_us` the row's start in microseconds (the row's milliseconds times 1,000), each event typed (`note_on`, `note_off`, `program_change`, `pitch_bend`, `control_change`); the sound's `length` is its bars' length as `length_us` |
+| `src/synth6581/player.ts`, `song.ts`, `tune.ts`, `duet.ts`, `effects.ts`, `instruments.ts`, `live.ts` | Build the synth6581 image types with the kit's synth6581 track type, `synth6581Frequency`, `synth6581Note`, `synth6581Gate`, `synth6581HardRestart` | Compute their own registers and send `register_update` events (SRV-12): a full register update at time 0 (S6581-45), then, at each 20 ms step, the registers that step changes; the frequency formula and the hard restart move into a new `src/synth6581/registers.ts` of the demo's own, citing the datasheet as the kit's modules did, since note help belongs in an example program (DEC-6465 answer 8); a step's time is the step's number times 20,000 microseconds |
+| `src/synth7/patches.ts`, `operators.ts` | Write six voices with `synth7InitVoice` and the kit's synth7 patch type | Write six voices as generated synth7 patches in the `fields` form, from a starting voice of the demo's own written from the initial voice of the instrument synth7 models as `synth7.md` states it |
+| `src/synth7/bank.ts` | Packs the six voices with the synth7 patch packer into 128-byte patches back to back | A `synth7_bank` member whose `bank` is `{ "form": "patches", … }` of the six voices (what a bank of fewer than 32 voices means is `synth7.md`'s, its open question 18 as answered by DEC-6465) |
+| `src/synth7/tune.ts`, `duet.ts`, `phrase.ts`, `keyboard-notes.ts`, `parts.ts` | Add timed notes to the synth7 score type in milliseconds, and build blocks of slots | Build lists of generated events (SRV-10): each `time_us` the row's start in microseconds (the row's milliseconds times 1,000), each event typed (`note_on`, `note_off`, `program_change`, `pitch_bend`, `control_change`); the sound's `length` is its bars' length as `length_us` |
 | `src/synth/synth106.ts`, `synthd.ts`, `synth53.ts`, `synth8.ts`, `synth80.ts` | Pack two patches each with the kit's `pack…Patch` and `…InitPatch` | Write two patches each in the `fields` form of that synthesizer's generated patch type, in the units the family document gives; their starting points are the demo's own (TS-40) |
 | `src/synth/voice.ts` | Maps a synthesizer name to the kit's member (`{ synth106: … }`), and a synth8's keyboard | Maps a synthesizer name to its `<name>` and `<name>_bank` kinds (SRV-3); a synth8's `key_mode` and `split_key` (SRV-16) |
 | `src/synth/sounds.ts`, `piece.ts`, `library.ts`, `rows.ts`, `pieces.ts` | Build each synthesizer's bank, phrases and tune with `SynthScore` | Build them as generated members: a bank of the two patches, phrases and tunes as `events` music naming the bank |
@@ -459,7 +459,7 @@ The audio demo (`neoteletext-server-channel-audiodemo`, at `3dc1d68`, kit 14.0.0
 - Source: The audio demo at `3dc1d68`; `synth6581-synth8580.md` section 9.2 item 15; DEC-6465 answer 8; TS-1; SRV-3, SRV-9, SRV-10, SRV-12, SRV-14, SRV-16, SRV-17, SRV-18, SRV-20, SRV-21.
 - Verification: TS-42's tests.
 
-**TS-40. The demo's patches are written in the adopted interfaces' terms.** Every patch the demo writes MUST be written in the `fields` form of the server document's patch type for its synthesizer, in the units the family document gives each field, and MUST NOT be computed from the kit 14.0.0 patch bytes the demo used before; where a family's fields differ from the panel the demo's patch was designed on (synthD's 60 values against the old 36 bytes; synth8's 42 against 43; synth53's program against the old 24 bytes), the patch MUST be written again from the family document's table, and listened to.
+**TS-40. The demo's patches are written in the adopted interfaces' terms.** Every patch the demo writes MUST be written in the `fields` form of the server document's patch type for its synthesizer, in the units the family document gives each field, and MUST NOT be computed from the kit 14.0.0 patch bytes the demo used before; where a family's fields differ from the panel the demo's patch was designed on (synthd's 60 values against the old 36 bytes; synth8's 42 against 43; synth53's program against the old 24 bytes), the patch MUST be written again from the family document's table, and listened to.
 - Reason: The old byte layouts are NeoTeletext's own inventions that the family documents replace with each interface's form (`midi-architecture.md` section 21 item 6); a translation of old bytes would carry the old layout's meaning into the new fields.
 - Source: `midi-architecture.md`, MIDI-54 and section 21 item 6; the family documents' differences sections.
 - Verification: A review of each patch against its family document's table; the listening check of TS-38.
@@ -555,7 +555,7 @@ Both kits' tests run each example on these inputs and in these scenarios, on the
 | 4.5 A bank (synth80) | `bank-synth80` | One patch: synth80's default patch, the 85 values of the last column of `synth80.md` S80-33 (S80-45) | The test sends `stringsBank([patch])` to connection 1. |
 | 4.6 A Standard MIDI File (synth7) | `midi-file` | `tune.mid`: a Standard MIDI File of format 0, one track, a division of 480 ticks a quarter note and no tempo event (so 500,000 microseconds a quarter note), whose track holds, at delta time 0, a 32-voice dump (`synth7.md` S7-41) of 32 copies of the default voice, written as an `F0` event; program change 0 on channels 1 and 2; note ons of keys 60, 64 and 67 at velocity 100 on channels 1, 2 and 3; at delta time 480 the three note offs at velocity 64; then end of track: 4,164 bytes | Connection 1 opens page 0x330. The note on and off of channel 3, which the channel map drops, are counted in `sound_built`'s `dropped.unmapped_channel` (SRV-47). |
 | 4.7 A named parameter (synth8) | `named-parameter` | None | The live sound's start is set to 0 ms (its announcement is left out of the example); the wheel turns with `dy` −10 on connection 1 at 500 ms. |
-| 4.7 A patch of control values (synthD) | `patch-of-control-values` | The 60 values: synthD's default patch, the last column of `synthd.md` SD-22 (SD-21) | The test sends `bassBank(values)` and then `bass(values)` to connection 1. |
+| 4.7 A patch of control values (synthd) | `patch-of-control-values` | The 60 values: synthd's default patch, the last column of `synthd.md` SD-22 (SD-21) | The test sends `bassBank(values)` and then `bass(values)` to connection 1. |
 
 neoteletext-common builds the fixture's bytes from the family documents' tables with one script that is not kept; a change to any input is a change to this table and to the fixture in one commit.
 
@@ -565,7 +565,7 @@ A short tune for synth6581, sent once to each connection that opens page 300 and
 
 ```ts
 import type { Application, Context } from "neoteletext-server-ts-protocol";
-import type { SoundPlayMember, SoundSynth6581Member, Synth6581Event } from "neoteletext-server-ts-protocol/protocol";
+import type { SoundMember, SoundPlayMember } from "neoteletext-server-ts-protocol/protocol";
 
 const TUNE_PAGE = 0x300;
 const TUNE_HANDLE = 4;
@@ -577,8 +577,8 @@ const NOTES = [[0xc3, 0x10], [0x1f, 0x15], [0x1e, 0x19], [0x87, 0x21]] as const;
 const PULSE_GATE_ON = 0x41;
 const PULSE_GATE_OFF = 0x40;
 
-function tune(): SoundSynth6581Member {
-  const events: Synth6581Event[] = [
+function tune(): Extract<SoundMember, { kind: "synth6581" }> {
+  const events: Extract<SoundMember, { kind: "synth6581_events" }>["events"] = [
     {
       event: "register_update",
       time_us: 0,
@@ -625,7 +625,7 @@ The viewer plays synth106 from the keyboard on page 310: the keys `a` to `k` are
 
 ```ts
 import type { Application, Context, Input } from "neoteletext-server-ts-protocol";
-import type { SoundPlayMember, SoundStopMember, SoundSynth106EventsMember, SoundSynth106LiveMember, Synth106Event } from "neoteletext-server-ts-protocol/protocol";
+import type { SoundMember, SoundPlayMember, SoundStopMember } from "neoteletext-server-ts-protocol/protocol";
 
 import { BRASS_BANK, brassBank } from "./patch-by-fields.ts";
 
@@ -642,7 +642,7 @@ const PAST_NOW_US = 1;
 /** One connection's live sound: its start on the program's clock and the events not yet sent. */
 interface Player {
   readonly startMs: number;
-  pending: Synth106Event[];
+  pending: Extract<SoundMember, { kind: "synth106_events" }>["events"];
 }
 const players = new Map<number, Player>();
 const nowUs = (player: Player, context: Context): number => (context.now() - player.startMs) * MICROSECONDS_A_MILLISECOND;
@@ -654,7 +654,7 @@ export const keyboard: Application = {
     if (page !== KEYBOARD_PAGE) {
       return;
     }
-    const live: SoundSynth106LiveMember = { kind: "synth106_live", handle: LIVE_HANDLE, generation: 0, banks: [BRASS_BANK] };
+    const live: Extract<SoundMember, { kind: "synth106_live" }> = { kind: "synth106_live", handle: LIVE_HANDLE, generation: 0, banks: [BRASS_BANK] };
     const play: SoundPlayMember = { kind: "play", channel: 1, handle: LIVE_HANDLE, generation: 0, gain: 100, fade_ms: 0, loop: false, after: false, duck: 0, page: "310" };
     context.sound({ connection }, brassBank());
     context.sound({ connection }, live);
@@ -674,7 +674,7 @@ export const keyboard: Application = {
   },
   wake(context: Context): void {
     for (const [connection, player] of players) {
-      const events: SoundSynth106EventsMember = { kind: "synth106_events", handle: LIVE_HANDLE, generation: 0, until_us: nowUs(player, context) + PAST_NOW_US, events: player.pending };
+      const events: Extract<SoundMember, { kind: "synth106_events" }> = { kind: "synth106_events", handle: LIVE_HANDLE, generation: 0, until_us: nowUs(player, context) + PAST_NOW_US, events: player.pending };
       context.sound({ connection }, events);
       player.pending = [];
     }
@@ -698,23 +698,23 @@ What happens: each events message is validated and written. The server writes th
 A synth106 patch in the `fields` form (MIDI-14 form 1; SRV-30: the sixteen sliders 0 to 127, range, pulse, sawtooth, chorus, PWM source, envelope polarity, VCA control and the high-pass filter), used twice: as the one patch of a bank (SRV-20's `patches` form), which a sound of the family must name (MIDI-57), and inline as the first event of a stored phrase (MIDI-60; SRV-22). The file is `patch-by-fields.ts`, which example 4.2 imports.
 
 ```ts
-import type { SoundSynth106BankMember, SoundSynth106Member, Synth106Panel } from "neoteletext-server-ts-protocol/protocol";
+import type { SoundMember } from "neoteletext-server-ts-protocol/protocol";
 
 export const BRASS_BANK = 5;
 
-export const BRASS: Synth106Panel = {
+export const BRASS = {
   lfo_rate: 40, lfo_delay: 0, dco_lfo: 0, dco_pwm: 0, noise_level: 0,
   vcf_frequency: 52, vcf_resonance: 18, vcf_envelope: 70, vcf_lfo: 0, vcf_keyboard: 64,
   vca_level: 90, attack: 22, decay: 60, sustain: 80, release: 30, sub_level: 40,
   range: "feet_8", pulse: false, sawtooth: true, chorus: "one",
   pwm: "manual", envelope_polarity: "positive", vca: "envelope", hpf: 0,
-};
+} as const;
 
-export function brassBank(): SoundSynth106BankMember {
+export function brassBank(): Extract<SoundMember, { kind: "synth106_bank" }> {
   return { kind: "synth106_bank", handle: BRASS_BANK, generation: 0, bank: { form: "patches", patches: [{ form: "fields", ...BRASS }] } };
 }
 
-export function brassPhrase(): SoundSynth106Member {
+export function brassPhrase(): Extract<SoundMember, { kind: "synth106" }> {
   return {
     kind: "synth106",
     handle: 7,
@@ -734,17 +734,17 @@ export function brassPhrase(): SoundSynth106Member {
 }
 ```
 
-What happens: a program sends `brassBank()` before `brassPhrase()`. The server encodes the fields into the Juno-106's 24-byte patch message (S106-37), once for the bank image and once as one system exclusive event at tick 0 of the phrase, before the note on (MIDI-35); the two are identical bytes (MIDI-14). A missing field or a field outside its range is thrown by the kit's validator before anything is written (TS-16); a value the schema cannot state as wrong is the server's refusal (TS-17). The kit holds no default synth106 patch: the program writes every field (TS-26). `Synth106Panel` is the generated type of the server's `Synth106Panel` (SRV-30), and the patch's `fields` form is that type's fields beside `form`, as SRV-21's internally tagged enum writes it.
+What happens: a program sends `brassBank()` before `brassPhrase()`. The server encodes the fields into synth106's 24-byte patch message (S106-37), once for the bank image and once as one system exclusive event at tick 0 of the phrase, before the note on (MIDI-35); the two are identical bytes (MIDI-14). A missing field or a field outside its range is thrown by the kit's validator before anything is written (TS-16); a value the schema cannot state as wrong is the server's refusal (TS-17). The kit holds no default synth106 patch: the program writes every field (TS-26). The synth106 panel type is the generated type of the server's synth106 panel type (SRV-30), and the patch's `fields` form is that type's fields beside `form`, as SRV-21's internally tagged enum writes it.
 
 ### 4.4 A patch by system exclusive (synth7)
 
-A DX7 voice as the 163 bytes of a single-voice bulk dump, as any librarian saves it, sent inline at the start of a stored sound (MIDI-14 form 2; MIDI-54; MIDI-60). The sound names a bank, as every sound of a family with banks must (MIDI-57): here a bank of that one voice in the `patches` form, each patch given as its bytes, which the server fills to 32 voices with the default voice (SRV-56).
+A synth7 voice as the 163 bytes of a single-voice bulk dump, as any librarian saves it, sent inline at the start of a stored sound (MIDI-14 form 2; MIDI-54; MIDI-60). The sound names a bank, as every sound of a family with banks must (MIDI-57): here a bank of that one voice in the `patches` form, each patch given as its bytes, which the server fills to 32 voices with the default voice (SRV-56).
 
 ```ts
 import { readFileSync } from "node:fs";
-import type { SoundSynth7BankMember, SoundSynth7Member } from "neoteletext-server-ts-protocol/protocol";
+import type { SoundMember } from "neoteletext-server-ts-protocol/protocol";
 
-/** A DX7 single-voice bulk dump is 163 bytes (MIDI-54): a program should not send what it knows is not one. The server checks the bytes. */
+/** A synth7 single-voice bulk dump is 163 bytes (MIDI-54): a program should not send what it knows is not one. The server checks the bytes. */
 const VOICE_DUMP_BYTES = 163;
 const VOICES = 9;
 
@@ -756,11 +756,11 @@ function readVoice(voiceFile: string): Uint8Array {
   return dump;
 }
 
-export function voiceBank(voiceFile: string): SoundSynth7BankMember {
+export function voiceBank(voiceFile: string): Extract<SoundMember, { kind: "synth7_bank" }> {
   return { kind: "synth7_bank", handle: VOICES, generation: 0, bank: { form: "patches", patches: [{ form: "bytes", bytes: readVoice(voiceFile) }] } };
 }
 
-export function electricPiano(voiceFile: string): SoundSynth7Member {
+export function electricPiano(voiceFile: string): Extract<SoundMember, { kind: "synth7" }> {
   return {
     kind: "synth7",
     handle: 8,
@@ -789,17 +789,17 @@ The length check is the program's own choice about its own file, not a kit rule.
 ```ts
 import { readFileSync } from "node:fs";
 import type { Application, Context } from "neoteletext-server-ts-protocol";
-import type { SoundSynth53BankMember, SoundSynth53Member, SoundSynth80BankMember } from "neoteletext-server-ts-protocol/protocol";
+import type { SoundMember } from "neoteletext-server-ts-protocol/protocol";
 
 const BANK_HANDLE = 20;
 /** Controller 32's value 1 chooses group 0 (S53-13), the group of the bank's dumps. */
 const GROUP_0 = 1;
 
-export function groupBank(dumpsFile: string): SoundSynth53BankMember {
+export function groupBank(dumpsFile: string): Extract<SoundMember, { kind: "synth53_bank" }> {
   return { kind: "synth53_bank", handle: BANK_HANDLE, generation: 0, bank: { form: "bytes", bytes: new Uint8Array(readFileSync(dumpsFile)) } };
 }
 
-export function twoPrograms(): SoundSynth53Member {
+export function twoPrograms(): Extract<SoundMember, { kind: "synth53" }> {
   return {
     kind: "synth53",
     handle: 21,
@@ -838,7 +838,7 @@ The kit neither splits the bank's dumps nor checks that the bank arrives before 
 **synth80.** A bank given as a list of patches, each in the `bytes` form: for synth80 a patch is 85 control values in `synth80.md`'s fixed order (MIDI-54; S80-33). Three such banks are what Deckard's Dream's controller 0 chooses among (values 0 to 2; S80-36).
 
 ```ts
-export function stringsBank(patches: readonly Uint8Array[]): SoundSynth80BankMember {
+export function stringsBank(patches: readonly Uint8Array[]): Extract<SoundMember, { kind: "synth80_bank" }> {
   return { kind: "synth80_bank", handle: 30, generation: 0, bank: { form: "patches", patches: patches.map((bytes) => ({ form: "bytes", bytes })) } };
 }
 ```
@@ -847,17 +847,17 @@ A sound naming banks 30, 31 and 32 as bank indexes 0, 1 and 2 then plays bank 2'
 
 ### 4.6 A Standard MIDI File (synth7)
 
-A Standard MIDI File made for a DX7, played on synth7, its channels 1 and 2 mapped to parts 1 and 2 and every other channel dropped (MIDI-116; SRV-23). The file opens with a 32-voice bulk dump, which the server lifts into a bank with the handle the program names (MIDI-58; SRV-15); that lifted bank is the sound's only bank, so `banks` is empty and the lifted bank is bank index 0, as SRV-16 allows (DEC-6477). The program hears the server's report of the sound, `sound_built` (SRV-47), by the handler TS-23 names for it.
+A Standard MIDI File made for the instrument synth7 models, played on synth7, its channels 1 and 2 mapped to parts 1 and 2 and every other channel dropped (MIDI-116; SRV-23). The file opens with a 32-voice bulk dump, which the server lifts into a bank with the handle the program names (MIDI-58; SRV-15); that lifted bank is the sound's only bank, so `banks` is empty and the lifted bank is bank index 0, as SRV-16 allows (DEC-6477). The program hears the server's report of the sound, `sound_built` (SRV-47), by the handler TS-23 names for it.
 
 ```ts
 import { readFileSync } from "node:fs";
 import type { Application, Context } from "neoteletext-server-ts-protocol";
-import type { SoundBuilt, SoundSynth7Member } from "neoteletext-server-ts-protocol/protocol";
+import type { SoundBuilt, SoundMember } from "neoteletext-server-ts-protocol/protocol";
 
 const FILE_PAGE = 0x330;
 const LIFTED_BANK = 40;
 
-export function fromFile(midiFile: string): SoundSynth7Member {
+export function fromFile(midiFile: string): Extract<SoundMember, { kind: "synth7" }> {
   return {
     kind: "synth7",
     handle: 41,
@@ -889,13 +889,13 @@ export const filePlayer: Application = {
 
 The kit sends the file's bytes as they are; it parses nothing (MIDI-112). The server reads the file within MIDI-119's bounds (at most 1,048,576 bytes, 1,024 tracks, 100,000 events), merges tempo (MIDI-114), joins split system exclusive (MIDI-117), lifts the leading dump into bank 40 as the sound's bank index 0, refuses a dump after the first note (MIDI-58), builds the blocks, and reports what it dropped (MIDI-118; SRV-47).
 
-### 4.7 A named parameter in a live sound, and a patch of control values (synth8 and synthD)
+### 4.7 A named parameter in a live sound, and a patch of control values (synth8 and synthd)
 
-**synth8.** In a live synth8 sound the viewer's mouse wheel moves the filter's cutoff by name (MIDI-18; SRV-22). The program names the parameter as SRV-42 names synth8's parameters, the field names of `Synth8Panel` (SRV-40), and gives its value; the server writes the controller the family document names for it (controller 3, S8-16). Announcing the live sound, keeping its start time and advancing `until_us` by wakes between turns of the wheel are as in example 4.2 and left out here.
+**synth8.** In a live synth8 sound the viewer's mouse wheel moves the filter's cutoff by name (MIDI-18; SRV-22). The program names the parameter as SRV-42 names synth8's parameters, the field names of the synth8 panel type (SRV-40), and gives its value; the server writes the controller the family document names for it (controller 3, S8-16). Announcing the live sound, keeping its start time and advancing `until_us` by wakes between turns of the wheel are as in example 4.2 and left out here.
 
 ```ts
 import type { Context, Input } from "neoteletext-server-ts-protocol";
-import type { SoundSynth8EventsMember } from "neoteletext-server-ts-protocol/protocol";
+import type { SoundMember } from "neoteletext-server-ts-protocol/protocol";
 
 const LIVE8 = 50;
 /** The cutoff's lowest and highest values, the program's own choice of how far the wheel moves it. */
@@ -917,7 +917,7 @@ export function wheel(connection: number, input: Input, context: Context): boole
   const cutoff = Math.min(HIGHEST_CUTOFF, Math.max(LOWEST_CUTOFF, (cutoffs.get(connection) ?? MIDDLE_CUTOFF) - input.dy));
   cutoffs.set(connection, cutoff);
   const time_us = (context.now() - startMs) * MICROSECONDS_A_MILLISECOND;
-  const events: SoundSynth8EventsMember = {
+  const events: Extract<SoundMember, { kind: "synth8_events" }> = {
     kind: "synth8_events",
     handle: LIVE8,
     generation: 0,
@@ -931,18 +931,18 @@ export function wheel(connection: number, input: Input, context: Context): boole
 
 The clamp is the program's own choice of how the wheel moves; the kit checks the value only against the schema's range for `vcf_cutoff`.
 
-**synthD.** A stored synthD sound whose patch is the 60 control values in `synthd.md`'s fixed order (SD-22), given in the `bytes` form, sent inline (MIDI-60): the server writes them as the 60 control changes they stand for, at one tick (SD-26, MIDI-79). The same values are the one patch of the bank the sound names (MIDI-57).
+**synthd.** A stored synthd sound whose patch is the 60 control values in `synthd.md`'s fixed order (SD-22), given in the `bytes` form, sent inline (MIDI-60): the server writes them as the 60 control changes they stand for, at one tick (SD-26, MIDI-79). The same values are the one patch of the bank the sound names (MIDI-57).
 
 ```ts
-import type { SoundSynthdBankMember, SoundSynthdMember } from "neoteletext-server-ts-protocol/protocol";
+import type { SoundMember } from "neoteletext-server-ts-protocol/protocol";
 
 const BASS_BANK = 61;
 
-export function bassBank(values: Uint8Array): SoundSynthdBankMember {
+export function bassBank(values: Uint8Array): Extract<SoundMember, { kind: "synthd_bank" }> {
   return { kind: "synthd_bank", handle: BASS_BANK, generation: 0, bank: { form: "patches", patches: [{ form: "bytes", bytes: values }] } };
 }
 
-export function bass(values: Uint8Array): SoundSynthdMember {
+export function bass(values: Uint8Array): Extract<SoundMember, { kind: "synthd" }> {
   return {
     kind: "synthd",
     handle: 60,

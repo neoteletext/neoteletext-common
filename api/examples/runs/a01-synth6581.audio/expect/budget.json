@@ -1,6 +1,6 @@
 {
   "page": {
-    "scriptBytes": {"used": 841, "limit": 1048576, "most": 841},
+    "scriptBytes": {"used": 850, "limit": 1048576, "most": 850},
     "timers": {"used": 0, "limit": null, "most": 0},
     "listeners": {"used": 3, "limit": null, "most": 3},
     "requests": {"used": 0, "limit": 40, "most": 0},

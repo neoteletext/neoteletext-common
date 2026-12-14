@@ -74,11 +74,11 @@ a11-hallreverb.audio 120 119
 a12-bandvocoder.audio 120 119
 a13-chain-and-mixer.audio 120 119
 a14-sound-files-and-streams.audio 120 119
-a15-tb303-pattern.audio 120 119
-a16-tr808-accent-row.audio 120 119
-a17-cs80-after-touch-and-ribbon.audio 120 119
-a18-sid-50-frames.audio 120 119
-a19-dx7-bank.audio 120 119
+a15-synth303-pattern.audio 120 119
+a16-synth808-accent-row.audio 120 119
+a17-synth80-after-touch-and-ribbon.audio 120 119
+a18-synth6581-50-frames.audio 120 119
+a19-synth7-bank.audio 120 119
 t01-page.teletext 120 119
 t02-boat.teletext 120 119
 t03-row-colours.teletext 120 119
