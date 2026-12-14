@@ -2,7 +2,7 @@
   "interface": "NaplpsLimits",
   "description": "The NAPLPS limits card, `nt.naplps.limits` (TODO-7733 step 4; script-api.md sections 7 and 10.6): every bound a NAPLPS script meets, each with its value and its source: ANSI X3.110's own figures by clause and table, NeoTeletext's decisions, and the renderer's Rust constants by name, whose values `node api/tools/generate.mts --limits` reads again.",
   "rustCommits": {
-    "neoteletext-renderer-naplps": "10b4dda81573"
+    "neoteletext-renderer-naplps": "390e71daf383"
   },
   "entries": [
     {
