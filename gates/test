@@ -296,6 +296,8 @@ expect refused "a device name capitalised" names docs/a.md "Syn""th7 has sixteen
 expect refused "a device name with a capital letter" names docs/a.md "syn""thD has three oscillators"
 expect refused "an effect's name in camel case" names src/a.ts "new Tape""Echo()"
 expect refused "a device name's case in a permitted file" names CREDITS.md "Syn""th7" --file CREDITS.md
+expect passes "a listed line with another repository's spelling of a device" names src/a.rs "let chip = Syn""th6581::new();" --line "src/a.rs:let chip = Syn""th6581::new();"
+expect passes "the entry that lists it" names scripts/check.sh "    --line 'src/a.rs:let chip = Syn""th6581::new();'"
 expect passes "the device names in lower case" names src/a.ts "synth7, synthd, synth808Pattern, tapeecho, Codec::synth53"
 expect passes "a domain that holds a maker's name" names data/list.dat "f${MAKER,,}.no"
 

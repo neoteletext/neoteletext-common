@@ -23,7 +23,9 @@
 # --not-the-chip 'path' names a file, or a folder ending in /, where "SID"
 # is not the sound chip (a Windows security identifier, a cookie's name):
 # only that word is let be there. The case rule holds everywhere, permitted
-# files included.
+# files included, but on a listed line and its entry in the list: a line
+# that uses another repository's own spelling of a device, until that
+# repository names it in lower case, is listed with the reason beside it.
 #
 # It reads what is staged (the commit gate checks what is committed), from
 # the repository's root, and prints each line it refuses with the reason.
@@ -83,7 +85,6 @@ my $refused = 0;
 for (split /\n/, do { local $/; <STDIN> }) {
     my ($path, $number, $text) = /^([^:]*):(\d+):(.*)$/ or next;
     my @why;
-    push @why, "a device name not in lower case" if $text =~ $case;
     (my $trimmed = $text) =~ s/^\s+|\s+$//g;
     my $listed = exists $line{"$path:$trimmed"};
     $line{"$path:$trimmed"} = 1 if $listed;
@@ -94,6 +95,7 @@ for (split /\n/, do { local $/; <STDIN> }) {
     # An entry of a repository list of permitted lines repeats the line it
     # permits, which is checked where it stands.
     my $entry = $text =~ /^\s*--line\s/;
+    push @why, "a device name not in lower case" if $text =~ $case && !$listed && !$entry;
     unless ($file{$path} || $listed || $text =~ $citation || $entry) {
         push @why, "a maker or product named" if $scan =~ $product;
         push @why, "the chip named SID" if $scan =~ $chip && !grep { $path eq $_ || (m{/$} && index($path, $_) == 0) } @not_the_chip;
