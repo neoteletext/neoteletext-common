@@ -1,6 +1,6 @@
 {
   "$comment": "The instruments' tables as nt.sound.kinds carries them (docs/script-api.md sections 3.5.4 and 3.5.6; rdm TODO-7908), read from the engine neoteletext-renderer-teletext at the commit `engine` names by neoteletext-browser's script library (native/script/src/ops.rs, sound_tables), the same code that writes the script host's prelude. Do not edit it: in neoteletext-browser's native folder run `NT_BLESS=1 NEOTELETEXT_COMMON=<this checkout> cargo test -p neoteletext-script --test sound_tables`, then `node api/tools/generate.mts` here.",
-  "engine": "8b24655397d2307a61018773ee8e4e294cc275d2",
+  "engine": "251bfd4be629947c9e61601e55a59f1b9a0adf2d",
   "kinds": [
     {"kind": "synth6581", "code": 12, "variant": 0, "document": "audio/synth6581-synth8580.md", "settings": [
       {"name": "voice1_frequency_low", "least": 0, "greatest": 255, "positions": [], "start": 0, "settable": true, "inert": null, "group": "VOICE 1", "priority": null, "unit": "register byte", "law": null},
