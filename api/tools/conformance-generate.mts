@@ -83,6 +83,8 @@ interface DeclaredPage {
   readonly title: string;
   readonly manifest: string;
   readonly limits: string | undefined;
+  /** Where the card is published, when that is not the first receiver: the audio API's `nt.sound.limits`. */
+  readonly limitsOn?: Receiver;
   readonly receivers: readonly Receiver[];
 }
 
@@ -152,10 +154,25 @@ const DECLARED_PAGES: readonly DeclaredPage[] = [
       { owner: "TeletextAnimation", expression: "nt.teletext.animation" },
     ],
   },
+  {
+    // The audio API's members are checked on 1E0 with the shared core's; this page holds its card (section 3.5.15).
+    file: "5E0-declared-sound-limits.ts",
+    title: "The audio API's limits card, generated from the card",
+    manifest: '{ "api": 3, "renderer": "teletext" }',
+    limits: "nt-audio",
+    limitsOn: { owner: "Sound", expression: "nt.sound" },
+    receivers: [],
+  },
 ];
 
-/** The first page number of the sound kinds' pages, one a kind in the order of the tables (580 to 58F). */
-const FIRST_KIND_PAGE = 0x580;
+/**
+ * The sound kinds' pages, one a kind in the order of the tables, from 5C0: the seventeenth kind, graphicequaliser
+ * (DEC-8300 item 6), would have run from 580 into the hand-written instrument pages at 590, so the range moved to the
+ * free 5C0 to 5FF, room for 64 kinds.
+ */
+const FIRST_KIND_PAGE = 0x5c0;
+/** The last page number the kinds' pages may take: 5FF, the end of the free range. */
+const LAST_KIND_PAGE = 0x5ff;
 /** Settings set in one step: each set is one to four sound commands (section 3.5.2), well inside SOUND_COMMAND_BUDGET. */
 const SETTINGS_PER_STEP = 12;
 /** The declared pages' run: their checks all run in the first step, and the harness logs 40 lines a step. */
@@ -226,11 +243,12 @@ function declaredPage(declarations: ReadonlyMap<string, readonly Member[]>, apiR
   const body: string[] = [];
   if (page.limits !== undefined) {
     const card = JSON.parse(readFileSync(join(apiRoot, "limits", `${page.limits}.limits.json`), "utf8")) as { interface: string; entries: { name: string; value: number }[] };
-    const root = page.receivers[0]?.expression ?? "nt";
+    const on = page.limitsOn ?? page.receivers[0];
+    const root = on?.expression ?? "nt";
     body.push(`// Every bound of the limits card api/limits/${page.limits}.limits.json, as the host gives it (script-api.md section 10.6).`);
     for (const entry of card.entries) {
       const member = `${card.interface}.${entry.name}`;
-      body.push(`conformance.equal(${quote(`gen.limits.${member}`)}, ${quote(`${member},${page.receivers[0]?.owner ?? "Nt"}.limits`)}, ${quote(`${root}.limits.${entry.name} is the card's ${entry.value}`)}, ${root}.limits.${entry.name}, ${entry.value});`);
+      body.push(`conformance.equal(${quote(`gen.limits.${member}`)}, ${quote(`${member},${on?.owner ?? "Nt"}.limits`)}, ${quote(`${root}.limits.${entry.name} is the card's ${entry.value}`)}, ${root}.limits.${entry.name}, ${entry.value});`);
     }
   }
   // Each receiver is reached once, so that a receiver a call makes (a clock, a block) is one object.
@@ -384,6 +402,7 @@ export function generatedPages(apiRoot: string, declared: Declared): Map<string,
     const deviceInterface = interfaces.get(table.kind);
     if (deviceInterface === undefined) throw new Error(`DeviceOfKind has no entry for the kind ${table.kind}`);
     const page = FIRST_KIND_PAGE + index;
+    if (page > LAST_KIND_PAGE) throw new Error(`the kind ${table.kind} has no page: the kinds' pages end at ${LAST_KIND_PAGE.toString(16)}`);
     out.set(`${page.toString(16).toUpperCase()}-kind-${table.kind}.ts`, kindPage(declarations, table, deviceInterface));
   });
   return out;

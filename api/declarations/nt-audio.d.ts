@@ -135,6 +135,18 @@ interface Watched {
 /** RULE-27: the channel's state. `level` 0 to 255 is the channel's peak over the last tick (RULE-32), metered. */
 type ChannelValue = "playing" | "level" | "handle" | "gain" | "local";
 
+/**
+ * A channel's ten octave band levels (DEC-8300 item 7; section 3.5.8): lowest band first, at the ISO 266 centres 31.5 Hz
+ * to 16 kHz, each 0 to 255 on RULE-32's scale, the largest magnitude through that band over the last tick, metered
+ * where `level` is and refreshed with it. One watch against MAX_WATCHED.
+ */
+interface WatchedBands {
+  /** `nt.sound.limits.spectrumBands` values, frozen, replaced by a new array at each refresh; all 0 until the first. */
+  readonly value: readonly number[];
+  /** Stops watching; the value stays as it was last refreshed. */
+  remove(): void;
+}
+
 /** RULE-28's performance classes of an instrument: program, notes and bend tracked; envelopes and voices metered. */
 type PerformanceValue =
   | "program"
@@ -532,6 +544,33 @@ interface bandvocoder extends Device<"bandvocoder", PerformanceValue>, Hears, Ke
   freeze(on: boolean, options?: At): void;
 }
 
+/** The ISO 266 octave bands of the graphic equaliser, by nominal centre in hertz (graphicequaliser.md GEQ-3). */
+type EqualiserBand =
+  | "band_31_5"
+  | "band_63"
+  | "band_125"
+  | "band_250"
+  | "band_500"
+  | "band_1000"
+  | "band_2000"
+  | "band_4000"
+  | "band_8000"
+  | "band_16000";
+
+/**
+ * Ten octave bands, each −12 to +12 whole decibels (DEC-8300 item 6; GEQ-3 to GEQ-5). Placed on a channel above the one
+ * it equalises, hearing it and taking its direct sound, it is an insert (EFX-2 to EFX-5).
+ */
+interface graphicequaliser extends Device<"graphicequaliser">, Hears {
+  /**
+   * Every band at once: `nt.sound.limits.equaliserBands` decibels lowest first, or a record of band names to decibels,
+   * the bands left out unchanged. Each is a RangeError outside ±`equaliserMostDecibels`.
+   */
+  bands(gains: readonly number[] | { readonly [B in EqualiserBand]?: number }, options?: At): void;
+  /** Every band to 0 dB: the input passes unchanged (GEQ-5). */
+  flat(options?: At): void;
+}
+
 // ---------------------------------------------------------------- the mixer and starting
 
 interface Fade {
@@ -572,7 +611,7 @@ interface synth80StartOptions extends StartOptions<"synth80"> {
   /** Both tones from preset tones (S80-42). */
   readonly tones?: readonly [SoundPresets["synth80"], SoundPresets["synth80"]];
 }
-interface EffectStartOptions<K extends "tapeecho" | "hallreverb" | "bandvocoder"> extends StartOptions<K> {
+interface EffectStartOptions<K extends "tapeecho" | "hallreverb" | "bandvocoder" | "graphicequaliser"> extends StartOptions<K> {
   /** Input levels from the channels below, 0 to 127 (controllers 20 to 23). */
   readonly inputs?: Readonly<Partial<Record<0 | 1 | 2, number>>>;
   /** Channels below whose direct sound it takes (controller 24). */
@@ -601,6 +640,7 @@ interface DeviceOfKind {
   tapeecho: [tapeecho, EffectStartOptions<"tapeecho">];
   hallreverb: [hallreverb, EffectStartOptions<"hallreverb">];
   bandvocoder: [bandvocoder, bandvocoderStartOptions];
+  graphicequaliser: [graphicequaliser, EffectStartOptions<"graphicequaliser">];
 }
 
 type AnyDevice = DeviceOfKind[SoundKind][0];
@@ -617,6 +657,8 @@ interface AudioChannel {
   /** Fades the channel out and ends every device on it. On a stream's channel it pauses the stream. */
   stop(options?: Fade & At): void;
   watch(value: ChannelValue): Watched;
+  /** The channel's octave band levels (DEC-8300 item 7; section 3.5.8). */
+  watch(value: "bands"): WatchedBands;
 }
 
 // ---------------------------------------------------------------- what the host knows of each kind
@@ -624,7 +666,7 @@ interface AudioChannel {
 /** What the host knows of kind `K` (section 3.5.6); its settings, presets and drums are the generated tables'. */
 interface KindDescription<K extends SoundKind> {
   readonly kind: K;
-  /** The codec code, which is also the family code: 12 to 18, 20 to 24. */
+  /** The codec code, which is also the family code: 12 to 18, 20 to 25. */
   readonly code: number;
   /** 1 for synth60, synth52 and synth8580; 2 for synth51; 0 otherwise. */
   readonly variant: number;
@@ -661,7 +703,27 @@ interface SoundFile {
   release(): void;
 }
 
-type StreamEventType = "loadedmetadata" | "playing" | "waiting" | "pause" | "seeked" | "timeupdate" | "ended" | "error";
+type StreamEventType =
+  | "loadedmetadata"
+  | "playing"
+  | "waiting"
+  | "pause"
+  | "seeked"
+  | "timeupdate"
+  | "ratechange"
+  | "progress"
+  | "ended"
+  | "error";
+
+interface StreamOptions {
+  /** Milliseconds of the file to start at. Default 0. */
+  readonly from?: number;
+  /** 0 to MAX_GAIN. Default MAX_GAIN. */
+  readonly gain?: number;
+  readonly paused?: boolean;
+  /** As `SoundStream.playbackRate`. Default 1. */
+  readonly playbackRate?: number;
+}
 
 interface SoundStream {
   readonly name: string;
@@ -672,10 +734,22 @@ interface SoundStream {
   readonly ended: boolean;
   readonly buffered: number;
   gain: number;
+  /**
+   * The speed, pitch kept (DEC-8300 item 5; section 3.5.9): `limits.minStreamRate ÷ limits.streamRateUnit` (0.5) to
+   * `limits.maxStreamRate ÷ limits.streamRateUnit` (2.0), rounded to hundredths; a RangeError outside, a TypeError if
+   * not finite. Heard within the stream's lead; times stay the file's milliseconds. Fires `ratechange`.
+   */
+  playbackRate: number;
   play(): void;
   pause(): void;
   seek(milliseconds: number): void;
   stop(): void;
+  /**
+   * The decoded sound's loudness over `from` to `to` milliseconds in `count` equal shares, 1 to
+   * `limits.maxStreamPeaks` (DEC-8300 item 7; section 3.5.9): each 0 to 255 on RULE-32's scale, or −1 where nothing of
+   * that share has been decoded yet. Answered at once from what the host holds; `progress` says when more arrived.
+   */
+  peaks(from: number, to: number, count: number): Int16Array;
   addEventListener(type: StreamEventType, listener: () => void): void;
 }
 
@@ -705,6 +779,8 @@ interface Sound {
   readonly channels: readonly [AudioChannel, AudioChannel, AudioChannel, AudioChannel];
   /** Every kind the host can start, from the instruments' tables. */
   readonly kinds: { readonly [K in SoundKind]: KindDescription<K> };
+  /** The audio API's bounds (section 3.5.15; DEC-8301 item 6). */
+  readonly limits: SoundLimits;
   /** Sound commands used and left in this step, of SOUND_COMMAND_BUDGET. */
   readonly budget: { readonly used: number; readonly left: number };
   clock(options: ClockOptions): Clock;
@@ -712,7 +788,7 @@ interface Sound {
   /** Loads a sound file the manifest's `sounds` names (section 12.8). */
   load(name: string): Promise<SoundFile>;
   /** Plays a stream file on a channel (section 12.8); needs the manifest's `stream: true`. */
-  stream(channel: number, name: string, options?: { readonly from?: number; readonly gain?: number; readonly paused?: boolean }): SoundStream;
+  stream(channel: number, name: string, options?: StreamOptions): SoundStream;
   addEventListener<E extends keyof SoundEventMap>(type: E, listener: (event: SoundEventMap[E]) => void): void;
 }
 

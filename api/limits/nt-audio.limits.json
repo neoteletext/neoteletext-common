@@ -1,0 +1,138 @@
+{
+  "interface": "SoundLimits",
+  "description": "The audio API's bounds, `nt.sound.limits` (script-api.md sections 3.5.15 and 10.6; DEC-8301 item 6): each with its value, the record or decision it comes from, and the Rust constant that defines it where one exists, so that a page draws a speed control's ends, an equaliser's sliders and a spectrum's bars from the host's figures and writes no number by hand. The constants of DEC-8300 items 5 to 7 are named in the card once the engine and the browser define them (TODO-8289 to TODO-8294).",
+  "entries": [
+    {
+      "name": "audioChannels",
+      "value": 4,
+      "description": "The mixer's audio channels, numbered 0 to audioChannels − 1 (RULE-27; script-api.md section 3.5.5).",
+      "source": {
+        "kind": "record",
+        "reference": "RULE-27"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-rules/src/limits.rs",
+        "constant": "AUDIO_CHANNELS"
+      }
+    },
+    {
+      "name": "maxGain",
+      "value": 100,
+      "description": "The greatest gain of a channel, a stream or a device, 0 to maxGain (RULE-27; script-api.md section 3.5.5).",
+      "source": {
+        "kind": "record",
+        "reference": "RULE-27"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-rules/src/limits.rs",
+        "constant": "MAX_GAIN"
+      }
+    },
+    {
+      "name": "maxWatched",
+      "value": 32,
+      "description": "The most metered watches of one page, the rules' and the scripts' together; a channel's \"bands\" counts as one (RULE-33; DEC-8300 item 7; script-api.md section 3.5.8).",
+      "source": {
+        "kind": "record",
+        "reference": "RULE-33"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-rules/src/limits.rs",
+        "constant": "MAX_WATCHED"
+      }
+    },
+    {
+      "name": "minStreamRate",
+      "value": 50,
+      "description": "A stream's slowest playback rate in hundredths, 0.5 with the pitch kept: playbackRate ≥ minStreamRate ÷ streamRateUnit (DEC-8300 item 5; DEC-8301 item 1; script-api.md section 3.5.9).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-8300 item 5; DEC-8301 item 1"
+      }
+    },
+    {
+      "name": "maxStreamRate",
+      "value": 200,
+      "description": "A stream's fastest playback rate in hundredths, 2.0 with the pitch kept: playbackRate ≤ maxStreamRate ÷ streamRateUnit (DEC-8300 item 5; DEC-8301 item 1; script-api.md section 3.5.9).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-8300 item 5; DEC-8301 item 1"
+      }
+    },
+    {
+      "name": "streamRateUnit",
+      "value": 100,
+      "description": "The steps of a playback rate in one: a rate is held and carried in hundredths and rounded to the nearest (DEC-8301 item 1; script-api.md section 3.5.9).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-8301 item 1"
+      }
+    },
+    {
+      "name": "equaliserBands",
+      "value": 10,
+      "description": "The graphic equaliser's bands, the ISO 266 octave centres from 31.5 hertz to 16 kilohertz, lowest first, as `bands()` takes them (DEC-8300 item 6; graphicequaliser.md GEQ-3; script-api.md section 3.5.7).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-8300 item 6; graphicequaliser.md GEQ-3"
+      }
+    },
+    {
+      "name": "equaliserMostDecibels",
+      "value": 12,
+      "description": "The most a band of the graphic equaliser lifts or cuts, in whole decibels: each band is −equaliserMostDecibels to +equaliserMostDecibels (DEC-8300 item 6; graphicequaliser.md GEQ-3).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-8300 item 6; graphicequaliser.md GEQ-3"
+      }
+    },
+    {
+      "name": "spectrumBands",
+      "value": 10,
+      "description": "The band levels a channel's \"bands\" watch gives, at the equaliser's octave centres, each 0 to 255 on RULE-32's scale (DEC-8300 item 7; DEC-8301 item 3; script-api.md section 3.5.8).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-8300 item 7; DEC-8301 item 3"
+      }
+    },
+    {
+      "name": "maxStreamPeaks",
+      "value": 4096,
+      "description": "The most values one SoundStream.peaks call answers (DEC-8301 item 4; script-api.md section 3.5.9).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-8301 item 4"
+      }
+    },
+    {
+      "name": "streamPeakMs",
+      "value": 40,
+      "description": "The milliseconds of decoded sound one stream peak covers, two 20-millisecond Opus frames, before a long stream's spans are widened (DEC-8301 item 4; script-api.md sections 3.5.9 and 10.6).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-8301 item 4"
+      }
+    },
+    {
+      "name": "streamPeakSpans",
+      "value": 16384,
+      "description": "The most peaks the host keeps for one stream; a longer stream widens its spans by whole 20-millisecond frames to stay within them (DEC-8301 item 4; script-api.md section 10.6).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-8301 item 4"
+      }
+    },
+    {
+      "name": "streamPeaksPerReport",
+      "value": 512,
+      "description": "The most spans one stream report carries, event 26 (DEC-8301 item 4; script-api.md sections 10.3 and 10.6).",
+      "source": {
+        "kind": "decision",
+        "reference": "DEC-8301 item 4"
+      }
+    }
+  ]
+}

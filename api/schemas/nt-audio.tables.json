@@ -821,6 +821,25 @@
       {"name": "waveform", "least": 0, "greatest": 1, "positions": ["sawtooth", "pulse"], "start": 0, "settable": true, "inert": null, "group": "The own carrier", "priority": null, "unit": "choice", "law": null},
       {"name": "detune", "least": 0, "greatest": 127, "positions": [], "start": 25, "settable": true, "inert": null, "group": "The own carrier", "priority": null, "unit": "position", "law": {"text": "floor((0 + v × 300) ÷ 127) ÷ 10 cents", "offset": 0, "numerator": 300, "denominator": 127, "fraction": 10, "onFrom": null, "low": null, "high": null}},
       {"name": "carrier_noise", "least": 0, "greatest": 127, "positions": [], "start": 0, "settable": true, "inert": null, "group": "The own carrier", "priority": null, "unit": "position", "law": null}
+    ], "presets": [], "drums": []},
+    {"kind": "graphicequaliser", "code": 25, "variant": 0, "document": "audio/graphicequaliser.md", "settings": [
+      {"name": "return", "least": 0, "greatest": 127, "positions": [], "start": 127, "settable": true, "inert": null, "group": "The common controllers", "priority": null, "unit": "position", "law": null},
+      {"name": "input_0", "least": 0, "greatest": 127, "positions": [], "start": 0, "settable": true, "inert": null, "group": "The common controllers", "priority": null, "unit": "position", "law": null},
+      {"name": "input_1", "least": 0, "greatest": 127, "positions": [], "start": 0, "settable": true, "inert": null, "group": "The common controllers", "priority": null, "unit": "position", "law": null},
+      {"name": "input_2", "least": 0, "greatest": 127, "positions": [], "start": 0, "settable": true, "inert": null, "group": "The common controllers", "priority": null, "unit": "position", "law": null},
+      {"name": "input_3", "least": 0, "greatest": 127, "positions": [], "start": 0, "settable": true, "inert": null, "group": "The common controllers", "priority": null, "unit": "position", "law": null},
+      {"name": "take", "least": 0, "greatest": 15, "positions": [], "start": 0, "settable": true, "inert": null, "group": "The common controllers", "priority": null, "unit": "bits", "law": null},
+      {"name": "mix", "least": 0, "greatest": 127, "positions": [], "start": 127, "settable": true, "inert": null, "group": "The common controllers", "priority": 1, "unit": "position", "law": null},
+      {"name": "band_31_5", "least": -12, "greatest": 12, "positions": [], "start": 0, "settable": true, "inert": null, "group": "Bands", "priority": null, "unit": "decibels", "law": null},
+      {"name": "band_63", "least": -12, "greatest": 12, "positions": [], "start": 0, "settable": true, "inert": null, "group": "Bands", "priority": null, "unit": "decibels", "law": null},
+      {"name": "band_125", "least": -12, "greatest": 12, "positions": [], "start": 0, "settable": true, "inert": null, "group": "Bands", "priority": null, "unit": "decibels", "law": null},
+      {"name": "band_250", "least": -12, "greatest": 12, "positions": [], "start": 0, "settable": true, "inert": null, "group": "Bands", "priority": null, "unit": "decibels", "law": null},
+      {"name": "band_500", "least": -12, "greatest": 12, "positions": [], "start": 0, "settable": true, "inert": null, "group": "Bands", "priority": null, "unit": "decibels", "law": null},
+      {"name": "band_1000", "least": -12, "greatest": 12, "positions": [], "start": 0, "settable": true, "inert": null, "group": "Bands", "priority": 1, "unit": "decibels", "law": null},
+      {"name": "band_2000", "least": -12, "greatest": 12, "positions": [], "start": 0, "settable": true, "inert": null, "group": "Bands", "priority": null, "unit": "decibels", "law": null},
+      {"name": "band_4000", "least": -12, "greatest": 12, "positions": [], "start": 0, "settable": true, "inert": null, "group": "Bands", "priority": null, "unit": "decibels", "law": null},
+      {"name": "band_8000", "least": -12, "greatest": 12, "positions": [], "start": 0, "settable": true, "inert": null, "group": "Bands", "priority": null, "unit": "decibels", "law": null},
+      {"name": "band_16000", "least": -12, "greatest": 12, "positions": [], "start": 0, "settable": true, "inert": null, "group": "Bands", "priority": null, "unit": "decibels", "law": null}
     ], "presets": [], "drums": []}
   ]
 }

@@ -25,7 +25,8 @@ type SoundKind =
   | "synth808"
   | "tapeecho"
   | "hallreverb"
-  | "bandvocoder";
+  | "bandvocoder"
+  | "graphicequaliser";
 
 /**
  * What one step of a setting measures, as the devices' `midi::field::Unit` names it (section 3.5.4): each unit a
@@ -42,7 +43,8 @@ type SettingUnit =
   | "octaves"
   | "MIDI key"
   | "milliseconds"
-  | "percent";
+  | "percent"
+  | "decibels";
 
 /**
  * Each kind's settings by name, in table order (the engine's `watch::settings`), each in the device's own scale
@@ -1664,6 +1666,42 @@ interface SoundSettings {
     /** 0 to 127 (position); The own carrier. Starts at 0. */
     readonly carrier_noise: number;
   };
+  readonly graphicequaliser: {
+    /** 0 to 127 (position); The common controllers. Starts at 127. */
+    readonly return: number;
+    /** 0 to 127 (position); The common controllers. Starts at 0. */
+    readonly input_0: number;
+    /** 0 to 127 (position); The common controllers. Starts at 0. */
+    readonly input_1: number;
+    /** 0 to 127 (position); The common controllers. Starts at 0. */
+    readonly input_2: number;
+    /** 0 to 127 (position); The common controllers. Starts at 0. */
+    readonly input_3: number;
+    /** 0 to 15 (bits); The common controllers. Starts at 0. */
+    readonly take: number;
+    /** 0 to 127 (position); The common controllers. Starts at 127. Priority 1. */
+    readonly mix: number;
+    /** -12 to 12 (decibels); Bands. Starts at 0. */
+    readonly band_31_5: number;
+    /** -12 to 12 (decibels); Bands. Starts at 0. */
+    readonly band_63: number;
+    /** -12 to 12 (decibels); Bands. Starts at 0. */
+    readonly band_125: number;
+    /** -12 to 12 (decibels); Bands. Starts at 0. */
+    readonly band_250: number;
+    /** -12 to 12 (decibels); Bands. Starts at 0. */
+    readonly band_500: number;
+    /** -12 to 12 (decibels); Bands. Starts at 0. Priority 1. */
+    readonly band_1000: number;
+    /** -12 to 12 (decibels); Bands. Starts at 0. */
+    readonly band_2000: number;
+    /** -12 to 12 (decibels); Bands. Starts at 0. */
+    readonly band_4000: number;
+    /** -12 to 12 (decibels); Bands. Starts at 0. */
+    readonly band_8000: number;
+    /** -12 to 12 (decibels); Bands. Starts at 0. */
+    readonly band_16000: number;
+  };
 }
 
 /** Each kind's preset tones by name, in their order (synth80's, S80-42); never for a kind that has none. */
@@ -1706,6 +1744,7 @@ interface SoundPresets {
   readonly tapeecho: never;
   readonly hallreverb: never;
   readonly bandvocoder: never;
+  readonly graphicequaliser: never;
 }
 
 /** Each kind's drums by name (synth808's, S808-3); never for a kind that has none. */
@@ -1742,4 +1781,5 @@ interface SoundDrums {
   readonly tapeecho: never;
   readonly hallreverb: never;
   readonly bandvocoder: never;
+  readonly graphicequaliser: never;
 }

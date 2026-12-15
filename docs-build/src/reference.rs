@@ -75,9 +75,9 @@ pub const AREAS: &[Area] = &[
     Area {
         page: "reference/sound.html",
         title: "Sound: nt.sound",
-        files: &["api/declarations/nt-audio.d.ts"],
+        files: &["api/declarations/nt-audio.d.ts", "api/generated/nt-audio-limits.d.ts"],
         root: ("nt.sound", "Sound"),
-        limits: None,
+        limits: Some("api/limits/nt-audio.limits.json"),
         sections: &["3.5"],
     },
 ];

@@ -18,6 +18,7 @@
     "../generated/nt-naplps.d.ts",
     "../generated/nt-teletext.d.ts",
     "../generated/nt-audio-settings.d.ts",
+    "../generated/nt-audio-limits.d.ts",
     "../declarations/nt-audio.d.ts",
     "conformance.d.ts",
     "harness.ts",
