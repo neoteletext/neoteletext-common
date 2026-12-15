@@ -217,22 +217,36 @@ expect passes "a check script that reports none" check_script_commit "cargo-deny
 
 # A local Linux host (DEC-8048): the Linux steps run on this machine, from
 # the home folder, with what an ssh command would see and not the gate's own
-# environment, but the build's job count; rsync's paths are home's folders.
-# Any other host keeps ssh's form. Each runs the copy under test in a
-# subshell, as a check script sources it.
+# environment, but the build's job count; the login's runtime folder, as
+# ssh's login gives it (TODO-8299); rsync's paths are home's folders. Any
+# other host keeps ssh's form. Each runs the copy under test in a subshell,
+# as a check script sources it.
 local_host_says() {
     local home="$work/home-$RANDOM$RANDOM" want got
-    mkdir -p "$home"
-    want="$(printf '%s\n%s\n%s\n%s' "$home" unset 3 "$home/neoteletext-check")"
+    mkdir -p "$home/runtime"
+    chmod 700 "$home/runtime"
+    want="$(printf '%s\n%s\n%s\n%s\n%s' "$home" unset 3 "$home/runtime" "$home/neoteletext-check")"
     # shellcheck disable=SC2016 # expanded in the Linux steps' shell
     got="$(
-        export HOME="$home" GIT_DIR=/nowhere CARGO_TARGET_DIR=/nowhere CARGO_BUILD_JOBS=3
+        export HOME="$home" GIT_DIR=/nowhere CARGO_TARGET_DIR=/nowhere CARGO_BUILD_JOBS=3 XDG_RUNTIME_DIR="$home/runtime"
         linux_host=local
         # shellcheck source=/dev/null
-        . "$gate" && need_host && on_host 'pwd; printf "%s\n%s\n" "${GIT_DIR-unset}" "$CARGO_BUILD_JOBS"' &&
+        . "$gate" && need_host && on_host 'pwd; printf "%s\n%s\n%s\n" "${GIT_DIR-unset}" "$CARGO_BUILD_JOBS" "${XDG_RUNTIME_DIR-unset}"' &&
             host_path neoteletext-check
     )" || return 1
     [[ "$got" == "$want" ]]
+}
+local_host_without_runtime() {
+    (
+        export XDG_RUNTIME_DIR="$work/no-such-runtime"
+        # shellcheck disable=SC2034 # read by the gate.sh sourced next
+        linux_host=local
+        # shellcheck source=/dev/null
+        . "$gate" && need_host
+    ) >"$work/runtime-output" 2>&1
+}
+says_the_runtime_is_missing() {
+    grep -qF "$work/no-such-runtime, the runtime folder (XDG_RUNTIME_DIR)" "$work/runtime-output"
 }
 remote_host_path() {
     local got
@@ -253,6 +267,8 @@ local_host_fails() {
 }
 if [[ "$(uname -s)" == Linux ]]; then
     expect passes "a local Linux host runs the steps here, from home, as ssh would" local_host_says
+    expect refused "a local Linux host with no runtime folder" local_host_without_runtime
+    expect passes "the refusal names the runtime folder it lacks" says_the_runtime_is_missing
 fi
 expect passes "another host keeps ssh's form of a path" remote_host_path
 expect refused "a local Linux step that fails fails the stage" local_host_fails
