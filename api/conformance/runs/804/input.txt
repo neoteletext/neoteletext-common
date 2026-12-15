@@ -1,0 +1,5 @@
+# Page 804's input (pages/804-input-reveal.ts): the viewer's Reveal control twice, as the browser gives it to a page
+# whose manifest claims "Reveal" (script-api.md section 4.6; DEC-8267), then a key the manifest does not claim.
+5 key Reveal
+15 key Reveal
+20 key x
