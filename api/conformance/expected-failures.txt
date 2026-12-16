@@ -147,7 +147,6 @@ gen.refuse.bandvocoder.bandvocoder.freeze.symbol all TODO-8067 the prelude takes
 gen.refuse.bandvocoder.bandvocoder.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.bandvocoder.bandvocoder.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 regis.rotated.text-form all TODO-7886 rotated refuses ReGIS text until the renderer's reader gives each part its value
-regis.contents.reachable all TODO-8235 the host holds the contents about twice, so MAX_HOST_STATE_BYTES is reached at about 3.4 MB, before MAX_DRAWING_CONTENT_BYTES
 
 # Found by the triage of the run of 14 December 2026 on release runner f30d3748 (DEC-8112).
 core.listen.pointer-unclaimed all TODO-8118 a listener for an event the manifest did not claim is taken instead of refused with a TypeError
@@ -248,11 +247,6 @@ regis.limit.hostMaxContentsBytes.at-limit all TODO-8176 one call carries at most
 regis.limit.hostMaxContentsBytes.past-limit all TODO-8176 the refusal names MAX_HOST_BYTES, as one drawing cannot reach MAX_DRAWING_CONTENT_BYTES
 regis.limit.maxStagedBytes.at-limit all TODO-8176 MAX_BATCH_BYTES refuses a step's output at about 246 KB, long before MAX_STAGED_BYTES
 regis.limit.maxStagedBytes.past-limit all TODO-8176 the refusal names MAX_BATCH_BYTES, as MAX_STAGED_BYTES is unreachable
-regis.limit.maxStagedBytes.past-unchanged all TODO-7978 a drawing call refused for its contents leaves the drawing made and its attribute bytes staged
-regis.limit.maxContentsBytes.at-limit all TODO-8235 the host holds the contents about twice, so MAX_HOST_STATE_BYTES is reached at about 3.4 MB, before MAX_DRAWING_CONTENT_BYTES
-regis.limit.maxContentsBytes.past-limit all TODO-8235 not reached: MAX_HOST_STATE_BYTES is reached first
-regis.limit.hostMaxTotalContentsBytes.at-limit all TODO-8235 the host holds the contents about twice, so MAX_HOST_STATE_BYTES is reached at about 3.4 MB, before MAX_DRAWING_CONTENT_BYTES
-regis.limit.hostMaxTotalContentsBytes.past-limit all TODO-8235 not reached: MAX_HOST_STATE_BYTES is reached first
 regis.limit.hostMaxDrawings.at-limit all TODO-8142 MAX_HOST_STATE_BYTES refuses at about 2,300 drawings, before MOST_DRAWINGS (12,157)
 regis.limit.hostMaxDrawings.past-limit all TODO-8142 the refusal names MAX_HOST_STATE_BYTES, as MOST_DRAWINGS is unreachable
 regis.limit.maxDrawingNumber.at-limit all TODO-8176 MOST_DRAWINGS (and today MAX_HOST_STATE_BYTES) bounds drawings far below MAX_DRAWING_NUMBER; numbers are reused
