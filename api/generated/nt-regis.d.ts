@@ -946,7 +946,11 @@ interface RegisLimits {
   readonly maxCoordinate: 32767;
   /**
    * Numbered drawings are 1 to this, the most that can exist (regis-v2.md, "The D command"); the host allocates them.
-   * Source: record, regis::limits::MAX_DRAWING_NUMBER.
+   * Informative, no script reaches it: the host allocates drawing numbers itself and reuses freed ones, from two halves
+   * of 1 to 65,535 (the page context's and the channel context's) that each hold more than twice `MOST_DRAWINGS`, as
+   * the browser asserts (`native/script/src/limits/regis.rs`), so `MOST_DRAWINGS` (`hostMaxDrawings`) refuses a drawing
+   * long before the numbers could run out (section 6.4; TODO-8176). A channel's own ReGIS stream numbers its drawings
+   * and meets it. Source: record, regis::limits::MAX_DRAWING_NUMBER.
    */
   readonly maxDrawingNumber: 65535;
   /**
@@ -964,10 +968,14 @@ interface RegisLimits {
    */
   readonly hostMaxDrawings: 12157;
   /**
-   * Encoded contents of one drawing as the script host accepts them: the renderer's own bound on all drawings' contents
-   * together, by name, so one drawing may hold all of it (script-api.md section 10.6; DEC-8020; TODO-7754 step 3, which
-   * withdrew the host's own `REGIS_MAX_CONTENTS_BYTES`). Source: host, MAX_DRAWING_CONTENT_BYTES, script-api.md section
-   * 10.6 (DEC-8020).
+   * Encoded contents of one drawing as the script host bounds them: the renderer's own bound on all drawings' contents
+   * together, by name (script-api.md section 10.6; DEC-8020; TODO-7754 step 3, which withdrew the host's own
+   * `REGIS_MAX_CONTENTS_BYTES`). One drawing's contents arrive whole in one call (`drawing`, or `define`, which
+   * replaces them), so one call's payload, `MAX_HOST_BYTES` (262,144, section 10.1), and one step's output,
+   * `MAX_BATCH_BYTES` (262,144), hold one drawing to less than 256 KiB first; drawings together reach the bound
+   * (`hostMaxTotalContentsBytes`). Informative, no script reaches it: for one drawing, one call carries at most
+   * `MAX_HOST_BYTES` (262,144 bytes), and a drawing's contents never grow across calls (section 6.4; TODO-8176).
+   * Source: host, MAX_DRAWING_CONTENT_BYTES, script-api.md section 10.6 (DEC-8020).
    */
   readonly hostMaxContentsBytes: 4194304;
   /**
@@ -978,7 +986,11 @@ interface RegisLimits {
   readonly hostMaxTotalContentsBytes: 4194304;
   /**
    * Bytes of D operations and definitions one commit may stage, so one step's ReGIS (regis-v2.md, "Commit and
-   * repaint"). Source: receiver, regis::limits::MAX_STAGED_BYTES.
+   * repaint"). A script's step is held to `MAX_BATCH_BYTES` (262,144) first (section 6.4, "Commit"). Informative, no
+   * script reaches it: a step has one commit, and its output is held to `MAX_BATCH_BYTES` (262,144) first, which the
+   * browser asserts is at most `MAX_STAGED_BYTES` (`native/script/src/limits/regis.rs`); the budget's `stagedBytes`
+   * entry has `MAX_BATCH_BYTES` as its limit (section 6.4, "Commit"; TODO-8176). A channel's own ReGIS stream meets it.
+   * Source: receiver, regis::limits::MAX_STAGED_BYTES.
    */
   readonly maxStagedBytes: 8388608;
   /**
@@ -995,8 +1007,9 @@ interface RegisLimits {
    */
   readonly maxFrames: 256;
   /**
-   * The largest paint rate T, in hundreds of work units a second (regis-v2.md, "Paint rate"; ANIM-15). Source: record,
-   * regis::limits::MAX_PAINT_RATE.
+   * The largest paint rate T, in units of `PAINT_RATE_UNIT`, 1,200 work units a second: T1 is a pen of 100 pixels a
+   * second, 100 points of a line at `POINT_COST` 12 units each (regis-v2.md, "Paint rate"; ANIM-15; DEC-6382 item 1).
+   * Source: record, regis::limits::MAX_PAINT_RATE.
    */
   readonly maxPaintRate: 32767;
   /**
@@ -1046,12 +1059,17 @@ interface RegisLimits {
   readonly maxCellSide: 2560;
   /**
    * T(A100) selects the first of NeoTeletext's provided sets (regis-v2.md, "Provided character sets"; DEC-6669).
-   * Source: record, regis::limits::FIRST_PROVIDED_ALPHABET.
+   * Informative, no script reaches it: a script never names an alphabet. Section 6.12 rule 5 refuses `T(A…)` in a raw
+   * fragment, the host selects the provided set from a text's `language` (section 6.7), and nothing a script reads
+   * shows which alphabet it wrote (TODO-8176). A channel's own ReGIS stream names alphabets by number. Source: record,
+   * regis::limits::FIRST_PROVIDED_ALPHABET.
    */
   readonly firstProvidedAlphabet: 100;
   /**
-   * NeoTeletext's provided character sets, alphabets 100 to 154 (DEC-6669 item 1). Source: record,
-   * regis::limits::PROVIDED_SETS.
+   * NeoTeletext's provided character sets, alphabets 100 to 154 (DEC-6669 item 1). Informative, no script reaches it: a
+   * script never names an alphabet. Section 6.12 rule 5 refuses `T(A…)` in a raw fragment, the host selects the
+   * provided set from a text's `language` (section 6.7), and nothing a script reads shows which alphabet it wrote
+   * (TODO-8176). A channel's own ReGIS stream names alphabets by number. Source: record, regis::limits::PROVIDED_SETS.
    */
   readonly providedSets: 55;
   /**

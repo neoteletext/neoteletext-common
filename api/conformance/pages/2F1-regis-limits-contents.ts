@@ -1,13 +1,17 @@
 /*! nt { "api": 3, "renderer": "regis" } */
-// ReGIS: the limits card's byte bounds on contents, at each bound and one past it: one drawing's, all drawings', one step's staged (script-api.md sections 6.4, 6.12 and 10.6; DEC-8112 item 3)
+// ReGIS: the limits card's byte bounds on contents, at each bound and one past it: all drawings'; and what bounds one drawing's and one step's staged bytes first (script-api.md sections 6.4, 6.12 and 10.6; DEC-8112 item 3; DEC-8343)
 // Ticks: 450
 const g = nt.regis;
 /**
  * Section 10.6: MAX_DRAWING_CONTENT_BYTES, the renderer's bound on all drawings' contents together, which the card
- * gives as maxContentsBytes, hostMaxTotalContentsBytes and, for one drawing, hostMaxContentsBytes (DEC-8020).
+ * gives as maxContentsBytes, hostMaxTotalContentsBytes and, for one drawing, hostMaxContentsBytes (DEC-8020), which
+ * the card marks informative: one call's MAX_HOST_BYTES holds one drawing first (DEC-8343).
  */
 const MAX_DRAWING_CONTENT_BYTES = 4194304;
-/** Section 10.6: MAX_STAGED_BYTES, the bytes of D operations and definitions one commit may stage (section 6.4, "Commit"). */
+/**
+ * Section 10.6: MAX_STAGED_BYTES, the bytes of D operations and definitions one commit may stage (section 6.4,
+ * "Commit"), which the card marks informative: a script's step is held to MAX_BATCH_BYTES first (DEC-8343).
+ */
 const MAX_STAGED_BYTES = 8388608;
 /** Section 10.6: extents a raw fragment holds at most (section 6.12 rule 7); the fragments below keep to it. */
 const MAX_POINTS = 4096;
@@ -47,27 +51,20 @@ const overhead = (contents()?.used ?? 0) - PROBE_BYTES;
 conformance.ok("regis.limit.contents-counted", `${DRAWING},${ENTRY}`, "the budget counts a raw fragment as its bytes and a few of the host's", overhead >= 0 && overhead < PROBE_BYTES, overhead);
 g.remove("probe");
 
-// ---------------------------------------------------------------- one drawing's contents: hostMaxContentsBytes (section 10.6; DEC-8020)
+// ---------------------------------------------------------------- one drawing's contents: hostMaxContentsBytes, informative (DEC-8343)
 
-// The card: "so one drawing may hold all of it". One drawing's contents come in one call, drawing or define.
+// One drawing's contents come whole in one call, drawing or define, so one call's MAX_HOST_BYTES (262,144, section
+// 10.1) refuses MAX_DRAWING_CONTENT_BYTES of them, and the refused call changes nothing (section 3.8).
 {
   const ONE = `${limit("hostMaxContentsBytes")},${DRAWING}`;
-  let atError = "";
-  try {
-    g.drawing("whole", { contents: sized(MAX_DRAWING_CONTENT_BYTES - overhead) });
-  } catch (error) {
-    atError = message(error);
-  }
-  conformance.ok("regis.limit.hostMaxContentsBytes.at-limit", `${ONE},${ENTRY}`, "one drawing may hold MAX_DRAWING_CONTENT_BYTES of contents, given in one call", atError === "" && contents()?.used === MAX_DRAWING_CONTENT_BYTES, { refused: atError, used: contents()?.used });
-  if (atError === "") g.remove("whole");
-  conformance.throws("regis.limit.hostMaxContentsBytes.past-limit", ONE, "one drawing of one byte more is a RangeError naming MAX_DRAWING_CONTENT_BYTES", "RangeError", () => g.drawing("whole-past", { contents: sized(MAX_DRAWING_CONTENT_BYTES - overhead + 1) }), "MAX_DRAWING_CONTENT_BYTES");
-  conformance.equal("regis.limit.hostMaxContentsBytes.past-unchanged", `${ONE},${ENTRY}`, "the refused call left the contents as they were", contents()?.used, 0);
+  conformance.throws("regis.limit.hostMaxContentsBytes.one-call", ONE, "one drawing's MAX_DRAWING_CONTENT_BYTES of contents in one call is a RangeError naming MAX_HOST_BYTES", "RangeError", () => g.drawing("whole", { contents: sized(MAX_DRAWING_CONTENT_BYTES - overhead) }), "MAX_HOST_BYTES");
+  conformance.equal("regis.limit.hostMaxContentsBytes.one-call-unchanged", `${ONE},${ENTRY}`, "the refused call left the contents as they were", contents()?.used, 0);
 }
 
 // ---------------------------------------------------------------- one commit's staged bytes: maxStagedBytes (section 6.4, "Commit")
 
 // One step stages drawings until a call is refused or MAX_STAGED_BYTES is staged: the card's bound is one commit's,
-// and a step has one commit.
+// and a step has one commit, whose output MAX_BATCH_BYTES (262,144) refuses first (section 6.4, "Commit").
 const STAGE_FRAGMENT = fragment(MAX_POINTS);
 conformance.after(1, "regis.limit.staged-step", () => {
   let stagedDrawings = 0;
@@ -84,8 +81,7 @@ conformance.after(1, "regis.limit.staged-step", () => {
     }
   }
   const STAGED = `${limit("maxStagedBytes")},${DRAWING},Budget.renderer,BudgetEntry.used`;
-  conformance.ok("regis.limit.maxStagedBytes.at-limit", STAGED, "one step may stage MAX_STAGED_BYTES of D operations", refused === "" && staged() >= MAX_STAGED_BYTES, { staged: staged(), drawings: stagedDrawings, refused });
-  conformance.throws("regis.limit.maxStagedBytes.past-limit", STAGED, "a drawing staged past MAX_STAGED_BYTES is a RangeError naming MAX_STAGED_BYTES", "RangeError", () => g.drawing("staged-past", { contents: [{ raw: STAGE_FRAGMENT }] }), "MAX_STAGED_BYTES");
+  conformance.ok("regis.limit.maxStagedBytes.batch-first", STAGED, "a step's staging is refused naming MAX_BATCH_BYTES before MAX_STAGED_BYTES is staged", refused.startsWith("RangeError: MAX_BATCH_BYTES") && staged() < MAX_STAGED_BYTES, { staged: staged(), drawings: stagedDrawings, refused });
   // Section 3.8 and section 10.1 rule 3: a refused call changes nothing, so the refused drawings neither stage bytes
   // nor exist.
   const stagedAfter = staged();
@@ -97,7 +93,7 @@ conformance.after(1, "regis.limit.staged-step", () => {
       return false;
     }
   };
-  conformance.equal("regis.limit.maxStagedBytes.past-unchanged", `${STAGED},Regis.set`, "the refused drawing calls staged nothing and made no drawing (section 3.8)", [stagedAfter, exists(`staged-${stagedDrawings}`), exists("staged-past")], [refused === "" ? stagedAfter : before, false, false]);
+  conformance.equal("regis.limit.maxStagedBytes.past-unchanged", `${STAGED},Regis.set`, "the refused drawing call staged nothing and made no drawing (section 3.8)", [stagedAfter, exists(`staged-${stagedDrawings}`)], [refused === "" ? stagedAfter : before, false]);
   // The staged drawings go once their step has committed; the fill waits out the rate's window.
   conformance.after(1, "regis.limit.staged-removed", () => {
     for (let index = 0; index < stagedDrawings; index++) g.remove(`staged-${index}`);

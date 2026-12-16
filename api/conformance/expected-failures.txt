@@ -241,10 +241,4 @@ teletext.bitmap.text.colour-name all TODO-8158 the bitmap refuses CLUT 0's colou
 regis.limit.maxFrames.past-limit all TODO-8127 a frame list past 256 is refused naming MAX_OBJECT_FRAMES, not MAX_FRAME_ENTRIES
 regis.limit.maxTextStack.past-limit all TODO-8123 the host does not count the text control stack against MAX_TEXT_STACK
 regis.limit.maxMacrographNesting.past-limit all TODO-8129 a fault inside an expanded macrograph call is lost, so MAX_MACROGRAPH_DEPTH is never reported
-regis.limit.hostMaxContentsBytes.at-limit all TODO-8176 one call carries at most MAX_HOST_BYTES (262,144), so one drawing cannot hold MAX_DRAWING_CONTENT_BYTES
-regis.limit.hostMaxContentsBytes.past-limit all TODO-8176 the refusal names MAX_HOST_BYTES, as one drawing cannot reach MAX_DRAWING_CONTENT_BYTES
-regis.limit.maxStagedBytes.at-limit all TODO-8176 MAX_BATCH_BYTES refuses a step's output at about 246 KB, long before MAX_STAGED_BYTES
-regis.limit.maxStagedBytes.past-limit all TODO-8176 the refusal names MAX_BATCH_BYTES, as MAX_STAGED_BYTES is unreachable
-regis.limit.maxDrawingNumber.at-limit all TODO-8176 MOST_DRAWINGS (12,157) bounds drawings far below MAX_DRAWING_NUMBER; numbers are reused
-regis.limit.maxDrawingNumber.past-limit all TODO-8176 the refusal names MOST_DRAWINGS, as MAX_DRAWING_NUMBER is unreachable
 naplps.limit.maxFrames.at-limit all TODO-8174 the NAPLPS limits card gives maxFrames 256, the renderer's capacity, but an object takes at most the NAPLPS_OBJECTS record's 255 frames (sections 7.10 and 7.11), so 256 frames is a RangeError naming MAX_OBJECT_FRAMES

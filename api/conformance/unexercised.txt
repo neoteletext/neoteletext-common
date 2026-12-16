@@ -4,6 +4,7 @@
 #
 # MEMBER as `docs-build members` names it; ENVIRONMENT `runner`, `browser` or `all`. Coverage leaves the member out
 # there; when a page exercises it after all, the suite fails until its line is removed.
+# A limits-card entry no script reaches is not listed here: its card marks it informative, with the reason (DEC-8343).
 SoundEventMap.cue.channel runner TODO-8072 the runner has no sound file with cue points and no way to fire a cue
 SoundEventMap.cue.cue runner TODO-8072 the runner has no sound file with cue points and no way to fire a cue
 SoundEventMap.degraded.channel runner TODO-8072 the runner never degrades a channel (script-api.md section 3.5.11)
@@ -12,9 +13,3 @@ SoundEventMap.degraded.step runner TODO-8072 the runner never degrades a channel
 SoundEventMap.refused.channel runner TODO-8072 the script host refuses before the instrument process could, so no start is refused there
 SoundEventMap.refused.device runner TODO-8072 the script host refuses before the instrument process could, so no start is refused there
 SoundEventMap.refused.reason runner TODO-8072 the script host refuses before the instrument process could, so no start is refused there
-
-# The limits-card entries no script can reach (DEC-8112 item 3).
-RegisLimits.firstProvidedAlphabet all TODO-8176 a script never names an alphabet (section 6.12 rule 5 refuses T(A…)); the host picks it from the language and nothing a script reads shows which
-RegisLimits.providedSets all TODO-8176 a script never names an alphabet (section 6.12 rule 5 refuses T(A…)); the host picks it from the language and nothing a script reads shows which
-TeletextLimits.objectBodyTriplets all TODO-8173 scripts define only Local Objects, held to LOCAL_TRIPLETS (206 of their own); 507 bounds the channel's object pages, which no script writes (DEC-7906 item 1)
-TeletextLimits.graphicsCheckUnits all TODO-8173 the host's clock-read interval inside a long graphics call; no script can tell 4,096 units from 4,097

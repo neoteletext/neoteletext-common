@@ -621,9 +621,12 @@ fn limits_table(card: &Value, path: &str) -> String {
             })
             .unwrap_or_default();
         let name = value("name");
+        // An entry no script reaches says why (DEC-8343 item 1).
+        let informative =
+            entry.get("informative").map(|reason| format!(" <em>Informative, no script reaches it:</em> {}", inline(&reason.shown()))).unwrap_or_default();
         let _ = writeln!(
             out,
-            "<tr id=\"{}\"><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td></tr>",
+            "<tr id=\"{}\"><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}{informative}</td></tr>",
             escape(&limit_anchor(&name)),
             escape(&name),
             escape(&value("value")),

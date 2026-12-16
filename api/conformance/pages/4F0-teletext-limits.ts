@@ -6,7 +6,7 @@
 // is paced across steps (conformance.after) so that no one step holds more than one phase's output. Two entries are
 // not here, as no script can reach them: objectBodyTriplets (an object page's definition area, which only the
 // channel's object pages fill) and graphicsCheckUnits (how often the host reads its clock inside a call, which no
-// script can observe); unexercised.txt lists them.
+// script can observe); the card marks them informative with that reason (DEC-8343).
 const tt = nt.teletext;
 const plane = tt.page;
 const en = tt.enhancement;
