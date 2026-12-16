@@ -1048,12 +1048,12 @@ interface TeletextLimits {
   readonly maxTextChars: 1000;
   /**
    * `MAX_ID_BYTES`: bytes of a sprite's, a control's or a Local Object's id, and of a thing's classes, `NtId`
-   * (script-api.md section 3.9; section 10.6): the same bound as ReGIS's and the components', one grammar of ids for
-   * every renderer. It is what the host holds per name for every sprite, control and frame, and the full-page
-   * measurement of TODO-8142 (DEC-8340) was made with ids at this length. Source: host, MAX_ID_BYTES, script-api.md
-   * section 10.6; DEC-7834 item 8.
+   * (script-api.md section 3.9; section 10.6): the longest label, `MAX_LABEL_BYTES`, the same bound as ReGIS's and the
+   * components', one grammar of ids for every renderer (DEC-8338, limits audit R-10: it was 64). The host's own, never
+   * sent to the engine; the heaviest page, a full ReGIS page with every id this long, was measured within
+   * `MAX_HOST_STATE_BYTES` (DEC-8380). Source: host, MAX_ID_BYTES, script-api.md section 10.6; DEC-7834 item 8.
    */
-  readonly maxIdBytes: 64;
+  readonly maxIdBytes: 255;
   /**
    * `BITMAP_WIDTH`: sixels across the bitmap, two a cell over 40 columns (clause 15.6.1; DEC-7245). Source: receiver,
    * neoteletext_picture::bitmap::BITMAP_WIDTH.

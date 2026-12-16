@@ -81,7 +81,7 @@ const MAX_SURFACES = (PLANE_ROWS * COLUMNS) / LEAST_SURFACE_CELLS;
 /** `maxPooledFrames`, `MAX_POOLED_FRAMES`: the engine's frame pool of a sub-page (section 5.7; ANIM-7; DEC-8017). */
 const MAX_POOLED_FRAMES = 4009;
 /** `maxIdBytes`, `MAX_ID_BYTES`: bytes of an id (section 3.9; section 10.6). */
-const MAX_ID_BYTES = 64;
+const MAX_ID_BYTES = 255;
 
 // Every derivation agrees with the card's figure as the host reports it.
 const reported = tt.limits;

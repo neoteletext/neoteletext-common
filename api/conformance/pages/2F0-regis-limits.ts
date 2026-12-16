@@ -48,8 +48,12 @@ const STORED_CELL_ROWS = 10;
 const MAX_CELL_SIDE = MAX_HEIGHT_MULTIPLIER * STORED_CELL_ROWS;
 /** Section 10.6, MAX_POINTS: extents and pixel-vector digits of one raw fragment, the renderer's MAX_FILL_VERTICES (section 6.12 rule 7). */
 const MAX_POINTS = MAX_FILL_VERTICES;
+/** Section 10.6, MAX_COLOUR_NAME_BYTES: the name outputMap.define keeps, MAX_LABEL_BYTES by name (section 6.3). */
+const MAX_COLOUR_NAME_BYTES = 255;
+/** Section 10.6, MAX_TEXT_CHARS: typed text in the provided character sets, the engine's run of picture text (section 6.5). */
+const MAX_TEXT_CHARS = 1000;
 /** Section 10.6, MAX_ID_BYTES: a drawing's or macrograph's id (section 3.9). */
-const MAX_ID_BYTES = 64;
+const MAX_ID_BYTES = 255;
 
 conformance.equal("regis.limit.cell-side-derived", "RegisLimits.maxCellSide", "MAX_CELL_SIDE is the height multiplier's 256 times a stored cell's ten rows (the card)", MAX_CELL_SIDE, 2560);
 
@@ -82,11 +86,13 @@ conformance.returns(`regis.limit.outputMapLocations.at-limit`, `${limit("outputM
 conformance.throws(`regis.limit.outputMapLocations.past-limit`, `${limit("outputMapLocations")},${MAP_SET}`, "set of location REGIS_COLOURS is a RangeError naming REGIS_COLOURS", "RangeError", () => g.outputMap.set(REGIS_COLOURS, "R"), "REGIS_COLOURS");
 
 const MAP_DEFINE = "RegisOutputMap.define";
+const LONGEST_COLOUR_NAME = "n".repeat(MAX_COLOUR_NAME_BYTES);
 {
   const given: number[] = [];
   let failed = "";
   try {
-    for (let index = 0; index < DEFINABLE_LOCATIONS; index++) given.push(g.outputMap.define(`limit-colour-${index}`, { h: index * 40, l: 50, s: 80 }));
+    // The first name is the longest a location keeps.
+    for (let index = 0; index < DEFINABLE_LOCATIONS; index++) given.push(g.outputMap.define(index === 0 ? LONGEST_COLOUR_NAME : `limit-colour-${index}`, { h: index * 40, l: 50, s: 80 }));
   } catch (error) {
     failed = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
   }
@@ -95,6 +101,8 @@ const MAP_DEFINE = "RegisOutputMap.define";
   conformance.throws(`regis.limit.definableLocations.past-limit`, `${limit("definableLocations")},${MAP_DEFINE}`, "one more is a RangeError naming DEFINABLE_LOCATIONS", "RangeError", () => g.outputMap.define("limit-colour-past", "R"), "DEFINABLE_LOCATIONS");
   conformance.equal("regis.limit.definableLocations.past-unchanged", `${limit("definableLocations")},${MAP_GET}`, "the refused define left location 15 as set (section 6.3: 15 keeps its own)", g.outputMap.get(REGIS_COLOURS - 1), LAST_COLOUR);
 }
+conformance.returns(`regis.limit.maxColourNameBytes.at-limit`, `${limit("maxColourNameBytes")},${MAP_DEFINE}`, "a name of MAX_COLOUR_NAME_BYTES bytes is kept: defined again, it names its location", () => g.outputMap.define(LONGEST_COLOUR_NAME, "R"));
+conformance.throws(`regis.limit.maxColourNameBytes.past-limit`, `${limit("maxColourNameBytes")},${MAP_DEFINE}`, "a name one byte longer is a RangeError naming MAX_COLOUR_NAME_BYTES", "RangeError", () => g.outputMap.define(`${LONGEST_COLOUR_NAME}n`, "R"), "MAX_COLOUR_NAME_BYTES");
 
 // ---------------------------------------------------------------- coordinates, ids and attributes (sections 3.9, 6.4 and 6.6)
 
@@ -130,6 +138,11 @@ conformance.throws(`regis.limit.maxPoints.past-limit`, `${limit("maxPoints")},${
 const quoted = (bytes: number): RegisText => regis`P[10,10]T${"s".repeat(bytes)}`;
 conformance.returns(`regis.limit.maxStringBytes.at-limit`, `${limit("maxStringBytes")},${DRAWING},global.regis`, "a quoted string of MAX_STRING_BYTES in ReGIS text", () => draw(quoted(MAX_STRING_BYTES)));
 conformance.throws(`regis.limit.maxStringBytes.past-limit`, `${limit("maxStringBytes")},${DRAWING},global.regis`, "one byte more is a RangeError naming MAX_STRING_BYTES", "RangeError", () => draw(quoted(MAX_STRING_BYTES + 1)), "MAX_STRING_BYTES");
+
+// Typed text in the provided character sets (a language named) is picture text, held to MAX_TEXT_CHARS (section 6.5).
+const pictureText = (characters: number): unknown[] => [{ text: "a".repeat(characters), options: { language: "en" } }];
+conformance.returns(`regis.limit.maxTextChars.at-limit`, `${limit("maxTextChars")},${DRAWING}`, "typed text of MAX_TEXT_CHARS characters in the provided sets", () => draw(pictureText(MAX_TEXT_CHARS)));
+conformance.throws(`regis.limit.maxTextChars.past-limit`, `${limit("maxTextChars")},${DRAWING}`, "one character more is a RangeError naming MAX_TEXT_CHARS", "RangeError", () => draw(pictureText(MAX_TEXT_CHARS + 1)), "MAX_TEXT_CHARS");
 
 const positionStack = (depth: number): unknown[] => [{ position: [...Array.from({ length: depth }, () => ({ begin: "bounded" })), ...Array.from({ length: depth }, () => ({ end: true }))] }];
 conformance.returns(`regis.limit.maxPositionStack.at-limit`, `${limit("maxPositionStack")},${DRAWING}`, "the position stack MAX_POSITION_STACK deep", () => draw(positionStack(MAX_POSITION_STACK)));

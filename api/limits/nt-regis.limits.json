@@ -49,6 +49,15 @@
       }
     },
     {
+      "name": "maxColourNameBytes",
+      "value": 255,
+      "description": "Bytes of the name `outputMap.define` keeps for a location (script-api.md section 6.3): `MAX_LABEL_BYTES` by name, the one length of a short name a script gives a thing. The host's bookkeeping, never sent to the renderer, charged its bytes to `MAX_HOST_STATE_BYTES`; a longer name is a `RangeError` naming `MAX_COLOUR_NAME_BYTES` (DEC-8338, limits audit R-6: it was 32, unpublished).",
+      "source": {
+        "kind": "host",
+        "reference": "MAX_COLOUR_NAME_BYTES, script-api.md section 10.6"
+      }
+    },
+    {
       "name": "maxCoordinate",
       "value": 32767,
       "description": "The largest coordinate: a 16-bit signed value (section 1.3.3).",
@@ -175,7 +184,7 @@
     {
       "name": "maxFrames",
       "value": 65536,
-      "description": "Entries of a frame list, F: as many as the animation operations' two-byte frame number names, 0 to `MAX_FRAME` (65,535), each entry charged at its length against `MAX_DRAWING_RECORD_BYTES` (regis-v2.md; ANIM-6, ANIM-10; DEC-8346 item 5).",
+      "description": "Entries of a frame list, F: the renderer's `MAX_FRAME_ENTRIES`, by name (regis-v2.md), as many as the animation operations' two-byte frame number names, 0 to `MAX_FRAME` (65,535), each entry charged at its length against `MAX_DRAWING_RECORD_BYTES` (ANIM-6, ANIM-10; DEC-8346 item 5). A longer list is a `RangeError` naming `MAX_FRAME_ENTRIES` (TODO-8127).",
       "source": {
         "kind": "record",
         "reference": "regis::limits::MAX_FRAME_ENTRIES"
@@ -273,7 +282,7 @@
     {
       "name": "maxTextStack",
       "value": 16,
-      "description": "Entries of the text control stack, T(B) and T(E) (section 7.10, which gives no depth).",
+      "description": "Entries of the text control stack, T(B) and T(E) (section 7.10, which gives no depth). The save past it, wherever it is written, is a `RangeError` naming `MAX_TEXT_STACK` (TODO-8123).",
       "source": {
         "kind": "receiver",
         "reference": "regis::limits::MAX_TEXT_STACK"
@@ -301,7 +310,7 @@
     {
       "name": "maxStringBytes",
       "value": 1024,
-      "description": "Bytes of one quoted string after encoding, of a label and of the title (section 7.2; DEC-7745).",
+      "description": "Bytes of one quoted string after encoding, of a label and of the title (section 7.2; DEC-7745). Typed text of printable ASCII in alphabet 0 is written as several strings each within it, so a script's text is not held to it (script-api.md section 6.5; TODO-8119 option 2); ReGIS text, raw fragments and macrograph bodies a script writes are, string by string.",
       "source": {
         "kind": "receiver",
         "reference": "regis::limits::MAX_STRING_BYTES"
@@ -310,6 +319,20 @@
         "repository": "neoteletext-renderer-regis",
         "file": "crates/regis/src/limits.rs",
         "constant": "MAX_STRING_BYTES"
+      }
+    },
+    {
+      "name": "maxTextChars",
+      "value": 1000,
+      "description": "Characters of one string of typed text written in the provided character sets (a language named, or characters outside printable ASCII): the engine's longest run of picture text, `MAX_TEXT_CHARS` (script-api.md sections 6.5, 6.7 and 10.6). Printable ASCII with no language named is drawn in alphabet 0, never becomes picture text and is not held to it (TODO-8119 option 2, limits audit R-8).",
+      "source": {
+        "kind": "record",
+        "reference": "neoteletext_formats::picture_text::MAX_PART_CHARACTERS"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-formats/src/picture_text.rs",
+        "constant": "MAX_PART_CHARACTERS"
       }
     },
     {
@@ -386,8 +409,8 @@
     },
     {
       "name": "maxIdBytes",
-      "value": 64,
-      "description": "Bytes of a drawing's or a macrograph's id, `NtId` (script-api.md section 3.9; section 10.6, `MAX_ID_BYTES`).",
+      "value": 255,
+      "description": "Bytes of a drawing's or a macrograph's id, `NtId` (script-api.md section 3.9; section 10.6, `MAX_ID_BYTES`): the longest label, `MAX_LABEL_BYTES`, one bound for every renderer and the components (DEC-8338, limits audit R-10: it was 64). The host's own, never sent to the renderer.",
       "source": {
         "kind": "host",
         "reference": "MAX_ID_BYTES, script-api.md section 10.6"
