@@ -39,7 +39,7 @@ conformance.returns("naplps.colour.intensity-bounds", "NaplpsColorMap.set", "int
 conformance.throws("naplps.colour.intensity-past", "NaplpsColorMap.set", "an intensity of 1.5 is a RangeError", "RangeError", () => n.colorMap.set(1, { green: 1.5, red: 0, blue: 0 }));
 conformance.throws("naplps.colour.intensity-negative", "NaplpsColorMap.set", "an intensity of -0.25 is a RangeError", "RangeError", () => n.colorMap.set(1, { green: -0.25, red: 0, blue: 0 }));
 conformance.throws("naplps.colour.intensity-missing", "NaplpsColorMap.set", "a colour without blue is a TypeError", "TypeError", () => conformance.call(n.colorMap, "set", 1, { green: 1, red: 0 }));
-// Section 5.6 and 10.6's MAX_COLOUR_SETS_PER_SECOND row: colour changes are not rate-limited (DEC-7724, DEC-7729).
+// Section 5.6: colour changes are not rate-limited (DEC-7724, DEC-7729; the browser no longer counts them, TODO-7721).
 conformance.returns("naplps.colour.set-rate", "NaplpsColorMap.set", "ten changes of one entry in one step are all taken", () => {
   for (let index = 0; index < 10; index += 1) n.colorMap.set(2, { green: index % 2, red: 0, blue: 0 });
 });
