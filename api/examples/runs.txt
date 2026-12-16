@@ -79,6 +79,8 @@ a16-synth808-accent-row.audio 120 119
 a17-synth80-after-touch-and-ribbon.audio 120 119
 a18-synth6581-50-frames.audio 120 119
 a19-synth7-bank.audio 120 119
+a20-graphicequaliser.audio 120 119
+a21-speed-spectrum-peaks.audio 120 119
 t01-page.teletext 120 119
 t02-boat.teletext 120 119
 t03-row-colours.teletext 120 119

@@ -1,0 +1,7 @@
+000000 runner note stream radio.ttau opened at byte 0
+000018 page log 300 0 decibels
+000036 page log 600 0 decibels
+000054 page log 900 0 decibels
+000072 page log 1200 0 decibels
+000090 page log 1500 0 decibels
+000108 page log 1800 0 decibels
