@@ -300,7 +300,7 @@ Withdrawn: RULE-20 (the nineteen action kinds). DEC-6587 item 1 removes the rule
 | 31 | `REPORT` (RULE-22) | reports to the page's channel | at once, as an event |
 | 32 | `RUN` (RULE-102) | runs another group now | at once, as an event |
 | 33 | `SEQUENCE` (RULE-103) | starts or stops a sequence | at once, as an event |
-| 39 | `NAPLPS_OBJECTS` (ANIM-11) | replaces the page's NAPLPS objects | on arrival, between handlings |
+| 39 | `NAPLPS_OBJECTS` (ANIM-11) | replaces the page's NAPLPS objects, or with `MERGE` replaces or adds some of them | on arrival, between handlings |
 
 - Every other record type MUST be refused in a group, and the table with it. Each, and why:
 
@@ -412,7 +412,7 @@ Withdrawn: RULE-20 (the nineteen action kinds). DEC-6587 item 1 removes the rule
 | `CONTROL` | 1 | gain | 0 to 100 | any |
 | `CONTROL` | 2 | fade, in milliseconds | 0 to 10,000 | any |
 | `ANIMATE`, operation `move` | 2, 3 | x, y | −32,768 to 32,767 | any |
-| `ANIMATE`, operation `frame` | 4 | frame | 0 to 255 | any |
+| `ANIMATE`, operation `frame` | 4 | frame (16-bit) | 0 to `MAX_FRAME`, 65,535 | any |
 | `ANIMATE`, operation `look` | 5 | look | 0 to 3 | any |
 | `ANIMATE`, operation `order` | 6 | order within the layer | −128 to 127 | any |
 | `ANIMATE`, operation `cycle` | 7 | period, in ticks | 1 to 65,535 | any |
@@ -442,7 +442,7 @@ Every value is a signed 32-bit integer. A value is named in a record by 8 bytes:
 - **Verification.** Covered by RULE-15's tests; and: on a timer started at tick 3, the phase in a period of 8 reads 0 at tick 12 and 20, 7 at tick 19; a period of 0 or above `MAX_TIMER_TICKS` refuses the table.
 
 **RULE-26 [engine: neoteletext-rules]. Space 4: target state.**
-- **Statement.** `a` is the target's kind (1 control, 2 object), `b` its number, `c` the property: 0 exists (1 or 0), 1 shown, 2 frame (0 to 255), 3 x and 4 y (the object's position in its renderer's units, ANIM-6; a control's first column and row), 5 the look in force (0 to 3), 6 layer, 7 order, 8 cycling (1 or 0), 9 pointer inside (1 or 0). All are read as they stand (RULE-7); 9 is input state.
+- **Statement.** `a` is the target's kind (1 control, 2 object), `b` its number, `c` the property: 0 exists (1 or 0), 1 shown, 2 frame (0 to 65,535), 3 x and 4 y (the object's position in its renderer's units, ANIM-6; a control's first column and row), 5 the look in force (0 to 3), 6 layer, 7 order, 8 cycling (1 or 0), 9 pointer inside (1 or 0). All are read as they stand (RULE-7); 9 is input state.
 - **Reason and source.** DEC-6522 item 8 names these as local state.
 - **Verification.** Tests after each animation operation: the next event's condition reads the new state.
 
@@ -817,9 +817,9 @@ Each is a complete message the server accepts (`docs/rules-examples.jsonl` holds
   {"name":"expire","on":{"event":"after","ticks":20,"timer":"t2"},"do":[{"type":"variable","op":"set","variable":"v0","value":0}]}]}}
 ```
 
-## 8. The records and the input messages: push protocol version 10
+## 8. The records and the input messages: push protocol version 12
 
-The server encodes each message for receivers as a record in the audio profile's record frame on data channel 12, packet 4/31 (the engine's REQ-AUD-003; DOC-1952): a header of version, type and a two-byte body length, the body, and a CRC-32, cut into as many fragments as it needs, the body at most 8,184 bytes (`MAX_FRAMED_BODY`). The first form took types 21 to 27 and the input extension events `0x4B` to `0x4D` (the engine's branch `rules-integrate`, `neoteletext_input::limits::VERSION` 9, subprotocol `neottx.9`), none of it deployed. The second form keeps those numbers for the records whose meaning survives, changes their bodies, and takes the next free record types, 28 to 33. It needs no new extension event: `0x4E` is the next free. Every record of types 21 to 33 is one of the channel's records, which the audio receiver leaves to the page's evaluator and renderers: `neoteletext_audio::record::is_channel_type` lists them, and `neoteletext-web` re-exports the same numbers and asserts that they agree (DEC-6648 item 12).
+The server encodes each message for receivers as a record in the audio profile's record frame on data channel 12, packet 4/31 (the engine's REQ-AUD-003; DOC-1952): a header of version, type and a two-byte body length, the body, and a CRC-32, cut into as many fragments as it needs, the body at most 8,184 bytes (`MAX_FRAMED_BODY`). The first form took types 21 to 27 and the input extension events `0x4B` to `0x4D` (the engine's branch `rules-integrate`, `neoteletext_input::limits::VERSION` 9, subprotocol `neottx.9`), none of it deployed. The second form keeps those numbers for the records whose meaning survives, changes their bodies, and takes the next free record types, 28 to 33. It needs no new extension event: `0x4E` is the next free. Every record of types 21 to 33 is one of the channel's records, which the audio receiver leaves to the page's evaluator and renderers: `neoteletext_audio::record::is_channel_type` lists them, and `neoteletext-web` re-exports the same numbers and asserts that they agree (DEC-6648 item 12). Version 12 (RULE-49, DEC-8346) changed in place the bodies of `ANIMATE`, `SPRITES` and `NAPLPS_OBJECTS` (two-byte frame numbers and counts, and `MERGE`; animation.md ANIM-6, ANIM-7, ANIM-11), the binding of a `frame` operation's frame (RULE-106) and PAGE_STATE's target report (RULE-47).
 
 | Type | Name | Second form | Requirement |
 |---|---|---|---|
@@ -938,7 +938,7 @@ The server encodes each message for receivers as a record in the audio profile's
 | target | 3 bytes: the kind and number of the control, object or rectangle the pointer was inside for a rule whose pointer trigger named one; else all zero |
 | body | kind 0: nothing. Kind 1: one or two whole input events exactly as push protocol 8 encoded them, each from its `0xFF`: KEY, MOUSE, WHEEL, TOUCH, PASTE, COMPOSE, FOCUS_IN, FOCUS_OUT, HOVER or DRAWING_HOVER; and after a MOUSE, TOUCH or WHEEL on a page drawn by the ReGIS renderer, its PICK. In place of an event the body may be one run of raw text (UTF-8, which never begins with `0xFF`; DOC-1781), for text that came from no key. Kind 2: a value (8 bytes) and its reading (signed 32-bit) |
 
-- Under push protocol 10, as under 9, the events KEY, MOUSE, WHEEL, PASTE, COMPOSE, TOUCH, FOCUS_IN, FOCUS_OUT, HOVER, PICK, DRAWING_HOVER and raw text MUST appear only inside a RULE_EVENT. A server MUST treat one at the top level of the stream as a protocol fault and close the connection, and a receiver MUST never write one there. HELLO, RESIZE, SELECT, RESUME and viewer state's three messages stay at the top level. A RULE_EVENT counts as one message for acknowledgement; **one not acknowledged when its connection ends is discarded and never sent again** (RULE-111).
+- Under push protocol 12, as since version 9, the events KEY, MOUSE, WHEEL, PASTE, COMPOSE, TOUCH, FOCUS_IN, FOCUS_OUT, HOVER, PICK, DRAWING_HOVER and raw text MUST appear only inside a RULE_EVENT. A server MUST treat one at the top level of the stream as a protocol fault and close the connection, and a receiver MUST never write one there. HELLO, RESIZE, SELECT, RESUME and viewer state's three messages stay at the top level. A RULE_EVENT counts as one message for acknowledgement; **one not acknowledged when its connection ends is discarded and never sent again** (RULE-111).
 - After the stamp, which is two varints as on every stamped event, every field of RULE_EVENT, PAGE_STATE (RULE-47) and RULES_FAULT (RULE-48) is big-endian and of the fixed width its table gives.
 - A target is carried by kind 1 alone: a RULE_EVENT of kind 0 or 2 that names a target is refused by its reader.
 - A RULE_EVENT counts one for acknowledgement whatever it carries, so a pointer's move and an input method's composition, which push protocol 8 did not count, are acknowledged, and a move is never dropped or replaced while a connection is congested. PAGE_STATE and RULES_FAULT are no input and count nothing. The input session's limit of 120 messages a second looks at what a RULE_EVENT carries: a release always goes, a move is not held to the limit, and a firing with no event and a value are.
@@ -958,7 +958,7 @@ The server encodes each message for receivers as a record in the audio profile's
 | variables | sixteen values (signed 32-bit), `v0` first |
 | timers | eight entries, `t0` first, each: flags (bit 0 running) and elapsed ticks (unsigned 32-bit) |
 | sequences | count (the table's `Q`), then for each: flags (bit 0 running, bit 1 waiting; other bits 0); passes (unsigned 32-bit); position (unsigned 32-bit) |
-| targets | count (0 to `MAX_TABLE_TARGETS`), then for each control and object the table names by a constant, in the order first named: kind; number (16-bit); flags (bit 0 exists, bit 1 shown, bit 2 cycling); look; frame; x; y (signed 16-bit); layer; order (signed 8-bit) — 12 bytes |
+| targets | count (0 to `MAX_TABLE_TARGETS`), then for each control and object the table names by a constant, in the order first named: kind; number (16-bit); flags (bit 0 exists, bit 1 shown, bit 2 cycling); look; frame (16-bit); x; y (signed 16-bit); layer; order (signed 8-bit) — 13 bytes |
 | values | count (0 to `MAX_TABLE_VALUES`), then for each distinct value the table reads, in the order first read: the value (8 bytes) and its reading (signed 32-bit) |
 
 - **First named** and **first read** follow the rules in rule order and, within a rule, its trigger's target, then its condition's nodes in order, then the commands of its group in order, and after the rules the groups no rule names, in group order. A value of space 4 names its target.
@@ -986,10 +986,11 @@ The server encodes each message for receivers as a record in the audio profile's
 - **Reason and source.** DEC-6522 item 10: a refusal is reported, never silently ignored.
 - **Verification.** Browser tests that produce each code; the server's test of each name.
 
-**RULE-49 [engine: neoteletext-input; neoteletext-common]. Push protocol version 10.**
-- **Statement.** The input protocol's `VERSION` (`neoteletext_input::limits::VERSION`, the number in HELLO, in WELCOME and in the push connection's subprotocol, `neottx.10`) MUST become 10, and every other version MUST be refused both ways. Version 10 is version 8 with: record types 21 to 33 as this section and animation.md give them; the extension events `0x4B` to `0x4D`; the OBJECT record's tag 9 (RULE-60); the Cue Point event in a block (RULE-109); and the rule that input events travel only inside RULE_EVENT (RULE-46). Version 9, the first form's, was never deployed and is not kept. The descriptor's `push.input` and `push.wheel` stay withdrawn. neoteletext-common's `wire-vectors.tsv` gains the version and the vectors of RULE-85.
-- **Reason and source.** DEC-6522 item 2; DEC-6587; a hard change of version, with no compatibility shim (DEVELOPMENT.md section 2.1).
-- **Verification.** The wire vectors' test in the engine, the server and the browser; a version 9 and a version 8 HELLO refused.
+**RULE-49 [engine: neoteletext-input; neoteletext-common]. Push protocol version 12.**
+- **Statement.** The input protocol's `VERSION` (`neoteletext_input::limits::VERSION`, the number in HELLO, in WELCOME and in the push connection's subprotocol, `neottx.12`) MUST be 12, and `OLDEST_VERSION` 12 as well: version 12 is the one version spoken, and a HELLO, a WELCOME or a subprotocol of any other version MUST be refused both ways. A receiver offers `neottx.12` alone, and a server answers it or refuses the upgrade naming it (DOC-1917).
+- **What each version added.** Version 10 is version 8 with: record types 21 to 33 as this section and animation.md give them; the extension events `0x4B` to `0x4D`; the OBJECT record's tag 9 (RULE-60); the Cue Point event in a block (RULE-109); and the rule that input events travel only inside RULE_EVENT (RULE-46). Version 9, the first form's, was never deployed and is not kept. Version 11 added capability bit 26, `MAGAZINE_SOUND`, the PAINT record (type 35) and the rule table's trigger 22, `painted` (DEC-6953, DEC-7074). Version 12 changed in place, for DEC-8346, the bytes of: the `ANIMATE` record (type 23: a two-byte count of operations; the `frame` operation's frame and `cycle`'s first and last frames two bytes each, 0 to 65,535; animation.md ANIM-6), and the same operations as a group's commands; the `SPRITES` record (type 24: a sprite's frame count two bytes; ANIM-7); the `NAPLPS_OBJECTS` record (type 39: two-byte counts of objects and of an object's frames, and flag bit 0 `MERGE`; ANIM-11); the rule table's binding of a `frame` operation's frame, a 16-bit field held to `MAX_FRAME` (RULE-106); and PAGE_STATE's report of a target, whose frame is two bytes (RULE-47). Nothing else differs from version 11. The descriptor's `push.input` and `push.wheel` stay withdrawn. neoteletext-common's `wire-vectors.tsv` holds the version and the vectors of RULE-85 at version 12.
+- **Reason and source.** DEC-6522 item 2; DEC-6587; DEC-8346 item 6 (the bytes of records 23, 24 and 39, of the rule table's `ANIMATE` commands and bindings and of PAGE_STATE change in place, so the version rises and no older version is kept: no deployed server speaks the push protocol since the Rust server was retired, DEC-7644 and DEC-8031); a hard change of version, with no compatibility shim (DEVELOPMENT.md section 2.1).
+- **Verification.** The wire vectors' test in the engine and the browser; a HELLO, a WELCOME and a subprotocol of versions 10 and 11 refused.
 
 **RULE-50 [neoteletext-browser]. A page with no table.**
 - **Statement.** For a page whose view holds no table, the browser MUST evaluate nothing, give the decoder no input event of that page, and send its channel nothing for anything the viewer does on it: no key, text, paste, composition, press, release, move, wheel, hover, pick or focus change. The page is still shown, its links work, its sound plays, the looks under the pointer are drawn locally as today, the commands the server sends it directly that need no table (`CONTROL`, `ANIMATE`, `SPRITES`, `NAPLPS_OBJECTS`) are applied, and SELECT still tells the channel which page the tab shows. A `VARIABLE`, `TIMER`, `REPORT`, `RUN`, `SEQUENCE` or `LOCAL_MIDI` record for a page with no table, or for a page that is not the open page, is dropped and counted.
@@ -1146,7 +1147,7 @@ The server encodes each message for receivers as a record in the audio profile's
 | `MAX_TABLE_FRAGMENT` | 8,172 | image bytes in one RULES record: `MAX_FRAMED_BODY` less the 12 bytes before them, asserted |
 | `MAX_STATE_BYTES` | 1,800 | a PAGE_STATE payload, asserted from its parts |
 | `MAX_CYCLE_PERIOD` | 65,535 | ticks a frame of a cycle: every period the `ANIMATE` record's 16-bit field carries (ANIM-14; TODO-7749 step 14) |
-| `MAX_FRAME` | 255 | the highest frame number: the byte the frame is held in (ANIM-6, ANIM-14; TODO-7749 step 14, DEC-8009) |
+| `MAX_FRAME` | 65,535 | the highest frame number: every value of the two bytes the frame is held in (ANIM-6, ANIM-14; DEC-8346 item 1) |
 | `MAX_CATCH_UP_TICKS` | 6 | overdue ticks run in one wake |
 | `TICKS_PER_SECOND` | 60 | the clock (ANIM-1 asserts the engine's and this agree) |
 
@@ -1401,7 +1402,7 @@ The owner ruled that a group is limited by its number of commands and not by a c
 - **Verification.** Each repository's check that test names cite records that exist.
 
 **RULE-85 [neoteletext-common; engine; neoteletext-app-server; neoteletext-browser]. Shared wire vectors.**
-- **Statement.** neoteletext-common's `wire-vectors.tsv` MUST hold, as hexadecimal bytes with the JSON they stand for, at push protocol version 10: the table image of each worked example of section 7.5, of the default table with and without `wheel`, and of the music player's table (section 14), and the RULES record or records each travels in; one record of each of the types 28 to 33, and each `VARIABLE` operation with each operand kind; one RULE_EVENT of each kind; one PAGE_STATE; one RULES_FAULT; one RULES_QUERY; one local sound's OBJECT; one block with a cue. The engine produces them (`cargo xtask`), and the engine's, the server's and the browser's tests each check their own code against the same file. The first form's vectors (version 9) are replaced in the same change.
+- **Statement.** neoteletext-common's `wire-vectors.tsv` MUST hold, as hexadecimal bytes with the JSON they stand for, at the push protocol's version (RULE-49): the table image of each worked example of section 7.5, of the default table with and without `wheel`, and of the music player's table (section 14), and the RULES record or records each travels in; one record of each of the types 28 to 33, and each `VARIABLE` operation with each operand kind; one RULE_EVENT of each kind; one PAGE_STATE; one RULES_FAULT; one RULES_QUERY; one local sound's OBJECT; one block with a cue. The engine produces them (`cargo xtask`), and the engine's, the server's and the browser's tests each check their own code against the same file. The first form's vectors (version 9) are replaced in the same change.
 - **Reason and source.** The existing practice (DEC-6462 item 5).
 - **Verification.** The three repositories' vector tests.
 
@@ -1657,7 +1658,7 @@ The readings DEC-6635 needed (18 November 2026; recorded as DEC-6636):
 | REQ-6613 | neoteletext-renderer-teletext | Rows, several triggers, sequences, the values of the firing and of sequences: RULE-103, RULE-105, RULE-107, RULE-116, RULE-117 (RULE-108 withdrawn) |
 | REQ-6614 | neoteletext-renderer-teletext | Cue points in the engine's audio crates: RULE-109 |
 | REQ-6527 | neoteletext-renderer-teletext | Readable synthesizer state and the local sound in the audio crates: RULE-28, RULE-29, RULE-31, RULE-32, RULE-60, RULE-62 |
-| REQ-6528 | neoteletext-renderer-teletext | Push protocol version 10: RULE-41, RULE-46 to RULE-49, RULE-85 |
+| REQ-6528 | neoteletext-renderer-teletext | The push protocol (version 12) carries the rule table: RULE-41, RULE-46 to RULE-49, RULE-85 |
 | REQ-6532 | neoteletext-app-server | Program protocol 15: RULE-34 to RULE-40, RULE-53, RULE-59, RULE-61, RULE-114 |
 | REQ-6534 | neoteletext-browser | The decoder evaluates, the trusted core gates: RULE-30, RULE-33, RULE-47, RULE-48, RULE-50 to RULE-52, RULE-58, RULE-63, RULE-70 to RULE-72, RULE-80 |
 | REQ-6535 | neoteletext-browser | Local sounds, cues and the latency bounds: RULE-32, RULE-60, RULE-62 to RULE-66, the browser's part of RULE-96, RULE-97, RULE-98, RULE-109 |

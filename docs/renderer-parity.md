@@ -26,7 +26,7 @@ The code read: the engine at `livedevelopment` 3e5ddb03; the ReGIS renderer at `
 | 1.4 | The hand pointer over a NAPLPS object | the trusted core's pointer path reads the pick record whatever its language (`core/src/regis_pointer.rs`) |
 | 1.6 | Hover events to the channel for NAPLPS objects | under push protocol 10 every input reaches a channel only inside `RULE_EVENT` (RULE-46); an `enter` or `leave` on a NAPLPS object is carried as the MOUSE move that caused it with the object named as the target. No `DRAWING_HOVER` for objects is needed (section 21 item 1) |
 | 2.8 | A title the picture carries | ReGIS `D(T'…')` (REQ-6653); NAPLPS `NAPLPS_OBJECTS` flag `TITLED` (REQ-6644, TODO-6657 done). Using them in page lists and the screen reader is TODO-6658, not repeated here |
-| 3.2 | A NAPLPS object redefined by a record | `NAPLPS_OBJECTS` flag `ONE` (REQ-6645) |
+| 3.2 | A NAPLPS object redefined by a record | `NAPLPS_OBJECTS` flag `MERGE` (REQ-6645, DEC-8346) |
 | 4.3 | Sound tied to a page's own objects | a rule on `press` or `enter` running a group with a local sound command (RULE-21); nothing separate |
 | 5.1 | NAPLPS supplementary-set glyphs | the NAPLPS stroke font (TODO-5791's remaining work is a layout comparison) |
 | 5.1 | Other scripts for NAPLPS | the 55 provided sets by ISO 2022 private designations (REQ-6668), passed by the browser (TODO-6679) |
