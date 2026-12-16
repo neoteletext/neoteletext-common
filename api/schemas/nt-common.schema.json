@@ -246,7 +246,7 @@
           "properties": {
             "operation": { "description": "Frame (ANIM-6 operation 17).", "const": "frame" },
             "id": { "description": "The thing (section 3.9).", "$ref": "#/$defs/NtId" },
-            "frame": { "description": "The frame, 0 to 255 (ANIM-6; each renderer's frame list bounds it).", "type": "integer", "minimum": 0, "maximum": 255 }
+            "frame": { "description": "The frame, 0 to 65,535 (ANIM-6; each renderer's frame list bounds it).", "type": "integer", "minimum": 0, "maximum": 65535 }
           },
           "required": ["operation", "id", "frame"],
           "additionalProperties": false
@@ -257,8 +257,8 @@
           "properties": {
             "operation": { "description": "Cycle (ANIM-6 operation 18).", "const": "cycle" },
             "id": { "description": "The thing (section 3.9).", "$ref": "#/$defs/NtId" },
-            "first": { "description": "The first frame (ANIM-6).", "type": "integer", "minimum": 0, "maximum": 255 },
-            "last": { "description": "The last frame (ANIM-6).", "type": "integer", "minimum": 0, "maximum": 255 },
+            "first": { "description": "The first frame, 0 to 65,535 (ANIM-6).", "type": "integer", "minimum": 0, "maximum": 65535 },
+            "last": { "description": "The last frame, 0 to 65,535 (ANIM-6).", "type": "integer", "minimum": 0, "maximum": 65535 },
             "periodTicks": { "description": "Ticks each frame shows, 1 to 65,535, the ANIMATE record's 16-bit period (ANIM-14).", "type": "integer", "minimum": 1, "maximum": 65535 },
             "once": { "description": "Stop at the last frame, with a `cycleend` event (ANIM-14; section 4.2).", "type": "boolean" }
           },

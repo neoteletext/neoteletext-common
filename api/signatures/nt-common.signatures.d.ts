@@ -72,7 +72,7 @@ interface NtAnimateOperations<Look extends string, Layer extends number> {
   hide(id: NtId): void;
   /** Operation 16: the layer (the renderer's range) and the order within it, -128 to 127. */
   order(id: NtId, layer: Layer, order: NtOrder): void;
-  /** Operation 17: shows one entry of the frame list, 0 to 255. */
+  /** Operation 17: shows one entry of the frame list, 0 to 65,535. */
   frame(id: NtId, frame: number): void;
   /** Operation 18: the receiver steps through the frames by itself. Period 1 to 65,535 ticks (ANIM-14). */
   cycle(id: NtId, first: number, last: number, periodTicks: number, options?: { readonly once?: boolean }): void;

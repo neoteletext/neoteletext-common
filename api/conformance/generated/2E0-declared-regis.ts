@@ -16,7 +16,7 @@ conformance.equal("gen.limits.RegisLimits.hostMaxTotalContentsBytes", "RegisLimi
 conformance.equal("gen.limits.RegisLimits.maxStagedBytes", "RegisLimits.maxStagedBytes,Regis.limits", "nt.regis.limits.maxStagedBytes is the card's 8388608", nt.regis.limits.maxStagedBytes, 8388608);
 conformance.equal("gen.limits.RegisLimits.maxDepth", "RegisLimits.maxDepth,Regis.limits", "nt.regis.limits.maxDepth is the card's 1000", nt.regis.limits.maxDepth, 1000);
 conformance.equal("gen.limits.RegisLimits.layers", "RegisLimits.layers,Regis.limits", "nt.regis.limits.layers is the card's 4", nt.regis.limits.layers, 4);
-conformance.equal("gen.limits.RegisLimits.maxFrames", "RegisLimits.maxFrames,Regis.limits", "nt.regis.limits.maxFrames is the card's 256", nt.regis.limits.maxFrames, 256);
+conformance.equal("gen.limits.RegisLimits.maxFrames", "RegisLimits.maxFrames,Regis.limits", "nt.regis.limits.maxFrames is the card's 65536", nt.regis.limits.maxFrames, 65536);
 conformance.equal("gen.limits.RegisLimits.maxPaintRate", "RegisLimits.maxPaintRate,Regis.limits", "nt.regis.limits.maxPaintRate is the card's 32767", nt.regis.limits.maxPaintRate, 32767);
 conformance.equal("gen.limits.RegisLimits.maxWatchedPaintings", "RegisLimits.maxWatchedPaintings,Regis.limits", "nt.regis.limits.maxWatchedPaintings is the card's 32", nt.regis.limits.maxWatchedPaintings, 32);
 conformance.equal("gen.limits.RegisLimits.macrographs", "RegisLimits.macrographs,Regis.limits", "nt.regis.limits.macrographs is the card's 26", nt.regis.limits.macrographs, 26);

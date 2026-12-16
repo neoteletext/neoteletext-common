@@ -819,8 +819,8 @@ interface RegisAttributes {
   /** G: the layer of a top-level drawing (regis-v2.md section "Layers"). */
   readonly layer?: RegisLayer;
   /**
-   * F: the frame list, 1 to `MAX_FRAME_ENTRIES` (256; regis::limits::MAX_FRAME_ENTRIES) drawings drawn in place of this
-   * one by frame number, or null (regis-v2.md section "What is drawn in a drawing's place"; ANIM-6).
+   * F: the frame list, 1 to `MAX_FRAME_ENTRIES` (65,536; regis::limits::MAX_FRAME_ENTRIES) drawings drawn in place of
+   * this one by frame number, or null (regis-v2.md section "What is drawn in a drawing's place"; ANIM-6).
    */
   readonly frames?: readonly NtId[] | null;
   /**
@@ -867,7 +867,7 @@ interface RegisKeyframe {
   readonly y?: number;
   /** Show or hide (ANIM-6 operations 5 and 6). */
   readonly shown?: boolean;
-  /** An entry of the frame list, 0 to 255 (ANIM-6 operation 17). */
+  /** An entry of the frame list, 0 to 65,535 (ANIM-6 operation 17). */
   readonly frame?: number;
   /** Easing to the next keyframe (script-api.md section 3.9). */
   readonly easing?: NtEasing;
@@ -1001,11 +1001,11 @@ interface RegisLimits {
   /** Layers 0 to 3 of top-level drawings (regis-v2.md, "Layers"; ANIM-12). Source: record, regis::limits::LAYERS. */
   readonly layers: 4;
   /**
-   * Entries of a frame list, F: the frames the rule table's animation operations can name, 0 to its `MAX_FRAME` (255),
-   * which the renderer's `MAX_FRAME_ENTRIES` equals (regis-v2.md; ANIM-6's one-byte frame number). Source: record,
-   * regis::limits::MAX_FRAME_ENTRIES.
+   * Entries of a frame list, F: as many as the animation operations' two-byte frame number names, 0 to `MAX_FRAME`
+   * (65,535), each entry charged at its length against `MAX_DRAWING_RECORD_BYTES` (regis-v2.md; ANIM-6, ANIM-10;
+   * DEC-8346 item 5). Source: record, regis::limits::MAX_FRAME_ENTRIES.
    */
-  readonly maxFrames: 256;
+  readonly maxFrames: 65536;
   /**
    * The largest paint rate T, in units of `PAINT_RATE_UNIT`, 1,200 work units a second: T1 is a pen of 100 pixels a
    * second, 100 points of a line at `POINT_COST` 12 units each (regis-v2.md, "Paint rate"; ANIM-15; DEC-6382 item 1).

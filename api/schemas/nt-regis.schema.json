@@ -1323,7 +1323,7 @@
           "$ref": "#/$defs/RegisLayer"
         },
         "frames": {
-          "description": "F: the frame list, 1 to `MAX_FRAME_ENTRIES` (256; regis::limits::MAX_FRAME_ENTRIES) drawings drawn in place of this one by frame number, or null (regis-v2.md section \"What is drawn in a drawing's place\"; ANIM-6).",
+          "description": "F: the frame list, 1 to `MAX_FRAME_ENTRIES` (65,536; regis::limits::MAX_FRAME_ENTRIES) drawings drawn in place of this one by frame number, or null (regis-v2.md section \"What is drawn in a drawing's place\"; ANIM-6).",
           "oneOf": [
             {
               "type": "array",
@@ -1331,7 +1331,7 @@
                 "$ref": "nt-common.schema.json#/$defs/NtId"
               },
               "minItems": 1,
-              "maxItems": 256
+              "maxItems": 65536
             },
             {
               "type": "null"
@@ -1416,10 +1416,10 @@
           "type": "boolean"
         },
         "frame": {
-          "description": "An entry of the frame list, 0 to 255 (ANIM-6 operation 17).",
+          "description": "An entry of the frame list, 0 to 65,535 (ANIM-6 operation 17).",
           "type": "integer",
           "minimum": 0,
-          "maximum": 255
+          "maximum": 65535
         },
         "easing": {
           "description": "Easing to the next keyframe (script-api.md section 3.9).",

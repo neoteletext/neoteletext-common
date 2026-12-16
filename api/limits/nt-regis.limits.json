@@ -174,8 +174,8 @@
     },
     {
       "name": "maxFrames",
-      "value": 256,
-      "description": "Entries of a frame list, F: the frames the rule table's animation operations can name, 0 to its `MAX_FRAME` (255), which the renderer's `MAX_FRAME_ENTRIES` equals (regis-v2.md; ANIM-6's one-byte frame number).",
+      "value": 65536,
+      "description": "Entries of a frame list, F: as many as the animation operations' two-byte frame number names, 0 to `MAX_FRAME` (65,535), each entry charged at its length against `MAX_DRAWING_RECORD_BYTES` (regis-v2.md; ANIM-6, ANIM-10; DEC-8346 item 5).",
       "source": {
         "kind": "record",
         "reference": "regis::limits::MAX_FRAME_ENTRIES"

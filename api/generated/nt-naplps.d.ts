@@ -868,7 +868,8 @@ interface NaplpsObjectCommon {
  */
 interface NaplpsMacroObject extends NaplpsObjectCommon {
   /**
-   * 1 to 255 macros, by id, the NAPLPS_OBJECTS record's one-byte count (ANIM-11); frame 0 is shown at first (ANIM-14).
+   * 1 to `maxFrames` (8,150) macros, by id, as many as one NAPLPS_OBJECTS record carries for one object (ANIM-11);
+   * frame 0 is shown at first (ANIM-14).
    */
   readonly frames: readonly NtId[];
   /** The macro's own point's x, unit screen; default 0 (clause 4.2.2; ANIM-11). */
@@ -919,7 +920,7 @@ interface NaplpsKeyframe {
   readonly y?: number;
   /** Sent as ANIMATE show or hide (ANIM-6 operations 5 and 6). */
   readonly shown?: boolean;
-  /** Sent as ANIMATE frame (ANIM-6 operation 17), 0 to 255. */
+  /** Sent as ANIMATE frame (ANIM-6 operation 17), 0 to 65,535. */
   readonly frame?: number;
   /** The easing to the next keyframe (section 3.9). */
   readonly easing?: NtEasing;
@@ -1032,12 +1033,14 @@ interface NaplpsLimits {
    */
   readonly maskSide: 128;
   /**
-   * Frames (macros) one macro object has at most: the NAPLPS_OBJECTS record's one-byte frame count (ANIM-11; DEC-8017),
-   * the renderer's `naplps::limits::OBJECTS_RECORD_MOST_FRAMES`, equal to the engine's record bound the script host
-   * holds an object to. ANIMATE's one-byte frame numbers 0 to 255 name them (ANIM-14), so frame 255 names no frame of
-   * an object (TODO-8174). Source: record, naplps::limits::OBJECTS_RECORD_MOST_FRAMES.
+   * Frames (macros) of one macro object: as many as one NAPLPS_OBJECTS record carries for one object, 8,184 - 9 - 25,
+   * the record's body less its header and the object's fixed fields (ANIM-11; DEC-8346 item 4). The renderer holds up
+   * to its `MAX_OBJECT_FRAMES`, 65,536, as many as the two-byte frame number names, charged at their length to
+   * `MAX_OBJECT_STATE_BYTES`; this card gives what a script reaches, the record's figure, the renderer's
+   * `naplps::limits::OBJECTS_RECORD_MOST_FRAMES`, asserted equal to the engine's `naplps_objects::MAX_OBJECT_FRAMES`
+   * (TODO-8174). Source: record, naplps::limits::OBJECTS_RECORD_MOST_FRAMES.
    */
-  readonly maxFrames: 255;
+  readonly maxFrames: 8150;
   /**
    * Memory the objects, their frames, labels, animation states and looks may hold together (ANIM-6, ANIM-11): the
    * largest NAPLPS_OBJECTS record, 65,360 bytes, with which 300 objects of one frame and no label fit (DEC-8027, which
@@ -1079,7 +1082,7 @@ interface NaplpsLimits {
 /**
  * The ANIMATE record on NAPLPS objects and regions (ANIM-6; DEC-7732 version 5 item 2): `show`, `hide`, `move`,
  * `order` (layers 1 to 3, order -128 to 127) and `reset` take both; `frame`, `cycle` and `stopCycle` take a macro
- * object (frames 0 to 255 of its 1 to 256 macros); `look` takes an object with looks (hover, pressed, alternative
+ * object (frames 0 to 65,535 of its 1 to 8,150 macros); `look` takes an object with looks (hover, pressed, alternative
  * macros) or a region (hover and pressed).
  */
 interface NaplpsAnimation extends NtAnimateOperations<NaplpsLook, NaplpsLayer> {
@@ -1169,7 +1172,7 @@ interface Naplps {
   /** A region of the objects record (ANIM-11). */
   region(id: NtId, region: NaplpsRegion): void;
   /**
-   * Sends the object again (the record's ONE flag, ANIM-11) with these fields changed: one object (an id) or a class.
+   * Sends the object again (the record's MERGE flag, ANIM-11) with these fields changed: one object (an id) or a class.
    * Returns how many were changed.
    */
   set(target: NtTarget, changes: Partial<NaplpsMacroObject> | Partial<NaplpsRegion>): number;

@@ -778,7 +778,10 @@ type TeletextLayer = 1 | 2 | 3;
  * Levels 2.5 and 3.5 only.
  */
 interface TeletextSprite {
-  /** 1 to `MAX_OBJECT_FRAMES` (255) objects: Local Object ids or public and global references (ANIM-7; Table 28). */
+  /**
+   * 1 to `MAX_OBJECT_FRAMES` (4,083) objects: Local Object ids or public and global references; a page's sprites share
+   * the frame pool of `MAX_POOLED_FRAMES` (4,083) (ANIM-7; Table 28).
+   */
   readonly frames: readonly (NtId | TeletextObjectReference)[];
   /** The row of the sprite's origin, -24 to 24; no cell outside rows 1 to 23 is drawn (ANIM-7). */
   readonly row: number;
@@ -818,7 +821,7 @@ interface TeletextKeyframe {
   readonly column?: number;
   /** Shown or hidden (ANIM-6 operations 5 and 6). */
   readonly shown?: boolean;
-  /** The frame in force, 0 to 255 (ANIM-6 operation 17). */
+  /** The frame in force, 0 to 65,535 (ANIM-6 operation 17). */
   readonly frame?: number;
   /** The easing to the next keyframe (section 3.9). */
   readonly easing?: NtEasing;
@@ -1016,18 +1019,21 @@ interface TeletextLimits {
    */
   readonly maxSprites: 127;
   /**
-   * `MAX_OBJECT_FRAMES`: the frames of one sprite, all that the SPRITES record's one-byte frame count can say (ANIM-7;
-   * DEC-8009). Source: record, ANIM-7; neoteletext_core::limits::MAX_OBJECT_FRAMES.
+   * `MAX_OBJECT_FRAMES`: the frames of one sprite, the whole frame pool of a sub-page, `MAX_POOLED_FRAMES`: the most
+   * frames one SPRITES record carries, (8,184 - 6 - 11) / 2, the record's body less its header and one sprite's fixed
+   * fields at two bytes a frame; a page's sprites share the pool (ANIM-7; DEC-8017; DEC-8346 item 3). Source: record,
+   * ANIM-7; neoteletext_core::limits::MAX_OBJECT_FRAMES.
    */
-  readonly maxObjectFrames: 255;
+  readonly maxObjectFrames: 4083;
   /**
    * `MAX_POOLED_FRAMES`: the frames all the sprites of a page hold together, the engine's one frame pool of a sub-page:
-   * the most one SPRITES record carries within the record frame's 8,184 bytes (16 sprites: 6 + 16 × 10 + 4,009 × 2
-   * bytes; ANIM-7; DEC-8017). A `sprite` or `set` that would pass it is a `RangeError` naming it at the call (section
-   * 5.7; the limits audit's T-1, DEC-8338). Source: record, ANIM-7; DEC-8017;
-   * neoteletext_core::limits::MAX_POOLED_FRAMES.
+   * the most one SPRITES record carries within the record frame's 8,184 bytes (6 fixed bytes, 11 a sprite, 2 a frame:
+   * one sprite carries the most, 6 + 11 + 4,083 × 2 = 8,183 bytes, and each sprite more takes its 11 bytes; ANIM-7;
+   * DEC-8017; it was 4,009 with one-byte frame counts, DEC-8346 item 3). A `sprite` or `set` that would pass it is a
+   * `RangeError` naming it at the call (section 5.7; the limits audit's T-1, DEC-8338). Source: record, ANIM-7;
+   * DEC-8017; neoteletext_core::limits::MAX_POOLED_FRAMES.
    */
-  readonly maxPooledFrames: 4009;
+  readonly maxPooledFrames: 4083;
   /**
    * `MAX_CONTROLS`: the controls of a page, one local triplet each (the engine's decision E.127; script-api.md section
    * 5.7). Source: receiver, neoteletext_core::controls::MAX_CONTROLS.
@@ -1193,7 +1199,7 @@ interface TeletextBlock {
 
 /**
  * The ANIMATE record on teletext sprites and controls (ANIM-6): a sprite takes every operation (layers 1 to 3,
- * orders -128 to 127, frames 0 to 255); a control takes `show`, `hide`, `look` (hover, pressed) and `reset` only.
+ * orders -128 to 127, frames 0 to 65,535); a control takes `show`, `hide`, `look` (hover, pressed) and `reset` only.
  */
 interface TeletextAnimation extends NtAnimateOperations<"hover" | "pressed", TeletextLayer> {
   /** Operation 15: to a row and a column, in that order, as every teletext call takes them. */

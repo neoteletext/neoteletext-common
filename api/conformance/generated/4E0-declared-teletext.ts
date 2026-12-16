@@ -16,8 +16,8 @@ conformance.equal("gen.limits.TeletextLimits.sidePanelColumns", "TeletextLimits.
 conformance.equal("gen.limits.TeletextLimits.colourMapEntries", "TeletextLimits.colourMapEntries,Teletext.limits", "nt.teletext.limits.colourMapEntries is the card's 32", nt.teletext.limits.colourMapEntries, 32);
 conformance.equal("gen.limits.TeletextLimits.definableColours", "TeletextLimits.definableColours,Teletext.limits", "nt.teletext.limits.definableColours is the card's 16", nt.teletext.limits.definableColours, 16);
 conformance.equal("gen.limits.TeletextLimits.maxSprites", "TeletextLimits.maxSprites,Teletext.limits", "nt.teletext.limits.maxSprites is the card's 127", nt.teletext.limits.maxSprites, 127);
-conformance.equal("gen.limits.TeletextLimits.maxObjectFrames", "TeletextLimits.maxObjectFrames,Teletext.limits", "nt.teletext.limits.maxObjectFrames is the card's 255", nt.teletext.limits.maxObjectFrames, 255);
-conformance.equal("gen.limits.TeletextLimits.maxPooledFrames", "TeletextLimits.maxPooledFrames,Teletext.limits", "nt.teletext.limits.maxPooledFrames is the card's 4009", nt.teletext.limits.maxPooledFrames, 4009);
+conformance.equal("gen.limits.TeletextLimits.maxObjectFrames", "TeletextLimits.maxObjectFrames,Teletext.limits", "nt.teletext.limits.maxObjectFrames is the card's 4083", nt.teletext.limits.maxObjectFrames, 4083);
+conformance.equal("gen.limits.TeletextLimits.maxPooledFrames", "TeletextLimits.maxPooledFrames,Teletext.limits", "nt.teletext.limits.maxPooledFrames is the card's 4083", nt.teletext.limits.maxPooledFrames, 4083);
 conformance.equal("gen.limits.TeletextLimits.maxControls", "TeletextLimits.maxControls,Teletext.limits", "nt.teletext.limits.maxControls is the card's 32", nt.teletext.limits.maxControls, 32);
 conformance.equal("gen.limits.TeletextLimits.maxTextChars", "TeletextLimits.maxTextChars,Teletext.limits", "nt.teletext.limits.maxTextChars is the card's 1000", nt.teletext.limits.maxTextChars, 1000);
 conformance.equal("gen.limits.TeletextLimits.maxIdBytes", "TeletextLimits.maxIdBytes,Teletext.limits", "nt.teletext.limits.maxIdBytes is the card's 64", nt.teletext.limits.maxIdBytes, 64);

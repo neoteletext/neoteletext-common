@@ -6,7 +6,7 @@
 /**
  * The ANIMATE record on NAPLPS objects and regions (ANIM-6; DEC-7732 version 5 item 2): `show`, `hide`, `move`,
  * `order` (layers 1 to 3, order -128 to 127) and `reset` take both; `frame`, `cycle` and `stopCycle` take a macro
- * object (frames 0 to 255 of its 1 to 256 macros); `look` takes an object with looks (hover, pressed, alternative
+ * object (frames 0 to 65,535 of its 1 to 8,150 macros); `look` takes an object with looks (hover, pressed, alternative
  * macros) or a region (hover and pressed).
  */
 interface NaplpsAnimation extends NtAnimateOperations<NaplpsLook, NaplpsLayer> {
@@ -96,7 +96,7 @@ interface Naplps {
   /** A region of the objects record (ANIM-11). */
   region(id: NtId, region: NaplpsRegion): void;
   /**
-   * Sends the object again (the record's ONE flag, ANIM-11) with these fields changed: one object (an id) or a class.
+   * Sends the object again (the record's MERGE flag, ANIM-11) with these fields changed: one object (an id) or a class.
    * Returns how many were changed.
    */
   set(target: NtTarget, changes: Partial<NaplpsMacroObject> | Partial<NaplpsRegion>): number;

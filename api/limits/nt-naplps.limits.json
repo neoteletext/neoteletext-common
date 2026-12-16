@@ -182,15 +182,15 @@
     },
     {
       "name": "maxFrames",
-      "value": 255,
-      "description": "Frames (macros) one macro object has at most: the NAPLPS_OBJECTS record's one-byte frame count (ANIM-11; DEC-8017), the renderer's `naplps::limits::OBJECTS_RECORD_MOST_FRAMES`, equal to the engine's record bound the script host holds an object to. ANIMATE's one-byte frame numbers 0 to 255 name them (ANIM-14), so frame 255 names no frame of an object (TODO-8174).",
+      "value": 8150,
+      "description": "Frames (macros) of one macro object: as many as one NAPLPS_OBJECTS record carries for one object, 8,184 - 9 - 25, the record's body less its header and the object's fixed fields (ANIM-11; DEC-8346 item 4). The renderer holds up to its `MAX_OBJECT_FRAMES`, 65,536, as many as the two-byte frame number names, charged at their length to `MAX_OBJECT_STATE_BYTES`; this card gives what a script reaches, the record's figure, the renderer's `naplps::limits::OBJECTS_RECORD_MOST_FRAMES`, asserted equal to the engine's `naplps_objects::MAX_OBJECT_FRAMES` (TODO-8174).",
       "source": {
         "kind": "record",
         "reference": "naplps::limits::OBJECTS_RECORD_MOST_FRAMES"
       },
       "rust": {
-        "repository": "neoteletext-renderer-naplps",
-        "file": "crates/naplps/src/limits.rs",
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-web/src/records/naplps_objects.rs",
         "constant": "MAX_OBJECT_FRAMES"
       }
     },

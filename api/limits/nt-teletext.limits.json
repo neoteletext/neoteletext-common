@@ -157,8 +157,8 @@
     },
     {
       "name": "maxObjectFrames",
-      "value": 255,
-      "description": "`MAX_OBJECT_FRAMES`: the frames of one sprite, all that the SPRITES record's one-byte frame count can say (ANIM-7; DEC-8009).",
+      "value": 4083,
+      "description": "`MAX_OBJECT_FRAMES`: the frames of one sprite, the whole frame pool of a sub-page, `MAX_POOLED_FRAMES`: the most frames one SPRITES record carries, (8,184 - 6 - 11) / 2, the record's body less its header and one sprite's fixed fields at two bytes a frame; a page's sprites share the pool (ANIM-7; DEC-8017; DEC-8346 item 3).",
       "source": {
         "kind": "record",
         "reference": "ANIM-7; neoteletext_core::limits::MAX_OBJECT_FRAMES"
@@ -171,8 +171,8 @@
     },
     {
       "name": "maxPooledFrames",
-      "value": 4009,
-      "description": "`MAX_POOLED_FRAMES`: the frames all the sprites of a page hold together, the engine's one frame pool of a sub-page: the most one SPRITES record carries within the record frame's 8,184 bytes (16 sprites: 6 + 16 × 10 + 4,009 × 2 bytes; ANIM-7; DEC-8017). A `sprite` or `set` that would pass it is a `RangeError` naming it at the call (section 5.7; the limits audit's T-1, DEC-8338).",
+      "value": 4083,
+      "description": "`MAX_POOLED_FRAMES`: the frames all the sprites of a page hold together, the engine's one frame pool of a sub-page: the most one SPRITES record carries within the record frame's 8,184 bytes (6 fixed bytes, 11 a sprite, 2 a frame: one sprite carries the most, 6 + 11 + 4,083 × 2 = 8,183 bytes, and each sprite more takes its 11 bytes; ANIM-7; DEC-8017; it was 4,009 with one-byte frame counts, DEC-8346 item 3). A `sprite` or `set` that would pass it is a `RangeError` naming it at the call (section 5.7; the limits audit's T-1, DEC-8338).",
       "source": {
         "kind": "record",
         "reference": "ANIM-7; DEC-8017; neoteletext_core::limits::MAX_POOLED_FRAMES"
