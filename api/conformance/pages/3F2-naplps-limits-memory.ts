@@ -22,9 +22,9 @@ const MAX_VERTICES = 4096;
 const BIG_STEPS = 4000;
 const BIG_BODIES = 5;
 /**
- * Section 7.3: defineMacro appends DEF MACRO and its body to the picture stream, and NAPLPS_MAX_BYTES_PER_CALLBACK
- * (65,536, section 10.6) bounds what one callback appends; so the fill is spread over callbacks a tick apart, four big
- * bodies then one, then the exact body, then the one past it.
+ * Section 7.3: defineMacro appends DEF MACRO and its body to the picture stream, within one step's output
+ * (MAX_BATCH_BYTES); the fill is spread over callbacks a tick apart, four big bodies then one, then the exact body,
+ * then the one past it, so that only MAX_ALL_MACRO_BYTES can refuse each.
  */
 const FIRST_FILL_BODIES = 4;
 const SECOND_FILL_TICK = 1;

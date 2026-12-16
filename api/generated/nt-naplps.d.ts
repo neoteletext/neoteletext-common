@@ -960,19 +960,25 @@ interface NaplpsMove {
  */
 interface NaplpsLimits {
   /**
-   * Dots across the display area, one dot being 1/960 of the unit screen. The renderer's `RASTER_WIDTH` still says 480
-   * until its 960 by 540 work package is built (TODO-7718, to the specification of TODO-7719), so the value is the
-   * decision's, not read from Rust. Source: decision, DEC-7715 item 4, DEC-7716 items 2 and 7; pending TODO-7718.
+   * Dots across the display area, one dot being 1/960 of the unit screen (DEC-7715 item 4, DEC-7716 items 2 and 7): the
+   * receiver's raster, `naplps::limits::RASTER_WIDTH`. Source: receiver, naplps::limits::RASTER_WIDTH.
    */
   readonly rasterWidth: 960;
   /**
-   * Lines down the display area: y 0 to 0.5625 of the unit screen. The renderer's `DISPLAY_LINES` still says 460 until
-   * TODO-7718 is built. Source: decision, DEC-7715 item 4, DEC-7716 items 2 and 7; pending TODO-7718.
+   * Lines down the display area: y 0 to 0.5625 of the unit screen (DEC-7715 item 4, DEC-7716 items 2 and 7): the
+   * receiver's raster, `naplps::limits::RASTER_HEIGHT`. Source: receiver, naplps::limits::RASTER_HEIGHT.
    */
   readonly rasterHeight: 540;
-  /** Columns of NeoTeletext's text grid, `gridText` and `cell` (DEC-7716 item 4). Source: decision, DEC-7716 item 4. */
+  /**
+   * Columns of NeoTeletext's text grid, `gridText` and `cell` (DEC-7716 item 4): the receiver's
+   * `naplps::limits::TEXT_COLUMNS`, the raster's width over a cell's 12 dots. Source: receiver,
+   * naplps::limits::TEXT_COLUMNS.
+   */
   readonly textColumns: 80;
-  /** Rows of NeoTeletext's text grid, row 0 at the top (DEC-7716 item 4). Source: decision, DEC-7716 item 4. */
+  /**
+   * Rows of NeoTeletext's text grid, row 0 at the top (DEC-7716 item 4): the receiver's `naplps::limits::TEXT_ROWS`,
+   * the raster's height over a cell's 20 lines. Source: receiver, naplps::limits::TEXT_ROWS.
+   */
   readonly textRows: 27;
   /**
    * Entries of the colour map, addresses 0 to 15 (ANSI X3.110 clause 5.3.2.5.1 with N = 4). Source: decision, DEC-5767.
@@ -1026,11 +1032,12 @@ interface NaplpsLimits {
    */
   readonly maskSide: 128;
   /**
-   * Frames (macros) the renderer holds for one macro object, as many as ANIMATE's one-byte frame number names
-   * (ANIM-14); the NAPLPS_OBJECTS record's one-byte count carries 1 to 255 of them (ANIM-11). Source: receiver,
-   * naplps::limits::MAX_OBJECT_FRAMES.
+   * Frames (macros) one macro object has at most: the NAPLPS_OBJECTS record's one-byte frame count (ANIM-11; DEC-8017),
+   * the renderer's `naplps::limits::OBJECTS_RECORD_MOST_FRAMES`, equal to the engine's record bound the script host
+   * holds an object to. ANIMATE's one-byte frame numbers 0 to 255 name them (ANIM-14), so frame 255 names no frame of
+   * an object (TODO-8174). Source: record, naplps::limits::OBJECTS_RECORD_MOST_FRAMES.
    */
-  readonly maxFrames: 256;
+  readonly maxFrames: 255;
   /**
    * Memory the objects, their frames, labels, animation states and looks may hold together (ANIM-6, ANIM-11): the
    * largest NAPLPS_OBJECTS record, 65,360 bytes, with which 300 objects of one frame and no label fit (DEC-8027, which
@@ -1056,6 +1063,12 @@ interface NaplpsLimits {
    * standard, ANSI X3.110 clause 5.3.3.6.3.
    */
   readonly maxPackingCounter: 48;
+  /**
+   * Bytes of a name `colorMap.define` gives a colour, UTF-8: as long as an object's label, the one bound on a name a
+   * script gives a NAPLPS thing (DEC-8338; it was 32 and unpublished). Past it `define` is a RangeError naming
+   * MAX_COLOUR_NAME_BYTES. Source: host, MAX_COLOUR_NAME_BYTES, script-api.md section 10.6 (DEC-8338).
+   */
+  readonly maxColorNameBytes: 255;
 }
 
 // ---------------------------------------------------------------- signatures: the NAPLPS API (script-api.md section 7)

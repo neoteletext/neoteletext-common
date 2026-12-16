@@ -2,8 +2,8 @@
 // NAPLPS limits card at and one past each fixed bound: the raster, the text grid, the colour map, DOMAIN's lengths, BLINK, INCREMENTAL POINT, vertices, textures, the mask side, labels and frames (script-api.md sections 7 and 10.6; DEC-8112 item 3)
 // Ticks: 30
 const n = nt.naplps;
-// Every figure is the limits card's (api/limits/nt-naplps.limits.json) and section 10.6's, never read from
-// nt.naplps.limits, which lacks several entries (TODO-8070).
+// Every figure is the limits card's (api/limits/nt-naplps.limits.json) and section 10.6's, written here rather than
+// read from nt.naplps.limits, so that a host that gives a wrong figure is found by the generated page 3E0.
 /** rasterWidth and rasterHeight: 960 dots by 540 lines (section 7.1; DEC-7715 item 4, DEC-7716 items 2 and 7). */
 const RASTER_WIDTH = 960;
 const RASTER_HEIGHT = 540;
@@ -54,12 +54,13 @@ const THREE_BYTE_CHARACTER = "€";
 const THREE_BYTES = 3;
 if (MAX_LABEL_BYTES % THREE_BYTES !== 0) throw new Error("MAX_LABEL_BYTES is not a whole number of three-byte characters");
 /**
- * maxFrames: 256, the frames the renderer holds for one macro object, as many as ANIMATE's one-byte frame number names
- * (card entry maxFrames; ANIM-14). Section 7.10 gives an object "1 to MAX_OBJECT_FRAMES macro ids" and section 7.11
- * "its 1 to 255 macros (the NAPLPS_OBJECTS record's one-byte count, ANIM-11)".
+ * maxFrames: 255, the frames one macro object has at most, the NAPLPS_OBJECTS record's one-byte count (card entry
+ * maxFrames; ANIM-11; TODO-8174). Section 7.10 gives an object "1 to MAX_OBJECT_FRAMES macro ids" and section 7.11
+ * "its 1 to 255 macros"; ANIMATE's frame numbers 0 to 255 name them (ANIM-14), so frame 255 names none.
  */
-const MAX_FRAMES = 256;
-const RECORD_MOST_FRAMES = 255;
+const MAX_FRAMES = 255;
+/** maxColorNameBytes: a colour's name, UTF-8, as long as a label (section 7.8; section 10.6, MAX_COLOUR_NAME_BYTES; DEC-8338). */
+const MAX_COLOR_NAME_BYTES = 255;
 
 const U = 1 / 256;
 const RED: NaplpsColor = { green: 0, red: 1, blue: 0 };
@@ -178,24 +179,32 @@ conformance.throws("naplps.limit.maxLabelBytes.past-set", "NaplpsLimits.maxLabel
   () => n.set("label-most", { label: `${LONGEST_LABEL}a` }), "MAX_LABEL_BYTES");
 n.remove("label-most");
 
-// maxFrames (card: 256; sections 7.10 and 7.11): an object of maxFrames frames, the card's figure, then one more. The
-// record's 255 refuses the card's 256 first, so the at-limit check fails until the card follows the record (TODO-8174).
+// maxFrames (card: 255; sections 7.10 and 7.11): an object of maxFrames frames, then one more.
 const frames = (count: number): string[] => new Array<string>(count).fill("frame");
-conformance.returns("naplps.limit.maxFrames.at-limit", "NaplpsLimits.maxFrames,Naplps.object", "an object of maxFrames (256) frames, the frames the card says the renderer holds, is taken",
+conformance.returns("naplps.limit.maxFrames.at-limit", "NaplpsLimits.maxFrames,Naplps.object", "an object of maxFrames (255) frames, the record's one-byte count, is taken",
   () => n.object("frames-card", { frames: frames(MAX_FRAMES), ...PLACE }));
-conformance.throws("naplps.limit.maxFrames.past-limit", "NaplpsLimits.maxFrames,Naplps.object", "an object of 257 frames is a RangeError naming MAX_OBJECT_FRAMES", "RangeError",
+conformance.throws("naplps.limit.maxFrames.past-limit", "NaplpsLimits.maxFrames,Naplps.object", "an object of 256 frames is a RangeError naming MAX_OBJECT_FRAMES", "RangeError",
   () => n.object("frames-past", { frames: frames(MAX_FRAMES + 1), ...PLACE }), "MAX_OBJECT_FRAMES");
-// What section 7.11 gives a script: an object of the record's 255 frames shows any of frames 0 to 254.
-conformance.returns("naplps.limit.maxFrames.record-most", "NaplpsLimits.maxFrames,Naplps.object,NtAnimateOperations.frame", "an object of the record's 255 frames is taken and shows its last, frame 254",
-  () => { n.object("frames-record", { frames: frames(RECORD_MOST_FRAMES), ...PLACE }); n.animation.frame("frames-record", RECORD_MOST_FRAMES - 1); });
+// What section 7.11 gives a script: an object of 255 frames shows any of frames 0 to 254.
+conformance.returns("naplps.limit.maxFrames.record-most", "NaplpsLimits.maxFrames,Naplps.object,NtAnimateOperations.frame", "an object of maxFrames frames is taken and shows its last, frame 254",
+  () => { n.object("frames-record", { frames: frames(MAX_FRAMES), ...PLACE }); n.animation.frame("frames-record", MAX_FRAMES - 1); });
 conformance.throws("naplps.limit.maxFrames.frame-past", "NaplpsLimits.maxFrames,NtAnimateOperations.frame", "frame 255 of that object, which has no such frame, is a RangeError naming MAX_OBJECT_FRAMES", "RangeError",
-  () => n.animation.frame("frames-record", RECORD_MOST_FRAMES), "MAX_OBJECT_FRAMES");
+  () => n.animation.frame("frames-record", MAX_FRAMES), "MAX_OBJECT_FRAMES");
 n.remove("frames-record");
 n.remove("frames-card");
 
+// maxColorNameBytes (section 7.8; DEC-8338): a colour named with MAX_COLOR_NAME_BYTES bytes, in three-byte characters
+// so that the name is held to bytes, is defined; one byte more is a RangeError naming MAX_COLOUR_NAME_BYTES.
+const LONGEST_COLOR_NAME = THREE_BYTE_CHARACTER.repeat(MAX_COLOR_NAME_BYTES / THREE_BYTES);
+if (MAX_COLOR_NAME_BYTES % THREE_BYTES !== 0) throw new Error("MAX_COLOR_NAME_BYTES is not a whole number of three-byte characters");
+conformance.returns("naplps.limit.maxColorNameBytes.at-limit", "NaplpsLimits.maxColorNameBytes,NaplpsColorMap.define", "a colour named with 255 bytes is defined",
+  () => n.colorMap.define(LONGEST_COLOR_NAME, RED));
+conformance.throws("naplps.limit.maxColorNameBytes.past-limit", "NaplpsLimits.maxColorNameBytes,NaplpsColorMap.define", "a colour named with 256 bytes is a RangeError naming MAX_COLOUR_NAME_BYTES", "RangeError",
+  () => n.colorMap.define(`${LONGEST_COLOR_NAME}a`, RED), "MAX_COLOUR_NAME_BYTES");
+
 // maxVertices (section 10.6, MAX_VERTICES; section 7.4): a polygon of 4,096 vertices (its start and 4,095 steps) is
-// taken; 4,097 is a RangeError naming MAX_VERTICES. A callback of its own, so that NAPLPS_MAX_BYTES_PER_CALLBACK
-// (section 7.3) holds it apart from the INCREMENTAL POINT below. The steps go round a square of one step, so the
+// taken; 4,097 is a RangeError naming MAX_VERTICES. A callback of its own, apart from the INCREMENTAL POINT below,
+// so that each refusal can only be its own bound's. The steps go round a square of one step, so the
 // figure stays on the screen.
 const SQUARE: [number, number][] = [[U, 0], [0, U], [-U, 0], [0, -U]];
 const steps = (count: number): [number, number][] => Array.from({ length: count }, (_, index) => SQUARE[index % SQUARE.length] ?? [U, 0]);

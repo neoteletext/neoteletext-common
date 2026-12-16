@@ -14,16 +14,13 @@ const big = (): NaplpsInstruction[] => [{ op: "polygon", steps: Array.from({ len
 /** How many such bodies fit: each is STEPS × BYTES_A_STEP bytes and a few of framing. */
 const FITTING = Math.floor(MAX_ALL_MACRO_BYTES / (STEPS * BYTES_A_STEP + BYTES_A_STEP * 2));
 /**
- * Section 7.3: defineMacro appends DEF MACRO and its body to the picture stream, and section 10.6's
- * NAPLPS_MAX_BYTES_PER_CALLBACK (65,536) bounds the bytes one callback appends; FITTING bodies, about 60,000 bytes, fit
- * one callback, but the one past them and the one taken again after the freeing would pass it. Each is given in a
- * callback of its own, a tick apart, so that only MAX_ALL_MACRO_BYTES can refuse it.
+ * Section 7.3: defineMacro appends DEF MACRO and its body to the picture stream, within one step's output
+ * (MAX_BATCH_BYTES); a callback has no bound of its own on its bytes (DEC-8338). The body past the fitting ones and the
+ * one taken again after the freeing are each given in a callback of its own, a tick apart, so that the step's output,
+ * which the fitting bodies used, cannot refuse them: only MAX_ALL_MACRO_BYTES can.
  */
 const PAST_TICK = 1;
 const FREED_TICK = 2;
-const NAPLPS_MAX_BYTES_PER_CALLBACK = 65536;
-// Asserted where it must hold: the fitting bodies all fit one callback.
-if (FITTING * (STEPS * BYTES_A_STEP + BYTES_A_STEP * 2) > NAPLPS_MAX_BYTES_PER_CALLBACK) throw new Error("the fitting bodies pass NAPLPS_MAX_BYTES_PER_CALLBACK");
 const failure = (error: unknown): string => `${(error as Error).name}: ${(error as Error).message}`;
 
 // Section 7.6: all macros together at most MAX_ALL_MACRO_BYTES.

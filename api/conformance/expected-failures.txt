@@ -7,21 +7,6 @@
 # passes, and the suite fails until its line is removed.
 
 # Found by the generated pages' run of 13 December 2026 on release runner 1a974605.
-gen.limits.NaplpsLimits.drcsCodes all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.NaplpsLimits.macroCodes all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.NaplpsLimits.maskSide all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.NaplpsLimits.maxAllMacroBytes all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.NaplpsLimits.maxBlinkTenths all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.NaplpsLimits.maxFrames all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.NaplpsLimits.maxLabelBytes all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.NaplpsLimits.maxMacroDepth all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.NaplpsLimits.maxMultiValueBytes all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.NaplpsLimits.maxObjectStateBytes all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.NaplpsLimits.maxPackingCounter all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.NaplpsLimits.maxPdiBytes all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.NaplpsLimits.maxSingleValueBytes all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.NaplpsLimits.maxVertices all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
-gen.limits.NaplpsLimits.textures all TODO-8070 nt.naplps.limits lacks this entry of the NaplpsLimits card
 gen.refuse.AudioChannel.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Clock.removeEventListener.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.Clock.removeEventListener.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
@@ -247,4 +232,3 @@ regis.limit.maxStagedBytes.at-limit all TODO-8176 MAX_BATCH_BYTES refuses a step
 regis.limit.maxStagedBytes.past-limit all TODO-8176 the refusal names MAX_BATCH_BYTES, as MAX_STAGED_BYTES is unreachable
 regis.limit.maxDrawingNumber.at-limit all TODO-8176 MOST_DRAWINGS (12,157) bounds drawings far below MAX_DRAWING_NUMBER; numbers are reused
 regis.limit.maxDrawingNumber.past-limit all TODO-8176 the refusal names MOST_DRAWINGS, as MAX_DRAWING_NUMBER is unreachable
-naplps.limit.maxFrames.at-limit all TODO-8174 the NAPLPS limits card gives maxFrames 256, the renderer's capacity, but an object takes at most the NAPLPS_OBJECTS record's 255 frames (sections 7.10 and 7.11), so 256 frames is a RangeError naming MAX_OBJECT_FRAMES
