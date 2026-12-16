@@ -84,7 +84,8 @@
         "repository": "neoteletext-browser",
         "file": "native/protocol/src/script/sound.rs",
         "constant": "STREAM_RATE_UNIT"
-      }
+      },
+      "informative": "the unit a playback rate is held and carried in, not a bound: a rate is rounded to the nearest hundredth, which page 512's sound.rate.hundredths checks, and no value of it can be used or passed (TODO-8348)."
     },
     {
       "name": "equaliserBands",
@@ -126,7 +127,8 @@
         "repository": "neoteletext-renderer-teletext",
         "file": "crates/neoteletext-audio-mix/src/mixer/spectrum.rs",
         "constant": "SPECTRUM_BANDS"
-      }
+      },
+      "informative": "how many band levels a channel's \"bands\" watch gives, fixed by the host: a script passes no count, so there is no bound to use or pass; page 511 checks the value's length (TODO-8348)."
     },
     {
       "name": "maxStreamPeaks",
@@ -154,7 +156,8 @@
         "repository": "neoteletext-browser",
         "file": "native/protocol/src/script/sound.rs",
         "constant": "STREAM_PEAK_MS"
-      }
+      },
+      "informative": "how much decoded sound each peak the host keeps covers: a script asks for peaks over any span in any count up to maxStreamPeaks and never sees the host's own spans (TODO-8348)."
     },
     {
       "name": "streamPeakSpans",
@@ -168,7 +171,8 @@
         "repository": "neoteletext-browser",
         "file": "native/protocol/src/script/sound.rs",
         "constant": "STREAM_PEAK_SPANS"
-      }
+      },
+      "informative": "the most peaks the host keeps for one stream, past which it widens its spans: a script sees only the peaks it asks for, over a stream more than 16,384 × 40 ms (about eleven minutes) long, and cannot observe the widening (TODO-8348)."
     },
     {
       "name": "streamPeaksPerReport",
@@ -182,11 +186,12 @@
         "repository": "neoteletext-browser",
         "file": "native/protocol/src/script/sound.rs",
         "constant": "STREAM_PEAKS_PER_REPORT"
-      }
+      },
+      "informative": "the most spans one stream report (event 26) carries from the decoder to the host: a script never sees a report, only the peaks the host has gathered (TODO-8348)."
     }
   ],
   "rustCommits": {
-    "neoteletext-renderer-teletext": "731254550964",
-    "neoteletext-browser": "8c1ab383bd68"
+    "neoteletext-renderer-teletext": "41ff9d9d818f",
+    "neoteletext-browser": "589dfd55bff8"
   }
 }

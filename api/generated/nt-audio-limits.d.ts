@@ -37,7 +37,9 @@ interface SoundLimits {
   readonly maxStreamRate: 200;
   /**
    * The steps of a playback rate in one: a rate is held and carried in hundredths and rounded to the nearest (DEC-8301
-   * item 1; script-api.md section 3.5.9). Source: decision, DEC-8301 item 1.
+   * item 1; script-api.md section 3.5.9). Informative, no script reaches it: the unit a playback rate is held and
+   * carried in, not a bound: a rate is rounded to the nearest hundredth, which page 512's sound.rate.hundredths checks,
+   * and no value of it can be used or passed (TODO-8348). Source: decision, DEC-8301 item 1.
    */
   readonly streamRateUnit: 100;
   /**
@@ -54,8 +56,9 @@ interface SoundLimits {
   readonly equaliserMostDecibels: 12;
   /**
    * The band levels a channel's "bands" watch gives, at the equaliser's octave centres, each 0 to 255 on RULE-32's
-   * scale (DEC-8300 item 7; DEC-8301 item 3; script-api.md section 3.5.8). Source: decision, DEC-8300 item 7; DEC-8301
-   * item 3.
+   * scale (DEC-8300 item 7; DEC-8301 item 3; script-api.md section 3.5.8). Informative, no script reaches it: how many
+   * band levels a channel's "bands" watch gives, fixed by the host: a script passes no count, so there is no bound to
+   * use or pass; page 511 checks the value's length (TODO-8348). Source: decision, DEC-8300 item 7; DEC-8301 item 3.
    */
   readonly spectrumBands: 10;
   /**
@@ -65,17 +68,24 @@ interface SoundLimits {
   readonly maxStreamPeaks: 4096;
   /**
    * The milliseconds of decoded sound one stream peak covers, two 20-millisecond Opus frames, before a long stream's
-   * spans are widened (DEC-8301 item 4; script-api.md sections 3.5.9 and 10.6). Source: decision, DEC-8301 item 4.
+   * spans are widened (DEC-8301 item 4; script-api.md sections 3.5.9 and 10.6). Informative, no script reaches it: how
+   * much decoded sound each peak the host keeps covers: a script asks for peaks over any span in any count up to
+   * maxStreamPeaks and never sees the host's own spans (TODO-8348). Source: decision, DEC-8301 item 4.
    */
   readonly streamPeakMs: 40;
   /**
    * The most peaks the host keeps for one stream; a longer stream widens its spans by whole 20-millisecond frames to
-   * stay within them (DEC-8301 item 4; script-api.md section 10.6). Source: decision, DEC-8301 item 4.
+   * stay within them (DEC-8301 item 4; script-api.md section 10.6). Informative, no script reaches it: the most peaks
+   * the host keeps for one stream, past which it widens its spans: a script sees only the peaks it asks for, over a
+   * stream more than 16,384 × 40 ms (about eleven minutes) long, and cannot observe the widening (TODO-8348). Source:
+   * decision, DEC-8301 item 4.
    */
   readonly streamPeakSpans: 16384;
   /**
-   * The most spans one stream report carries, event 26 (DEC-8301 item 4; script-api.md sections 10.3 and 10.6). Source:
-   * decision, DEC-8301 item 4.
+   * The most spans one stream report carries, event 26 (DEC-8301 item 4; script-api.md sections 10.3 and 10.6).
+   * Informative, no script reaches it: the most spans one stream report (event 26) carries from the decoder to the
+   * host: a script never sees a report, only the peaks the host has gathered (TODO-8348). Source: decision, DEC-8301
+   * item 4.
    */
   readonly streamPeaksPerReport: 512;
 }
