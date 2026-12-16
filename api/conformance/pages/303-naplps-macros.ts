@@ -2,8 +2,8 @@
 // NAPLPS: macros, their DOMAIN lengths and their nesting (script-api.md sections 7.2, 7.5 and 7.6)
 // Ticks: 60
 const n = nt.naplps;
-/** Section 10.6: a macro call nests at most MAX_MACRO_DEPTH (16) deep. */
-const MAX_MACRO_DEPTH = 16;
+/** Section 10.6: a macro call nests at most MAX_MACRO_DEPTH (96, every code of the macro set) deep. */
+const MAX_MACRO_DEPTH = 96;
 const U = 1 / 256;
 const BODY: NaplpsInstruction[] = [{ op: "selectColor", entry: 7 }, { op: "setRectangle", pairs: [[[0, 0], [4 * U, 4 * U]]], filled: true }];
 const FOUR_BYTES: NaplpsDomainLengths = { multiValueBytes: 4, singleValueBytes: 1 };
@@ -30,8 +30,10 @@ conformance.throws("naplps.macro.domain-range", "Naplps.defineMacro", "a domain 
 // Section 7.2: an object runs its macros in the power-up state, so a macro of other lengths cannot be its frame.
 conformance.throws("naplps.macro.object-frame-lengths", "Naplps.object", "an object whose frame is a macro encoded at other lengths is a TypeError", "TypeError", () => n.object("wide-object", { frames: ["wide"], x: 0.1, y: 0.1, width: 0.05, height: 0.05, layer: 1 }));
 
-// Section 7.6: a call nests at most MAX_MACRO_DEPTH deep. Macro d0 draws; each dK calls d(K-1), so a call of dK from
-// the stream nests K + 1 deep.
+// Section 7.6: a call nests at most MAX_MACRO_DEPTH deep, which is every code of the macro set, 96 (the renderer's
+// DEC-8359; it was 16), so the codes run out first. Macro d0 draws; each dK calls d(K-1), so a call of dK from the
+// stream nests K + 1 deep: every call is taken until the 96 codes hold macros, and the next definition is a RangeError
+// naming DEFINABLE_CODES, never MAX_MACRO_DEPTH.
 const refusedAt: { depth: number; name: string; message: string }[] = [];
 for (let depth = 0; depth <= MAX_MACRO_DEPTH; depth += 1) {
   const body: NaplpsInstruction[] = depth === 0 ? BODY : [{ op: "macro", id: `d${depth - 1}` }];
@@ -40,9 +42,12 @@ for (let depth = 0; depth <= MAX_MACRO_DEPTH; depth += 1) {
     n.paint([{ op: "macro", id: `d${depth}` }]);
   } catch (error) {
     refusedAt.push({ depth: depth + 1, name: (error as Error).name, message: (error as Error).message });
+    break;
   }
 }
 const deepest = refusedAt[0];
-conformance.ok("naplps.macro.depth-most", "Naplps.defineMacro,Naplps.paint", "calls nesting 1 to MAX_MACRO_DEPTH deep are all taken", deepest === undefined || deepest.depth > MAX_MACRO_DEPTH, refusedAt);
-conformance.ok("naplps.macro.depth-past", "Naplps.defineMacro,Naplps.paint", "a call nesting MAX_MACRO_DEPTH + 1 deep is a RangeError naming MAX_MACRO_DEPTH", deepest !== undefined && deepest.depth === MAX_MACRO_DEPTH + 1 && deepest.name === "RangeError" && deepest.message.startsWith("MAX_MACRO_DEPTH"), refusedAt);
+conformance.ok("naplps.macro.depth-most", "Naplps.defineMacro,Naplps.paint", "calls nesting deeper and deeper are all taken until the macro set's codes are full",
+  deepest !== undefined && deepest.depth > MAX_MACRO_DEPTH - 8, refusedAt);
+conformance.ok("naplps.macro.depth-past", "Naplps.defineMacro", "the codes run out before MAX_MACRO_DEPTH: the next macro is a RangeError naming DEFINABLE_CODES",
+  deepest !== undefined && deepest.name === "RangeError" && deepest.message.startsWith("DEFINABLE_CODES"), refusedAt);
 conformance.finish();

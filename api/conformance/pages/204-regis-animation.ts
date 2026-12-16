@@ -4,7 +4,7 @@
 const g = nt.regis;
 const ops = g.animation;
 /** Section 3.9: frames 0 to 255, periods 1 to 65,535 ticks, orders -128 to 127; ReGIS layers 0 to 3 (section 6.4). */
-const MAX_FRAME = 255;
+const MAX_FRAME = 65535;
 const MAX_PERIOD = 65535;
 const ORDER_GREATEST = 127;
 const LAYER_GREATEST = 3;
@@ -73,14 +73,14 @@ conformance.returns("regis.ops.order-zero", `${OPS}.order`, "order: layer 0, ord
 conformance.throws("regis.ops.order-layer-past", `${OPS}.order`, "layer 4 is a RangeError: ReGIS layers are 0 to 3", "RangeError", () => conformance.call(ops, "order", "flipper", LAYER_GREATEST + 1, 0));
 conformance.throws("regis.ops.order-past", `${OPS}.order`, "order 128 is a RangeError", "RangeError", () => ops.order("flipper", 1, ORDER_GREATEST + 1));
 conformance.returns("regis.ops.frame", `${OPS}.frame`, "frame 1 of the frame list", () => ops.frame("flipper", 1));
-conformance.returns("regis.ops.frame-max", `${OPS}.frame`, "frame 255 (section 3.9)", () => ops.frame("flipper", MAX_FRAME));
-conformance.throws("regis.ops.frame-past", `${OPS}.frame`, "frame 256 is a RangeError", "RangeError", () => ops.frame("flipper", MAX_FRAME + 1));
+conformance.returns("regis.ops.frame-max", `${OPS}.frame`, "frame 65,535, the last a two-byte frame number names (section 3.9; DEC-8346)", () => ops.frame("flipper", MAX_FRAME));
+conformance.throws("regis.ops.frame-past", `${OPS}.frame`, "frame 65,536 is a RangeError", "RangeError", () => ops.frame("flipper", MAX_FRAME + 1));
 conformance.throws("regis.ops.frame-negative", `${OPS}.frame`, "frame -1 is a RangeError", "RangeError", () => ops.frame("flipper", -1));
 conformance.returns("regis.ops.cycle", `${OPS}.cycle`, "cycle frames 0 to 1, a tick each", () => ops.cycle("flipper", 0, 1, 1));
 conformance.returns("regis.ops.cycle-period-max", `${OPS}.cycle`, "a period of 65,535 ticks (ANIM-14)", () => ops.cycle("flipper", 0, 1, MAX_PERIOD, { once: true }));
 conformance.throws("regis.ops.cycle-period-past", `${OPS}.cycle`, "a period of 65,536 ticks is a RangeError", "RangeError", () => ops.cycle("flipper", 0, 1, MAX_PERIOD + 1));
 conformance.throws("regis.ops.cycle-period-zero", `${OPS}.cycle`, "a period of 0 ticks is a RangeError: periods are 1 to 65,535", "RangeError", () => ops.cycle("flipper", 0, 1, 0));
-conformance.throws("regis.ops.cycle-frame-past", `${OPS}.cycle`, "a last frame of 256 is a RangeError", "RangeError", () => ops.cycle("flipper", 0, MAX_FRAME + 1, 1));
+conformance.throws("regis.ops.cycle-frame-past", `${OPS}.cycle`, "a last frame of 65,536 is a RangeError", "RangeError", () => ops.cycle("flipper", 0, MAX_FRAME + 1, 1));
 refused("regis.ops.cycle-backwards", `${OPS}.cycle`, "a cycle whose first frame is after its last is refused", () => ops.cycle("flipper", 1, 0, 1));
 conformance.throws("regis.ops.cycle-once-type", `${OPS}.cycle`, "once that is not a boolean is a TypeError", "TypeError", () => conformance.call(ops, "cycle", "flipper", 0, 1, 1, { once: "yes" }));
 conformance.returns("regis.ops.stop-cycle", `${OPS}.stopCycle`, "stopCycle", () => ops.stopCycle("flipper"));
@@ -129,5 +129,5 @@ conformance.returns("regis.animate.zero-duration", ANIMATE, "a duration of 0 is 
 conformance.returns("regis.animate.frames", ANIMATE, "keyframes of frames, with a cubic-bezier easing", () => g.animate("flipper", [{ frame: 0 }, { frame: 1 }], { duration, easing: "cubic-bezier(0.1, 0.2, 0.3, 0.4)" }));
 conformance.throws("regis.animate.unknown", ANIMATE, "animate of an id that names nothing is a TypeError (section 3.8)", "TypeError", () => g.animate("no-such-drawing", [{ x: 0 }], { duration }));
 refused("regis.animate.easing-unknown", ANIMATE, "an easing CSS does not have is refused", () => conformance.call(g, "animate", "frame-1", [{ x: 0 }, { x: 1 }], { duration, easing: "wobble" }));
-refused("regis.animate.frame-past", ANIMATE, "a keyframe's frame of 256 is refused: frames are 0 to 255", () => conformance.call(g, "animate", "frame-1", [{ frame: MAX_FRAME + 1 }], { duration }));
+refused("regis.animate.frame-past", ANIMATE, "a keyframe's frame of 65,536 is refused: frames are 0 to 65,535", () => conformance.call(g, "animate", "frame-1", [{ frame: MAX_FRAME + 1 }], { duration }));
 conformance.finish();

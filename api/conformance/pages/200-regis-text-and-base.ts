@@ -94,8 +94,8 @@ conformance.returns("regis.typed.stack-max", DRAWING, "the position stack MAX_PO
 conformance.throws("regis.typed.stack-past", DRAWING, "17 deep is a RangeError naming MAX_POSITION_STACK", "RangeError", () => draw(stack(17)), "MAX_POSITION_STACK");
 conformance.throws("regis.typed.stack-open", DRAWING, "a stack left unbalanced is refused (section 6.5)", "TypeError", () => draw([{ position: [{ begin: "bounded" }, [10, 10]] }]));
 const textStack = (depth: number): unknown[] => [...Array.from({ length: depth }, () => ({ textControls: "save" })), ...Array.from({ length: depth }, () => ({ textControls: "restore" }))];
-conformance.returns("regis.typed.text-stack-max", DRAWING, "the text controls saved MAX_TEXT_STACK (16) deep (section 6.5)", () => draw(textStack(16)));
-conformance.throws("regis.typed.text-stack-past", DRAWING, "17 deep is a RangeError naming MAX_TEXT_STACK", "RangeError", () => draw(textStack(17)), "MAX_TEXT_STACK");
+conformance.returns("regis.typed.text-stack-max", DRAWING, "the text controls saved MAX_TEXT_STACK (1,024, the renderer's DEC-8354) deep (section 6.5)", () => draw(textStack(1024)));
+conformance.throws("regis.typed.text-stack-past", DRAWING, "1,025 deep is a RangeError naming MAX_TEXT_STACK", "RangeError", () => draw(textStack(1025)), "MAX_TEXT_STACK");
 conformance.returns("regis.typed.pattern-multiplier-max", DRAWING, "pattern multiplication MAX_PATTERN_MULTIPLIER (16) (section 6.5)", () => draw([{ write: { patternMultiplication: 16 } }]));
 conformance.throws("regis.typed.pattern-multiplier-past", DRAWING, "17 is a RangeError naming MAX_PATTERN_MULTIPLIER", "RangeError", () => draw([{ write: { patternMultiplication: 17 } }]), "MAX_PATTERN_MULTIPLIER");
 conformance.throws("regis.typed.pattern-multiplier-zero", DRAWING, "0 is below the range 1 to 16", "RangeError", () => draw([{ write: { patternMultiplication: 0 } }]));

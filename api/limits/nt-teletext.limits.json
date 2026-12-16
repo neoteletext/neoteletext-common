@@ -185,16 +185,11 @@
     },
     {
       "name": "maxControls",
-      "value": 32,
-      "description": "`MAX_CONTROLS`: the controls of a page, one local triplet each (the engine's decision E.127; script-api.md section 5.7).",
+      "value": 202,
+      "description": "`MAX_CONTROLS`: the controls of a page, one local triplet each (the engine's decision E.127; script-api.md section 5.7): every control a page's 208 local triplets can declare beside the Set Active Position triplet each row of controls needs, 208 − ⌈208 ÷ 41⌉ = 202 (the engine's DEC-8349, limits audit T-2; it was 32). The engine derives it in an expression this card's reader cannot evaluate, so the figure is given here and the browser asserts its protocol's bound equal to the engine's.",
       "source": {
         "kind": "receiver",
         "reference": "neoteletext_core::controls::MAX_CONTROLS"
-      },
-      "rust": {
-        "repository": "neoteletext-renderer-teletext",
-        "file": "crates/neoteletext-core/src/controls.rs",
-        "constant": "MAX_CONTROLS"
       }
     },
     {
@@ -268,6 +263,6 @@
     }
   ],
   "rustCommits": {
-    "neoteletext-renderer-teletext": "251bfd4be629"
+    "neoteletext-renderer-teletext": "731254550964"
   }
 }

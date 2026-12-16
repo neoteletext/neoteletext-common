@@ -1008,15 +1008,31 @@ interface NaplpsLimits {
   /** Programmable texture masks, A to D (ANSI X3.110 clause 6.2.4). Source: receiver, naplps::limits::TEXTURE_MASKS. */
   readonly textures: 4;
   /**
-   * Bytes all macro definitions together may hold, a single macro included (REQ-7743 item 2; 21 times Table D1 item
-   * 11's 3,072). Source: receiver, naplps::limits::MAX_ALL_MACRO_BYTES.
+   * Bytes all macro definitions together may hold, a single macro included (REQ-7743 item 2): the renderer's
+   * `MAX_PICTURE_STREAM_BYTES`, 1 MiB since its DEC-8359 (the limits audit's N-4; it was 65,536, 21 times Table D1 item
+   * 11's 3,072). Informative, no script reaches it: a repaint sends every definition again in one step's output, so a
+   * script's macros, DRCS characters and textures together are held to `maxRepaintDefinitionBytes` (131,072) first
+   * (section 7.6; DEC-8338, the limits audit's N-2 and N-4). A channel's own stream meets this bound. Source: receiver,
+   * naplps::limits::MAX_ALL_MACRO_BYTES.
    */
-  readonly maxAllMacroBytes: 65536;
+  readonly maxAllMacroBytes: 1048576;
+  /**
+   * `MAX_REPAINT_DEFINITION_BYTES`: bytes a script's definitions may hold together, its macros' bodies and its DRCS
+   * characters' and textures' contents, as the host keeps them to send again with each new generation (section 7.6). A
+   * `repaint` sends them all in its step's output, so they are held to half of `MAX_BATCH_BYTES` (262,144), leaving the
+   * other half to the repaint's own instructions, the components painted again and the objects' record (DEC-8338, the
+   * limits audit's N-2 and N-4). It replaced the host's 65,536 bytes of macros and 65,536 of characters and textures,
+   * the same room shared as a script needs it. A definition past it is a `RangeError` naming it. Source: host,
+   * MAX_REPAINT_DEFINITION_BYTES, native/script/src/host/naplps/limits.rs, section 7.6.
+   */
+  readonly maxRepaintDefinitionBytes: 131072;
   /**
    * Macros that may be expanding inside one another at once (ANSI X3.110 clause 5.5 leaves infinite loops to the
-   * application). Source: receiver, naplps::limits::MAX_MACRO_DEPTH.
+   * application). Informative, no script reaches it: it is every code of the macro set, 96 (`DEFINABLE_CODES`), so a
+   * call nests at most as deep as there are macros to nest, and no script passes it: `DEFINABLE_CODES` refuses the 97th
+   * macro first (section 7.6; DEC-8338, the limits audit's N-2). Source: receiver, naplps::limits::MAX_MACRO_DEPTH.
    */
-  readonly maxMacroDepth: 16;
+  readonly maxMacroDepth: 96;
   /**
    * Data bytes one PDI may carry (ANSI X3.110 clause 5.3.1 sets no limit); bounds INCREMENTAL POINT's string operand
    * and WAIT's interval bytes. Source: receiver, naplps::limits::MAX_PDI_BYTES.
@@ -1042,15 +1058,18 @@ interface NaplpsLimits {
    */
   readonly maxFrames: 8150;
   /**
-   * Memory the objects, their frames, labels, animation states and looks may hold together (ANIM-6, ANIM-11): the
-   * largest NAPLPS_OBJECTS record, 65,360 bytes, with which 300 objects of one frame and no label fit (DEC-8027, which
-   * replaced DEC-7745's 21,088). The renderer derives it with a constant function (`largest_objects_record_bytes`) that
-   * this tool's evaluator cannot read, so the value is the renderer's at commit 10b4dda, copied here; the browser's
-   * script host asserts the renderer's constant against the engine's record bounds
-   * (native/script/src/host/naplps/limits.rs). Source: receiver, naplps::limits::MAX_OBJECT_STATE_BYTES at
-   * neoteletext-renderer-naplps 10b4dda (DEC-8027).
+   * Memory the objects, their frames, labels, animation states and looks may hold together (ANIM-6, ANIM-11): what
+   * `MOST_HELD_OBJECTS`, 16,384 objects of the fewest bytes, hold, 3,080,256 bytes on a 64-bit target, set by the time
+   * composing and hit-testing take (the renderer's DEC-8363, the limits audit's N-1; it was 65,360, the largest
+   * NAPLPS_OBJECTS record, DEC-8027). It holds 13,937 objects of one frame and no label. The renderer derives it with a
+   * constant function that this tool's evaluator cannot read, so the value is the renderer's at commit b3fff3d, copied
+   * here. Informative, no script reaches it: a script's objects are sent whole in one step's output whenever more than
+   * one changes, each at its fixed fields, frames and label with the operations that restore its state, so
+   * `MAX_BATCH_BYTES` (262,144) holds a script's objects first, about 4,300 regions; this bound is met by a channel's
+   * objects sent in merging records (ANIM-11; DEC-8338, the limits audit's N-1). Source: receiver,
+   * naplps::limits::MAX_OBJECT_STATE_BYTES at neoteletext-renderer-naplps b3fff3d (DEC-8363).
    */
-  readonly maxObjectStateBytes: 65360;
+  readonly maxObjectStateBytes: 3080256;
   /**
    * Bytes of an object's label, UTF-8: the objects record's one-byte length (ANIM-11; DEC-7745). Source: record,
    * naplps::limits::MAX_LABEL_BYTES.

@@ -6,7 +6,7 @@
 // name. The button's painted report is the runner's decoder's own, made once when the button has finished painting.
 const g = nt.regis;
 /** Section 10.6: drawings whose painting is watched at once. */
-const MAX_WATCHED_PAINTINGS = 32;
+const MAX_WATCHED_PAINTINGS = 1024;
 /** The tick by which every line of the input has been delivered. */
 const INPUT_DONE = 40;
 const ON = "Regis.on";

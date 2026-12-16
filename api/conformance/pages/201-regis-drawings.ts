@@ -5,7 +5,7 @@ const g = nt.regis;
 /** Section 10.6: an id's bytes, a label's bytes, a frame list's entries, the paint rate. */
 const MAX_ID_BYTES = 255;
 const MAX_LABEL_BYTES = 255;
-const MAX_FRAME_ENTRIES = 256;
+const MAX_FRAME_ENTRIES = 65536;
 const MAX_PAINT_RATE = 32767;
 /** Section 6.4: x and y are signed 16-bit; order is NtOrder's -128 to 127 (section 3.9); layers 0 to 3. */
 const SIGNED_16_LEAST = -32768;
@@ -86,8 +86,8 @@ conformance.returns("regis.attr.paint-rate-null", DRAWING, "paintRate null, the 
 conformance.throws("regis.attr.paint-rate-past", DRAWING, "paintRate one past MAX_PAINT_RATE is a RangeError naming it", "RangeError", () => make({ paintRate: MAX_PAINT_RATE + 1 }), "MAX_PAINT_RATE");
 conformance.returns("regis.attr.label-max", DRAWING, "a label of MAX_LABEL_BYTES (section 10.6)", () => make({ label: "l".repeat(MAX_LABEL_BYTES) }));
 conformance.throws("regis.attr.label-past", DRAWING, "a label one byte past MAX_LABEL_BYTES is a RangeError naming it", "RangeError", () => make({ label: "l".repeat(MAX_LABEL_BYTES + 1) }), "MAX_LABEL_BYTES");
-conformance.returns("regis.attr.frames-max", DRAWING, "a frame list of MAX_FRAME_ENTRIES (256) ids (section 6.4)", () => make({ shown: true, frames: Array.from({ length: MAX_FRAME_ENTRIES }, () => "group") }));
-conformance.throws("regis.attr.frames-past", DRAWING, "257 entries is a RangeError naming MAX_FRAME_ENTRIES", "RangeError", () => make({ frames: Array.from({ length: MAX_FRAME_ENTRIES + 1 }, () => "group") }), "MAX_FRAME_ENTRIES");
+conformance.returns("regis.attr.frames-max", DRAWING, "a frame list of 1,024 ids (section 6.4; MAX_FRAME_ENTRIES is 65,536, more than one call carries)", () => make({ shown: true, frames: Array.from({ length: 1024 }, () => "group") }));
+conformance.throws("regis.attr.frames-past", DRAWING, "MAX_FRAME_ENTRIES + 1 entries are more than one call carries, a RangeError naming MAX_HOST_BYTES", "RangeError", () => make({ frames: Array.from({ length: MAX_FRAME_ENTRIES + 1 }, () => "group") }), "MAX_HOST_BYTES");
 refused("regis.attr.frames-empty", DRAWING, "an empty frame list is refused: a list holds 1 to 256 ids", () => make({ frames: [] }));
 conformance.throws("regis.attr.frames-unknown", DRAWING, "a frame naming no drawing is a TypeError (section 3.8)", "TypeError", () => make({ frames: ["no-such-drawing"] }));
 conformance.throws("regis.attr.parent-unknown", DRAWING, "a parent naming no drawing is a TypeError (section 3.8)", "TypeError", () => make({ parent: "no-such-drawing" }));

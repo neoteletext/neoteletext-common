@@ -40,7 +40,10 @@ conformance.throws("teletext.sprite.layer-4", "Teletext.sprite", "layer 4 is ref
 conformance.throws("teletext.sprite.order-128", "Teletext.sprite", "order 128 is refused", "RangeError", () => tt.sprite("bad", { ...base, order: ORDER_GREATEST + 1 }));
 conformance.throws("teletext.sprite.order--129", "Teletext.sprite", "order -129 is refused", "RangeError", () => tt.sprite("bad", { ...base, order: ORDER_LEAST - 1 }));
 conformance.throws("teletext.sprite.frames-0", "Teletext.sprite", "no frames is refused (1 to MAX_OBJECT_FRAMES)", "RangeError", () => tt.sprite("bad", { ...base, frames: [] }));
-conformance.returns("teletext.sprite.frames-bound", "Teletext.sprite", "MAX_OBJECT_FRAMES frames are taken", () => tt.sprite("many", { ...base, class: "many", frames: Array.from({ length: limits.maxObjectFrames }, () => "ship") }));
+// MAX_OBJECT_FRAMES is the whole frame pool since DEC-8346 item 3: the six sprites above hold a frame each, and the
+// labelled sprite below takes one more while this one is still held.
+const HELD_FRAMES = 7;
+conformance.returns("teletext.sprite.frames-bound", "Teletext.sprite", "a sprite of every frame the pool has left is taken", () => tt.sprite("many", { ...base, class: "many", frames: Array.from({ length: limits.maxObjectFrames - HELD_FRAMES }, () => "ship") }));
 conformance.throws("teletext.sprite.frames-past", "Teletext.sprite", "MAX_OBJECT_FRAMES + 1 frames are refused", "RangeError", () => tt.sprite("bad", { ...base, frames: Array.from({ length: limits.maxObjectFrames + 1 }, () => "ship") }), "MAX_OBJECT_FRAMES");
 conformance.returns("teletext.sprite.label-bound", "Teletext.sprite", "a label of MAX_LABEL_BYTES bytes is taken", () => tt.sprite("labelled", { ...base, class: "labelled", label: "L".repeat(LABEL_BYTES) }));
 conformance.throws("teletext.sprite.label-past", "Teletext.sprite", "a label of MAX_LABEL_BYTES + 1 bytes is refused", "RangeError", () => tt.sprite("bad", { ...base, label: "L".repeat(LABEL_BYTES + 1) }), "MAX_LABEL_BYTES");

@@ -1,6 +1,6 @@
 /*! nt { "api": 3, "renderer": "regis" } */
 // ReGIS: the limits card's bounds a call meets at once, each at its bound and one past it (script-api.md sections 6 and 10.6; DEC-8112 item 3)
-// Ticks: 30
+// Ticks: 150
 // Each entry of api/limits/nt-regis.limits.json is checked twice: `regis.limit.<entry>.at-limit` uses the bound
 // exactly, and `regis.limit.<entry>.past-limit` goes one past it. The bounds that need many steps to fill (the drawings'
 // contents, the staged bytes, the most drawings) are pages 2F1 and 2F2.
@@ -23,19 +23,19 @@ const MAX_DRAWING_DEPTH = 1000;
 /** Section 10.6, LAYERS: layers 0 to 3 (section 6.4). */
 const LAYERS = 4;
 const LAST_LAYER: RegisLayer = 3;
-/** Section 10.6, MAX_FRAME_ENTRIES: the entries of a frame list (section 6.4). */
-const MAX_FRAME_ENTRIES = 256;
+/** Section 10.6, MAX_FRAME_ENTRIES: the entries of a frame list, every two-byte frame number (section 6.4; DEC-8346). */
+const MAX_FRAME_ENTRIES = 65536;
 /** Section 10.6, MAX_PAINT_RATE: the fastest paint rate (section 6.4). */
 const MAX_PAINT_RATE = 32767;
 /** Section 10.6, MAX_WATCHED_PAINTINGS: drawings whose painting is watched at once (section 6.11). */
-const MAX_WATCHED_PAINTINGS = 32;
+const MAX_WATCHED_PAINTINGS = 1024;
 /** Section 10.6, MACROGRAPHS, MAX_MACROGRAPH_BYTES and MAX_MACROGRAPH_DEPTH (section 6.8; VT chapter 9). */
 const MACROGRAPHS = 26;
-const MAX_MACROGRAPH_BYTES = 16384;
+const MAX_MACROGRAPH_BYTES = 1048576;
 const MAX_MACROGRAPH_DEPTH = 16;
 /** Section 10.6, MAX_POSITION_STACK and MAX_TEXT_STACK (section 6.5; VT sections 4.2 and 7.10). */
 const MAX_POSITION_STACK = 16;
-const MAX_TEXT_STACK = 16;
+const MAX_TEXT_STACK = 1024;
 /** Section 10.6, MAX_FILL_VERTICES: the vertices one fill keeps, NeoTeletext's receiver's (section 6.9). */
 const MAX_FILL_VERTICES = 4096;
 /** Section 10.6, MAX_STRING_BYTES: one quoted string after encoding (section 6.5; VT section 7.2). */
@@ -122,11 +122,16 @@ conformance.throws(`regis.limit.maxPaintRate.past-limit`, `${limit("maxPaintRate
 
 g.drawing("frame", { shown: false, contents: dot });
 const frameList = (entries: number): string[] => Array.from({ length: entries }, () => "frame");
-conformance.returns(`regis.limit.maxFrames.at-limit`, `${limit("maxFrames")},${DRAWING},Regis.animation,NtAnimateOperations.frame`, "a frame list of MAX_FRAME_ENTRIES entries, and frame MAX_FRAME_ENTRIES - 1 of it shown", () => {
-  g.drawing("flip-book", { frames: frameList(MAX_FRAME_ENTRIES) });
-  g.animation.frame("flip-book", MAX_FRAME_ENTRIES - 1);
+// maxFrames, MAX_FRAME_ENTRIES (65,536 since DEC-8346) is informative on the card: one call carries at most
+// MAX_HOST_BYTES (262,144) and each entry of a frame list takes at least four of them, so no list reaches it; a long
+// list is taken and one past what a call carries is refused by MAX_HOST_BYTES.
+const LONG_FRAME_LIST = 4096;
+conformance.returns("regis.frames.long-list", `${DRAWING},Regis.animation,NtAnimateOperations.frame`, "a frame list of 4,096 entries, past the 256 of the one-byte frame numbers, and its last frame shown", () => {
+  g.drawing("flip-book", { frames: frameList(LONG_FRAME_LIST) });
+  g.animation.frame("flip-book", LONG_FRAME_LIST - 1);
 });
-conformance.throws(`regis.limit.maxFrames.past-limit`, `${limit("maxFrames")},${DRAWING}`, "a frame list one entry longer is a RangeError naming MAX_FRAME_ENTRIES", "RangeError", () => g.drawing("too-many-frames", { frames: frameList(MAX_FRAME_ENTRIES + 1) }), "MAX_FRAME_ENTRIES");
+conformance.throws("regis.frames.host-bytes-first", DRAWING, "a frame list of MAX_FRAME_ENTRIES + 1 entries is more than one call carries, a RangeError naming MAX_HOST_BYTES", "RangeError",
+  () => g.drawing("too-many-frames", { frames: frameList(MAX_FRAME_ENTRIES + 1) }), "MAX_HOST_BYTES");
 
 // ---------------------------------------------------------------- contents (sections 6.5 and 6.12)
 
@@ -174,15 +179,39 @@ const MACROGRAPH = "Regis.macrograph";
   g.clearMacrograph();
 }
 {
-  // One macrograph's body grown to the whole of MAX_MACROGRAPH_BYTES; spaces are ReGIS's own separators (VT 1.3.1).
+  // The macrographs filled to MAX_MACROGRAPH_BYTES together (1 MiB since the renderer's DEC-8354): one call carries at
+  // most MAX_HOST_BYTES and one step's output MAX_BATCH_BYTES (262,144 each), and the decoder holds a tab's script
+  // output to MAX_SCRIPT_OUTPUT_BYTES_PER_SECOND (1 MiB), so the bodies are defined a third of a second apart, five of
+  // BIG_BODY_BYTES and one of the bytes left, after the page's other macrographs are cleared, over about two seconds;
+  // then the last body one byte longer is refused. Spaces are ReGIS's own separators (VT 1.3.1).
   const BODY = "V[]";
   const body = (bytes: number): RegisText => ({ regisText: BODY + " ".repeat(bytes - BODY.length) });
-  conformance.throws(`regis.limit.maxMacrographBytes.past-limit`, `${limit("maxMacrographBytes")},${MACROGRAPH}`, "a body of MAX_MACROGRAPH_BYTES + 1 is a RangeError naming MAX_MACROGRAPH_BYTES", "RangeError", () => g.macrograph("bytes", body(MAX_MACROGRAPH_BYTES + 1)), "MAX_MACROGRAPH_BYTES");
-  conformance.returns(`regis.limit.maxMacrographBytes.at-limit`, `${limit("maxMacrographBytes")},${MACROGRAPH},Budget.renderer,BudgetEntry.used`, "a body of MAX_MACROGRAPH_BYTES is taken, and the budget counts all of it", () => {
-    g.macrograph("bytes", body(MAX_MACROGRAPH_BYTES));
-    return nt.budget().renderer["macrographBytes"]?.used;
-  }, (used) => used === MAX_MACROGRAPH_BYTES);
-  g.clearMacrograph();
+  const BIG_BODY_BYTES = 200_000;
+  const BIG_BODIES = 5;
+  const FILL_FROM_TICK = 10;
+  const FILL_TICKS_APART = 20;
+  const LAST_BYTES = MAX_MACROGRAPH_BYTES - BIG_BODIES * BIG_BODY_BYTES;
+  const filled: string[] = [];
+  for (let index = 0; index < BIG_BODIES; index++) {
+    conformance.after(FILL_FROM_TICK + index * FILL_TICKS_APART, `regis.limit.maxMacrographBytes.fill-${index}`, () => {
+      try {
+        if (index === 0) g.clearMacrograph();
+        g.macrograph(`bytes-${index}`, body(BIG_BODY_BYTES));
+      } catch (error) {
+        filled.push(error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+      }
+    });
+  }
+  conformance.after(FILL_FROM_TICK + BIG_BODIES * FILL_TICKS_APART, "regis.limit.maxMacrographBytes.exact", () => {
+    conformance.returns(`regis.limit.maxMacrographBytes.at-limit`, `${limit("maxMacrographBytes")},${MACROGRAPH},Budget.renderer,BudgetEntry.used`, "bodies of MAX_MACROGRAPH_BYTES together are taken, and the budget counts all of them", () => {
+      g.macrograph("bytes-last", body(LAST_BYTES));
+      return [filled, nt.budget().renderer["macrographBytes"]?.used];
+    }, (result) => (result as [string[], number])[0].length === 0 && (result as [string[], number])[1] === MAX_MACROGRAPH_BYTES);
+  });
+  conformance.after(FILL_FROM_TICK + (BIG_BODIES + 1) * FILL_TICKS_APART, "regis.limit.maxMacrographBytes.past", () => {
+    conformance.throws(`regis.limit.maxMacrographBytes.past-limit`, `${limit("maxMacrographBytes")},${MACROGRAPH}`, "the last body one byte longer is a RangeError naming MAX_MACROGRAPH_BYTES", "RangeError", () => g.macrograph("bytes-last", body(LAST_BYTES + 1)), "MAX_MACROGRAPH_BYTES");
+    g.clearMacrograph();
+  });
 }
 {
   // depth-0 draws; depth-k calls depth-(k-1); a drawing calling depth-(n-1) nests n calls (VT 9.1).

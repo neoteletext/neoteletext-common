@@ -184,5 +184,9 @@
         "constant": "STREAM_PEAKS_PER_REPORT"
       }
     }
-  ]
+  ],
+  "rustCommits": {
+    "neoteletext-renderer-teletext": "731254550964",
+    "neoteletext-browser": "8c1ab383bd68"
+  }
 }

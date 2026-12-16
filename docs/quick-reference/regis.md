@@ -155,7 +155,7 @@ g.drawing("rosette", { contents: regis`P[600,240]${petal}P[+20]${petal}` });
 g.drawing("rosette2", { contents: [{ position: [[600, 240]] }, { call: "petal" }] });
 ```
 
-`macrograph` returns the call: ReGIS text `@A` with `.letter` for raw text. A body may be part of a command (section 9.1), checked where it is called. 26 macrographs, 16,384 bytes together, nested 16 deep, never self-calling. Drawings see a redefinition at the step's commit; the base at once. `clearMacrograph(id)` writes `@:A@;`; `clearMacrograph()` writes `@.`.
+`macrograph` returns the call: ReGIS text `@A` with `.letter` for raw text. A body may be part of a command (section 9.1), checked where it is called. 26 macrographs, 1,048,576 bytes together, nested 16 deep, never self-calling. Drawings see a redefinition at the step's commit; the base at once. `clearMacrograph(id)` writes `@:A@;`; `clearMacrograph()` writes `@.`.
 
 ## Fill (chapter 11)
 

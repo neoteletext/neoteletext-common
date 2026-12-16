@@ -18,7 +18,7 @@ conformance.equal("gen.limits.TeletextLimits.definableColours", "TeletextLimits.
 conformance.equal("gen.limits.TeletextLimits.maxSprites", "TeletextLimits.maxSprites,Teletext.limits", "nt.teletext.limits.maxSprites is the card's 127", nt.teletext.limits.maxSprites, 127);
 conformance.equal("gen.limits.TeletextLimits.maxObjectFrames", "TeletextLimits.maxObjectFrames,Teletext.limits", "nt.teletext.limits.maxObjectFrames is the card's 4083", nt.teletext.limits.maxObjectFrames, 4083);
 conformance.equal("gen.limits.TeletextLimits.maxPooledFrames", "TeletextLimits.maxPooledFrames,Teletext.limits", "nt.teletext.limits.maxPooledFrames is the card's 4083", nt.teletext.limits.maxPooledFrames, 4083);
-conformance.equal("gen.limits.TeletextLimits.maxControls", "TeletextLimits.maxControls,Teletext.limits", "nt.teletext.limits.maxControls is the card's 32", nt.teletext.limits.maxControls, 32);
+conformance.equal("gen.limits.TeletextLimits.maxControls", "TeletextLimits.maxControls,Teletext.limits", "nt.teletext.limits.maxControls is the card's 202", nt.teletext.limits.maxControls, 202);
 conformance.equal("gen.limits.TeletextLimits.maxTextChars", "TeletextLimits.maxTextChars,Teletext.limits", "nt.teletext.limits.maxTextChars is the card's 1000", nt.teletext.limits.maxTextChars, 1000);
 conformance.equal("gen.limits.TeletextLimits.maxIdBytes", "TeletextLimits.maxIdBytes,Teletext.limits", "nt.teletext.limits.maxIdBytes is the card's 255", nt.teletext.limits.maxIdBytes, 255);
 conformance.equal("gen.limits.TeletextLimits.bitmapWidth", "TeletextLimits.bitmapWidth,Teletext.limits", "nt.teletext.limits.bitmapWidth is the card's 80", nt.teletext.limits.bitmapWidth, 80);

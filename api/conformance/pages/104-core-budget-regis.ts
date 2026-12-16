@@ -17,8 +17,8 @@ const REGIS: readonly [string, Expected | undefined][] = [
   ["stagedBytes", { unit: "bytes", limit: 262_144, kind: "host", reference: "MAX_BATCH_BYTES" }],
   ["animated", { unit: "drawings", limit: null, kind: "receiver", reference: "none: MAX_ANIMATED_DRAWINGS was withdrawn" }],
   ["cycling", { unit: "drawings", limit: null, kind: "receiver", reference: "none: MAX_CYCLING_OBJECTS was withdrawn" }],
-  ["watched", { unit: "drawings", limit: 32, kind: "host", reference: "MAX_WATCHED_PAINTINGS" }],
-  ["macrographBytes", { unit: "bytes", limit: 16_384, kind: "receiver", reference: "regis::limits::MAX_MACROGRAPH_BYTES" }],
+  ["watched", { unit: "drawings", limit: 1024, kind: "host", reference: "MAX_WATCHED_PAINTINGS" }],
+  ["macrographBytes", { unit: "bytes", limit: 1_048_576, kind: "receiver", reference: "regis::limits::MAX_MACROGRAPH_BYTES" }],
   ["outputMapLocations", { unit: "entries", limit: 7, kind: "host", reference: "DEFINABLE_LOCATIONS" }],
   ["rebuildWork", undefined],
 ];

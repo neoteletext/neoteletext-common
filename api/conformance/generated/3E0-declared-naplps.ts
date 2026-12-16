@@ -13,13 +13,14 @@ conformance.equal("gen.limits.NaplpsLimits.maxSingleValueBytes", "NaplpsLimits.m
 conformance.equal("gen.limits.NaplpsLimits.macroCodes", "NaplpsLimits.macroCodes,Naplps.limits", "nt.naplps.limits.macroCodes is the card's 96", nt.naplps.limits.macroCodes, 96);
 conformance.equal("gen.limits.NaplpsLimits.drcsCodes", "NaplpsLimits.drcsCodes,Naplps.limits", "nt.naplps.limits.drcsCodes is the card's 96", nt.naplps.limits.drcsCodes, 96);
 conformance.equal("gen.limits.NaplpsLimits.textures", "NaplpsLimits.textures,Naplps.limits", "nt.naplps.limits.textures is the card's 4", nt.naplps.limits.textures, 4);
-conformance.equal("gen.limits.NaplpsLimits.maxAllMacroBytes", "NaplpsLimits.maxAllMacroBytes,Naplps.limits", "nt.naplps.limits.maxAllMacroBytes is the card's 65536", nt.naplps.limits.maxAllMacroBytes, 65536);
-conformance.equal("gen.limits.NaplpsLimits.maxMacroDepth", "NaplpsLimits.maxMacroDepth,Naplps.limits", "nt.naplps.limits.maxMacroDepth is the card's 16", nt.naplps.limits.maxMacroDepth, 16);
+conformance.equal("gen.limits.NaplpsLimits.maxAllMacroBytes", "NaplpsLimits.maxAllMacroBytes,Naplps.limits", "nt.naplps.limits.maxAllMacroBytes is the card's 1048576", nt.naplps.limits.maxAllMacroBytes, 1048576);
+conformance.equal("gen.limits.NaplpsLimits.maxRepaintDefinitionBytes", "NaplpsLimits.maxRepaintDefinitionBytes,Naplps.limits", "nt.naplps.limits.maxRepaintDefinitionBytes is the card's 131072", nt.naplps.limits.maxRepaintDefinitionBytes, 131072);
+conformance.equal("gen.limits.NaplpsLimits.maxMacroDepth", "NaplpsLimits.maxMacroDepth,Naplps.limits", "nt.naplps.limits.maxMacroDepth is the card's 96", nt.naplps.limits.maxMacroDepth, 96);
 conformance.equal("gen.limits.NaplpsLimits.maxPdiBytes", "NaplpsLimits.maxPdiBytes,Naplps.limits", "nt.naplps.limits.maxPdiBytes is the card's 32768", nt.naplps.limits.maxPdiBytes, 32768);
 conformance.equal("gen.limits.NaplpsLimits.maxVertices", "NaplpsLimits.maxVertices,Naplps.limits", "nt.naplps.limits.maxVertices is the card's 4096", nt.naplps.limits.maxVertices, 4096);
 conformance.equal("gen.limits.NaplpsLimits.maskSide", "NaplpsLimits.maskSide,Naplps.limits", "nt.naplps.limits.maskSide is the card's 128", nt.naplps.limits.maskSide, 128);
 conformance.equal("gen.limits.NaplpsLimits.maxFrames", "NaplpsLimits.maxFrames,Naplps.limits", "nt.naplps.limits.maxFrames is the card's 8150", nt.naplps.limits.maxFrames, 8150);
-conformance.equal("gen.limits.NaplpsLimits.maxObjectStateBytes", "NaplpsLimits.maxObjectStateBytes,Naplps.limits", "nt.naplps.limits.maxObjectStateBytes is the card's 65360", nt.naplps.limits.maxObjectStateBytes, 65360);
+conformance.equal("gen.limits.NaplpsLimits.maxObjectStateBytes", "NaplpsLimits.maxObjectStateBytes,Naplps.limits", "nt.naplps.limits.maxObjectStateBytes is the card's 3080256", nt.naplps.limits.maxObjectStateBytes, 3080256);
 conformance.equal("gen.limits.NaplpsLimits.maxLabelBytes", "NaplpsLimits.maxLabelBytes,Naplps.limits", "nt.naplps.limits.maxLabelBytes is the card's 255", nt.naplps.limits.maxLabelBytes, 255);
 conformance.equal("gen.limits.NaplpsLimits.maxBlinkTenths", "NaplpsLimits.maxBlinkTenths,Naplps.limits", "nt.naplps.limits.maxBlinkTenths is the card's 63", nt.naplps.limits.maxBlinkTenths, 63);
 conformance.equal("gen.limits.NaplpsLimits.maxPackingCounter", "NaplpsLimits.maxPackingCounter,Naplps.limits", "nt.naplps.limits.maxPackingCounter is the card's 48", nt.naplps.limits.maxPackingCounter, 48);

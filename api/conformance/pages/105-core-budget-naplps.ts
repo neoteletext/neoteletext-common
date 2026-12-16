@@ -10,13 +10,14 @@ interface Expected {
 }
 
 // Section 3.7's NAPLPS rows, in order, with section 10.6's values. objectStateBytes's limit is MAX_OBJECT_STATE_BYTES,
-// 65,360 since DEC-8027 replaced DEC-7745's 21,088 (sections 3.7, 7.10 and 10.6).
+// 3,080,256 since the renderer's DEC-8363 (65,360 under DEC-8027, which replaced DEC-7745's 21,088), and macroBytes is the
+// host's MAX_REPAINT_DEFINITION_BYTES, the definitions a repaint sends again (sections 3.7, 7.6, 7.10 and 10.6; DEC-8338).
 const NAPLPS: readonly [string, Expected][] = [
   ["definableCodes", { unit: "codes", limit: 96, kind: "standard", reference: "ANSI X3.110 clause 5.5" }],
-  ["macroBytes", { unit: "bytes", limit: 65_536, kind: "receiver", reference: "naplps::limits::MAX_ALL_MACRO_BYTES" }],
+  ["macroBytes", { unit: "bytes", limit: 131_072, kind: "host", reference: "MAX_REPAINT_DEFINITION_BYTES" }],
   ["drcsCodes", { unit: "codes", limit: 96, kind: "standard", reference: "ANSI X3.110 clause 5.5" }],
   ["textures", { unit: "entries", limit: 4, kind: "receiver", reference: "naplps::limits::TEXTURE_MASKS" }],
-  ["objectStateBytes", { unit: "bytes", limit: 65_360, kind: "receiver", reference: "naplps::limits::MAX_OBJECT_STATE_BYTES" }],
+  ["objectStateBytes", { unit: "bytes", limit: 3_080_256, kind: "receiver", reference: "naplps::limits::MAX_OBJECT_STATE_BYTES" }],
   ["waitTicks", { unit: "ticks", limit: null, kind: "receiver", reference: "none: the renderer withdrew its WAIT budget" }],
   ["colorMapNames", { unit: "entries", limit: 16, kind: "receiver", reference: "the colour map's 16 entries" }],
 ];

@@ -1,9 +1,12 @@
 /*! nt { "api": 3, "renderer": "naplps" } */
-// NAPLPS: the macros' bytes together, and DEF TEXTURE (script-api.md sections 7.6 and 10.6, MAX_ALL_MACRO_BYTES and MASK_SIDE)
+// NAPLPS: the definitions' bytes together, and DEF TEXTURE (script-api.md sections 7.6 and 10.6, MAX_REPAINT_DEFINITION_BYTES and MASK_SIDE)
 // Ticks: 60
 const n = nt.naplps;
-/** Section 10.6: MAX_ALL_MACRO_BYTES 65,536; MASK_SIDE 128 pixels; one dot is 1/960 of the unit screen (section 7.1). */
-const MAX_ALL_MACRO_BYTES = 65536;
+/**
+ * Section 10.6: MAX_REPAINT_DEFINITION_BYTES 131,072, a script's macros, DRCS characters and textures together, which a
+ * repaint sends again (DEC-8338); MASK_SIDE 128 pixels; one dot is 1/960 of the unit screen (section 7.1).
+ */
+const MAX_REPAINT_DEFINITION_BYTES = 131072;
 const MASK_SIDE = 128;
 const DOTS_ACROSS = 960;
 /** A polygon step is one multi-value operand, three bytes at the default lengths (section 7.1, Table 5). */
@@ -12,18 +15,18 @@ const STEPS = 4000;
 const U = 1 / 256;
 const big = (): NaplpsInstruction[] => [{ op: "polygon", steps: Array.from({ length: STEPS }, (_, index): [number, number] => [index % 2 === 0 ? U : -U, U]) }];
 /** How many such bodies fit: each is STEPS × BYTES_A_STEP bytes and a few of framing. */
-const FITTING = Math.floor(MAX_ALL_MACRO_BYTES / (STEPS * BYTES_A_STEP + BYTES_A_STEP * 2));
+const FITTING = Math.floor(MAX_REPAINT_DEFINITION_BYTES / (STEPS * BYTES_A_STEP + BYTES_A_STEP * 2));
 /**
  * Section 7.3: defineMacro appends DEF MACRO and its body to the picture stream, within one step's output
  * (MAX_BATCH_BYTES); a callback has no bound of its own on its bytes (DEC-8338). The body past the fitting ones and the
  * one taken again after the freeing are each given in a callback of its own, a tick apart, so that the step's output,
- * which the fitting bodies used, cannot refuse them: only MAX_ALL_MACRO_BYTES can.
+ * which the fitting bodies used, cannot refuse them: only MAX_REPAINT_DEFINITION_BYTES can.
  */
 const PAST_TICK = 1;
 const FREED_TICK = 2;
 const failure = (error: unknown): string => `${(error as Error).name}: ${(error as Error).message}`;
 
-// Section 7.6: all macros together at most MAX_ALL_MACRO_BYTES.
+// Section 7.6: all definitions together at most MAX_REPAINT_DEFINITION_BYTES.
 let refused: { index: number; error: string } | undefined;
 for (let index = 0; index < FITTING; index += 1) {
   try {
@@ -33,9 +36,9 @@ for (let index = 0; index < FITTING; index += 1) {
     break;
   }
 }
-conformance.ok("naplps.definitions.macro-bytes-fit", "Naplps.defineMacro", `${FITTING} bodies of about 12,000 bytes, within MAX_ALL_MACRO_BYTES together, are taken`, refused === undefined, refused);
+conformance.ok("naplps.definitions.macro-bytes-fit", "Naplps.defineMacro", `${FITTING} bodies of about 12,000 bytes, within MAX_REPAINT_DEFINITION_BYTES together, are taken`, refused === undefined, refused);
 conformance.after(PAST_TICK, "naplps.definitions.macro-bytes-later", () => {
-  conformance.throws("naplps.definitions.macro-bytes-past", "Naplps.defineMacro", "the body that takes the macros past MAX_ALL_MACRO_BYTES is a RangeError naming it", "RangeError", () => n.defineMacro(`big-${FITTING}`, big()), "MAX_ALL_MACRO_BYTES");
+  conformance.throws("naplps.definitions.macro-bytes-past", "Naplps.defineMacro", "the body that takes the definitions past MAX_REPAINT_DEFINITION_BYTES is a RangeError naming it", "RangeError", () => n.defineMacro(`big-${FITTING}`, big()), "MAX_REPAINT_DEFINITION_BYTES");
 });
 conformance.after(FREED_TICK, "naplps.definitions.macro-bytes-freeing", () => {
   conformance.returns("naplps.definitions.macro-bytes-freed", "Naplps.defineMacro", "after the null definition frees one body's bytes, a body is taken again", () => {

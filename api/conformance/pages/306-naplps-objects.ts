@@ -2,8 +2,8 @@
 // NAPLPS: macro objects and regions, set, remove, bounds, overlaps and hits (script-api.md sections 7.10 and 10.6)
 // Ticks: 60
 const n = nt.naplps;
-/** Section 10.6: MAX_OBJECT_FRAMES 255, MAX_LABEL_BYTES 255; layers 1 to 3 and order -128 to 127 (section 7.10). */
-const MAX_OBJECT_FRAMES = 255;
+/** Section 10.6: MAX_OBJECT_FRAMES 8,150 (one NAPLPS_OBJECTS record's, DEC-8346), MAX_LABEL_BYTES 255; layers 1 to 3 and order -128 to 127 (section 7.10). */
+const MAX_OBJECT_FRAMES = 8150;
 const MAX_LABEL_BYTES = 255;
 const MOST_ORDER = 127;
 const ENTRIES = 16;

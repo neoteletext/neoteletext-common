@@ -30,18 +30,27 @@ conformance.throws("teletext.control.columns-0", "Teletext.control", "a control 
 conformance.throws("teletext.control.columns-41", "Teletext.control", "a control of 41 columns is refused", "RangeError", () => tt.control("bad", 2, 0, limits.columns + 1));
 conformance.throws("teletext.control.wrong-type", "Teletext.control", "a string for the row is a TypeError", "TypeError", () => conformance.call(tt, "control", "bad", "2", 0, 1));
 
-// MAX_CONTROLS (section 5.7): 32 controls, counted apart from the sprites; the 33rd is refused. "go" with its joined
-// row is one control, so 31 more reach the bound.
-const GROUPS = [0, 12, 24];
-const FIRST_FILL_ROW = 13;
-const filler = Array.from({ length: limits.maxControls - 1 }, (_, index) => ({ id: `fill-${index}`, row: FIRST_FILL_ROW + Math.floor(index / GROUPS.length), column: GROUPS[index % GROUPS.length] ?? 0 }));
+// MAX_CONTROLS (section 5.7): 202, every control the 208 local triplets can declare beside each row's Set Active
+// Position (the engine's DEC-8349). This page's Local Object and "go" take local triplets too, so here the triplets
+// run out first: controls of one column, forty a row from row 2, clear of the pointer's cells, are taken until one is refused naming
+// LOCAL_TRIPLETS, each costing one triplet and its row's Set Active Position. Page 4F0 reaches MAX_CONTROLS itself.
+const FIRST_FILL_ROW = 2;
+const A_ROW = limits.columns;
 before = used();
-conformance.returns("teletext.control.max", "Teletext.control", "MAX_CONTROLS controls are taken", () => {
-  for (const one of filler) tt.control(one.id, one.row, one.column, 5, { class: "fill" });
-});
-const fillRows = new Set(filler.map((one) => one.row)).size;
-conformance.equal("teletext.control.max.cost", "Teletext.control,TeletextTripletCost.used", "each costs one local triplet, and each row they take its Set Active Position", used() - before, filler.length + fillRows * ROW_ADDRESS);
-conformance.throws("teletext.control.max.past", "Teletext.control", "one control more is refused", "RangeError", () => tt.control("one-more", 23, 30, 2), "MAX_CONTROLS");
+let filled = 0;
+let refusal = "";
+try {
+  for (; filled < limits.maxControls; filled += 1) tt.control(`fill-${filled}`, FIRST_FILL_ROW + Math.floor(filled / A_ROW), filled % A_ROW, 1, { class: "fill" });
+} catch (error) {
+  refusal = `${(error as Error).name}: ${(error as Error).message}`;
+}
+const fillRows = Math.ceil(filled / A_ROW);
+conformance.ok("teletext.control.max", "Teletext.control", "controls are taken until the local triplets run out, and the next is a RangeError naming LOCAL_TRIPLETS",
+  filled > 0 && filled < limits.maxControls && refusal.startsWith("RangeError") && refusal.includes("LOCAL_TRIPLETS"), { filled, refusal });
+// Each control costs one local triplet and each row they take its Set Active Position; the closing Termination Marker
+// after the Local Object, written only where there is room (section 5.3), gives its place to the last control, so the
+// fill ends at the page's 208.
+conformance.equal("teletext.control.max.cost", "Teletext.control,TeletextTripletCost.used", "the controls take the page's local triplets to the last, one each and each row its Set Active Position, the closing marker's place the last's", [used() - before, used()], [filled + fillRows * ROW_ADDRESS - 1, limits.localEnhancementTriplets]);
 
 // A detectable sprite and a wheel sprite (section 4.3), which take no place of MAX_CONTROLS.
 conformance.returns("teletext.control.sprites-apart", "Teletext.sprite", "sprites are counted apart from controls", () => tt.sprite("spr", { frames: ["mark"], row: 15, column: 20, rows: 1, columns: 2, detectable: true }));
@@ -119,6 +128,6 @@ conformance.after(INPUT_DONE_TICKS, "teletext.events", () => {
   );
   conformance.equal("teletext.event.cycleend", "Teletext.on,NtCycleEndEvent.type,NtCycleEndEvent.id", "the once cycle's end is heard once, with type \"cycleend\" and the sprite's id", cycleEnds.map((event) => [event.type, event.id]), [["cycleend", "spr"]]);
   conformance.equal("teletext.remove.control", "Teletext.remove", "remove takes a control away, its joined row with it", tt.remove("go"), 1);
-  conformance.equal("teletext.remove.controls-class", "Teletext.remove", "remove by class takes every control of it", tt.remove(".fill"), filler.length);
+  conformance.equal("teletext.remove.controls-class", "Teletext.remove", "remove by class takes every control of it", tt.remove(".fill"), filled);
 });
 conformance.finish();

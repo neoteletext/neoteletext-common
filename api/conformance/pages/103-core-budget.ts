@@ -41,7 +41,7 @@ const SOUND: readonly [string, Expected][] = [
 const TELETEXT: readonly [string, Expected][] = [
   ["localEnhancementTriplets", { unit: "triplets", limit: 208, kind: "standard", reference: "EN 300 706 clause 12.3" }],
   ["colourMapEntries", { unit: "entries", limit: 16, kind: "standard", reference: "EN 300 706 Table 30" }],
-  ["controls", { unit: "controls", limit: 32, kind: "receiver", reference: "neoteletext_core::controls::MAX_CONTROLS" }],
+  ["controls", { unit: "controls", limit: 202, kind: "receiver", reference: "neoteletext_core::controls::MAX_CONTROLS" }],
   ["sprites", { unit: "sprites", limit: 127, kind: "record", reference: "ANIM-7" }],
   ["bitmapCellsLossy", { unit: "cells", limit: 920, kind: "standard", reference: "EN 300 706 clause 12.2" }],
 ];

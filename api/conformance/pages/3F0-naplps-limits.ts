@@ -54,11 +54,11 @@ const THREE_BYTE_CHARACTER = "€";
 const THREE_BYTES = 3;
 if (MAX_LABEL_BYTES % THREE_BYTES !== 0) throw new Error("MAX_LABEL_BYTES is not a whole number of three-byte characters");
 /**
- * maxFrames: 255, the frames one macro object has at most, the NAPLPS_OBJECTS record's one-byte count (card entry
- * maxFrames; ANIM-11; TODO-8174). Section 7.10 gives an object "1 to MAX_OBJECT_FRAMES macro ids" and section 7.11
- * "its 1 to 255 macros"; ANIMATE's frame numbers 0 to 255 name them (ANIM-14), so frame 255 names none.
+ * maxFrames: 8,150, the frames one macro object has at most, what one NAPLPS_OBJECTS record carries for it beside its
+ * fields (card entry maxFrames; ANIM-11; DEC-8346 item 4, which made the count two bytes; it was 255). ANIMATE's
+ * two-byte frame numbers 0 to 65,535 name them (ANIM-14).
  */
-const MAX_FRAMES = 255;
+const MAX_FRAMES = 8150;
 /** maxColorNameBytes: a colour's name, UTF-8, as long as a label (section 7.8; section 10.6, MAX_COLOUR_NAME_BYTES; DEC-8338). */
 const MAX_COLOR_NAME_BYTES = 255;
 

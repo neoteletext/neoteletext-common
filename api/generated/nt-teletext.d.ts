@@ -1036,9 +1036,12 @@ interface TeletextLimits {
   readonly maxPooledFrames: 4083;
   /**
    * `MAX_CONTROLS`: the controls of a page, one local triplet each (the engine's decision E.127; script-api.md section
-   * 5.7). Source: receiver, neoteletext_core::controls::MAX_CONTROLS.
+   * 5.7): every control a page's 208 local triplets can declare beside the Set Active Position triplet each row of
+   * controls needs, 208 − ⌈208 ÷ 41⌉ = 202 (the engine's DEC-8349, limits audit T-2; it was 32). The engine derives it
+   * in an expression this card's reader cannot evaluate, so the figure is given here and the browser asserts its
+   * protocol's bound equal to the engine's. Source: receiver, neoteletext_core::controls::MAX_CONTROLS.
    */
-  readonly maxControls: 32;
+  readonly maxControls: 202;
   /**
    * `MAX_TEXT_CHARS`: the characters of one text a script gives (script-api.md section 10.6), in every renderer: the
    * engine's bound on a run of picture text, `MAX_PART_CHARACTERS` (renderer parity PAR-3), which the script host takes

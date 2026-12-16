@@ -4,7 +4,7 @@
 const g = nt.regis;
 /** Section 10.6 (VT chapter 9): 26 letters, their bodies' bytes together, the depth calls nest. */
 const MACROGRAPHS = 26;
-const MAX_MACROGRAPH_BYTES = 16384;
+const MAX_MACROGRAPH_BYTES = 1048576;
 const MAX_MACROGRAPH_DEPTH = 16;
 const MACROGRAPH = "Regis.macrograph";
 const CLEAR = "Regis.clearMacrograph";
@@ -112,11 +112,14 @@ conformance.throws("regis.clear.all-gone", `${CLEAR},${DRAWING}`, "after clearMa
   conformance.equal("regis.macrograph.bytes-counted", `${MACROGRAPH},Budget.renderer,BudgetEntry.used`, "the budget counts a body's bytes", counted, PROBE.length);
   const limit = entry()?.limit ?? MAX_MACROGRAPH_BYTES;
   conformance.equal("regis.macrograph.bytes-limit", "Budget.renderer,BudgetEntry.limit", "macrographBytes' limit is MAX_MACROGRAPH_BYTES, the channel context holding none (section 3.7)", limit, MAX_MACROGRAPH_BYTES);
-  // The probe's body grown to exactly the bytes left, then one more; spaces are ReGIS's own separators (VT 1.3.1).
-  const room = limit - before;
+  // The probe's body grown past the 16,384 bytes the macrographs held before the renderer's DEC-8354, and past what one
+  // call carries; page 2F0 fills MAX_MACROGRAPH_BYTES (1 MiB) over several steps. Spaces are ReGIS's own separators
+  // (VT 1.3.1).
+  const GROWN = 100_000;
+  const MAX_HOST_BYTES = 262_144;
   const body = (bytes: number): RegisText => ({ regisText: PROBE + " ".repeat(bytes - PROBE.length) });
-  conformance.throws("regis.macrograph.bytes-past", MACROGRAPH, "one byte past MAX_MACROGRAPH_BYTES together is a RangeError naming it", "RangeError", () => g.macrograph("bytes", body(room + 1)), "MAX_MACROGRAPH_BYTES");
-  conformance.returns("regis.macrograph.bytes-max", MACROGRAPH, "the macrographs may hold MAX_MACROGRAPH_BYTES together", () => g.macrograph("bytes", body(room)));
+  conformance.returns("regis.macrograph.bytes-max", MACROGRAPH, "a body of 100,000 bytes is taken", () => g.macrograph("bytes", body(GROWN)));
+  conformance.throws("regis.macrograph.bytes-past", MACROGRAPH, "a body longer than one call carries is a RangeError naming MAX_HOST_BYTES", "RangeError", () => g.macrograph("bytes", body(MAX_HOST_BYTES + 1)), "MAX_HOST_BYTES");
   g.clearMacrograph();
   conformance.equal("regis.macrograph.bytes-freed", `${CLEAR},Budget.renderer,BudgetEntry.used`, "clearing frees the bytes", entry()?.used, before);
 }

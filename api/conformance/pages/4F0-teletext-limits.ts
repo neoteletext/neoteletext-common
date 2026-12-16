@@ -52,11 +52,19 @@ const TELETEXT_DEFINABLE_COLOURS = DEFINABLE_CLUTS * CLUT_ENTRIES;
 const FIRST_DEFINABLE = (CLUTS - DEFINABLE_CLUTS) * CLUT_ENTRIES;
 /** `maxSprites`, `MAX_SPRITES`: Annex A.8's invocations of one object type a page (section 5.7; DEC-8009 item 3). */
 const MAX_SPRITES = OBJECT_INVOCATIONS_PER_TYPE;
-/** `maxObjectFrames`, `MAX_OBJECT_FRAMES`: all that the SPRITES record's one-byte frame count says (ANIM-7). */
-const FRAME_COUNT_BITS = 8;
-const MAX_OBJECT_FRAMES = 2 ** FRAME_COUNT_BITS - 1;
+/**
+ * `maxPooledFrames`, `MAX_POOLED_FRAMES`: the engine's frame pool of a sub-page, the most one SPRITES record carries in
+ * a record frame's 8,184 bytes, 6 fixed bytes, 11 a sprite and 2 a frame (section 5.7; ANIM-7; DEC-8017, DEC-8346).
+ */
+const RECORD_BODY_BYTES = 8184;
+const RECORD_FIXED_BYTES = 6;
+const SPRITE_FIXED_BYTES = 11;
+const FRAME_BYTES = 2;
+const MAX_POOLED_FRAMES = Math.floor((RECORD_BODY_BYTES - RECORD_FIXED_BYTES - SPRITE_FIXED_BYTES) / FRAME_BYTES);
+/** `maxObjectFrames`, `MAX_OBJECT_FRAMES`: the whole frame pool, which one record's one sprite carries (ANIM-7; DEC-8346 item 3). */
+const MAX_OBJECT_FRAMES = MAX_POOLED_FRAMES;
 /** `maxControls`, `MAX_CONTROLS`: the engine's `neoteletext_core::controls::MAX_CONTROLS` (section 5.7). */
-const MAX_CONTROLS = 32;
+const MAX_CONTROLS = 202;
 /** `maxTextChars`, `MAX_TEXT_CHARS`: one text a script gives (section 10.6). */
 const MAX_TEXT_CHARS = 1000;
 /** Sixels a cell across and down (clause 15.6.1; section 5.11). */
@@ -78,8 +86,6 @@ const MAX_PROGRAM_WORDS = MAX_HOST_BYTES / 4;
  */
 const LEAST_SURFACE_CELLS = 2;
 const MAX_SURFACES = (PLANE_ROWS * COLUMNS) / LEAST_SURFACE_CELLS;
-/** `maxPooledFrames`, `MAX_POOLED_FRAMES`: the engine's frame pool of a sub-page (section 5.7; ANIM-7; DEC-8017). */
-const MAX_POOLED_FRAMES = 4009;
 /** `maxIdBytes`, `MAX_ID_BYTES`: bytes of an id (section 3.9; section 10.6). */
 const MAX_ID_BYTES = 255;
 
@@ -238,8 +244,9 @@ conformance.after(6, "teletext.limit.enhancement", () => {
   en.program(colourTriplets(1));
   conformance.returns("teletext.limit.level15Triplets.at-limit", "TeletextLimits.level15Triplets,TeletextEnhancement.program,TeletextTripletCost.used,TeletextTripletCost.packets", "data of 195 triplets fills 15 packets X/26, designation codes 0 to 14", () => en.program(colourTriplets(LEVEL15_TRIPLETS - used())), () => used() === LEVEL15_TRIPLETS && en.cost().packets === LEVEL15_PACKETS);
   conformance.returns("teletext.limit.level15Triplets.past-limit", "TeletextLimits.level15Triplets,TeletextEnhancement.program,TeletextTripletCost.used,TeletextTripletCost.packets", "one triplet more is taken, not refused, and the report shows a 16th packet", () => en.program(colourTriplets(1)), (count) => count === 1 && used() === LEVEL15_TRIPLETS + 1 && en.cost().packets === LEVEL15_PACKETS + 1);
-  // LOCAL_TRIPLETS (section 5.3): the page reaches 208 exactly; one more is refused and changes nothing.
-  conformance.returns("teletext.limit.localEnhancementTriplets.at-limit", "TeletextLimits.localEnhancementTriplets,TeletextEnhancement.program,TeletextTripletCost.used", "a program that takes the page to LOCAL_TRIPLETS is taken", () => en.program(colourTriplets(LOCAL_TRIPLETS - used())), () => used() === LOCAL_TRIPLETS && en.cost().limit === LOCAL_TRIPLETS);
+  // LOCAL_TRIPLETS (section 5.3): the page reaches 208 exactly, its data filling every triplet, where no Local Object
+  // follows, without the Termination Marker (EN 300 706 Annex A.3; DEC-8349); one more is refused and changes nothing.
+  conformance.returns("teletext.limit.localEnhancementTriplets.at-limit", "TeletextLimits.localEnhancementTriplets,TeletextEnhancement.program,TeletextTripletCost.used", "a program whose data fills the page's LOCAL_TRIPLETS is taken", () => en.program(colourTriplets(LOCAL_TRIPLETS - used() + 1)), () => used() === LOCAL_TRIPLETS && en.cost().limit === LOCAL_TRIPLETS);
   conformance.throws("teletext.limit.localEnhancementTriplets.past-limit", "TeletextLimits.localEnhancementTriplets,TeletextEnhancement.program", "one triplet more is refused", "RangeError", () => en.program(colourTriplets(1)), "LOCAL_TRIPLETS");
   conformance.equal("teletext.limit.localEnhancementTriplets.past-limit.unchanged", "TeletextLimits.localEnhancementTriplets,TeletextEnhancement.program,TeletextTripletCost.used", "the refused program appended nothing", used(), LOCAL_TRIPLETS);
   en.clear();
@@ -277,11 +284,13 @@ conformance.after(8, "teletext.limit.sprites", () => {
 
 // ---- Step 9: the frame pool and ids (section 5.7, 3.9). Sprites of MAX_OBJECT_FRAMES frames fill the pool, and a last
 // sprite the frames left; a frame more is refused at the call.
-const FULL_SPRITES = Math.floor(MAX_POOLED_FRAMES / MAX_OBJECT_FRAMES);
-const LEFT_FRAMES = MAX_POOLED_FRAMES - FULL_SPRITES * MAX_OBJECT_FRAMES;
+// One sprite may hold the whole pool (DEC-8346 item 3), so the pool is filled by one sprite of all but one frame and a
+// last sprite of one.
+const FULL_SPRITES = 1;
+const LEFT_FRAMES = MAX_POOLED_FRAMES - FULL_SPRITES * (MAX_OBJECT_FRAMES - 1);
 conformance.after(9, "teletext.limit.pool", () => {
   conformance.returns("teletext.limit.maxPooledFrames.at-limit", "TeletextLimits.maxPooledFrames,Teletext.sprite", "sprites holding MAX_POOLED_FRAMES frames together are taken", () => {
-    for (let index = 0; index < FULL_SPRITES; index += 1) tt.sprite(`pool-${index}`, sprite(5, "pool", MAX_OBJECT_FRAMES));
+    for (let index = 0; index < FULL_SPRITES; index += 1) tt.sprite(`pool-${index}`, sprite(5, "pool", MAX_OBJECT_FRAMES - 1));
     tt.sprite("pool-last", sprite(5, "pool", LEFT_FRAMES));
   });
   conformance.throws("teletext.limit.maxPooledFrames.past-limit", "TeletextLimits.maxPooledFrames,Teletext.sprite", "one sprite of one frame more is refused", "RangeError", () => tt.sprite("pool-more", sprite(6, "pool", 1)), "MAX_POOLED_FRAMES");
@@ -293,18 +302,20 @@ conformance.after(9, "teletext.limit.pool", () => {
   conformance.equal("teletext.limit.maxIdBytes.past-limit.unchanged", "TeletextLimits.maxIdBytes,Teletext.sprite,Teletext.remove", "the refused id made no sprite", tt.remove(".named"), 1);
 });
 
-// ---- Step 10: controls (section 5.7): four controls a row, each five columns wide, eight apart.
-const CONTROLS_A_ROW = 4;
-const CONTROL_STRIDE = 8;
-const CONTROL_COLUMNS = 5;
+// ---- Step 10: controls (section 5.7): MAX_CONTROLS (202) is every control the 208 local triplets can declare beside
+// the Set Active Position triplet each row of controls takes, forty controls of one column a row (the engine's
+// DEC-8349): so the Local Object of the earlier steps is removed first, and the controls fill rows 2 to 7 from the left.
+const CONTROLS_A_ROW = 40;
+const CONTROL_COLUMNS = 1;
 const FIRST_CONTROL_ROW = 2;
 conformance.after(10, "teletext.limit.controls", () => {
-  conformance.returns("teletext.limit.maxControls.at-limit", "TeletextLimits.maxControls,Teletext.control", "MAX_CONTROLS controls are taken", () => {
-    for (let index = 0; index < MAX_CONTROLS; index += 1) tt.control(`control-${index}`, FIRST_CONTROL_ROW + Math.floor(index / CONTROLS_A_ROW), (index % CONTROLS_A_ROW) * CONTROL_STRIDE, CONTROL_COLUMNS, { class: "limit" });
-  });
-  conformance.throws("teletext.limit.maxControls.past-limit", "TeletextLimits.maxControls,Teletext.control", "one control more is refused", "RangeError", () => tt.control("one-more", FIRST_CONTROL_ROW + MAX_CONTROLS / CONTROLS_A_ROW, 0, CONTROL_COLUMNS, { class: "limit" }), "MAX_CONTROLS");
-  conformance.equal("teletext.limit.maxControls.past-limit.unchanged", "TeletextLimits.maxControls,Teletext.control,Teletext.remove", "the refused control took no place: removing the class removes MAX_CONTROLS", tt.remove(".limit"), MAX_CONTROLS);
   tt.removeObject("ship");
+  conformance.returns("teletext.limit.maxControls.at-limit", "TeletextLimits.maxControls,Teletext.control", "MAX_CONTROLS controls are taken", () => {
+    for (let index = 0; index < MAX_CONTROLS; index += 1) tt.control(`control-${index}`, FIRST_CONTROL_ROW + Math.floor(index / CONTROLS_A_ROW), index % CONTROLS_A_ROW, CONTROL_COLUMNS, { class: "limit" });
+  });
+  conformance.throws("teletext.limit.maxControls.past-limit", "TeletextLimits.maxControls,Teletext.control", "one control more is refused", "RangeError",
+    () => tt.control("one-more", FIRST_CONTROL_ROW + Math.floor(MAX_CONTROLS / CONTROLS_A_ROW), MAX_CONTROLS % CONTROLS_A_ROW, CONTROL_COLUMNS, { class: "limit" }), "MAX_CONTROLS");
+  conformance.equal("teletext.limit.maxControls.past-limit.unchanged", "TeletextLimits.maxControls,Teletext.control,Teletext.remove", "the refused control took no place: removing the class removes MAX_CONTROLS", tt.remove(".limit"), MAX_CONTROLS);
 });
 
 // ---- Step 12: the sixel bitmap (section 5.11). Coordinates outside are clipped, so a sixel past the last column or

@@ -1,11 +1,15 @@
 /*! nt { "api": 3, "renderer": "naplps" } */
-// NAPLPS: the objects' state bound, MAX_OBJECT_STATE_BYTES (script-api.md sections 7.10 and 10.6)
+// NAPLPS: the objects' state, and the step's output that holds a script's objects first (script-api.md sections 7.10 and 10.6; DEC-8338)
 // Ticks: 60
 const n = nt.naplps;
 /** Section 7.10: "96 objects of one frame and no label fit" MAX_OBJECT_STATE_BYTES (DEC-7745). */
 const OBJECTS_THAT_FIT = 96;
-/** More than any reading of the bound lets fit: the card's 65,360 bytes hold 300 such objects (DEC-8027). */
-const TRIED = 400;
+/**
+ * More than one step's output carries: every object is sent again whole when more than one changes in a step, so
+ * MAX_BATCH_BYTES (262,144) holds a script's objects first, about 4,000 of these, long before the 13,937 that
+ * MAX_OBJECT_STATE_BYTES (3,080,256 since DEC-8363) holds.
+ */
+const TRIED = 20000;
 n.defineMacro("frame", [{ op: "pointSet", to: [0, 0] }, { op: "point", to: [[0, 0]] }]);
 
 let refused: { index: number; error: string } | undefined;
@@ -18,7 +22,7 @@ for (let index = 0; index < TRIED; index += 1) {
   }
 }
 conformance.ok("naplps.state.fit", "Naplps.object", "at least 96 objects of one frame and no label fit, as section 7.10 says", refused === undefined || refused.index >= OBJECTS_THAT_FIT, refused);
-conformance.ok("naplps.state.past", "Naplps.object", "the object that would pass the bound is a RangeError naming MAX_OBJECT_STATE_BYTES", refused !== undefined && refused.error.startsWith("RangeError: MAX_OBJECT_STATE_BYTES"), refused);
+conformance.ok("naplps.state.past", "Naplps.object", "the object that would pass the step's output is a RangeError naming MAX_BATCH_BYTES", refused !== undefined && refused.error.startsWith("RangeError: MAX_BATCH_BYTES"), refused);
 // Section 7.10: remove frees the object's share.
 conformance.returns("naplps.state.freed", "Naplps.remove,Naplps.object", "after one is removed another is taken", () => {
   n.remove("object-0");

@@ -19,12 +19,12 @@ conformance.equal("gen.limits.RegisLimits.maxDepth", "RegisLimits.maxDepth,Regis
 conformance.equal("gen.limits.RegisLimits.layers", "RegisLimits.layers,Regis.limits", "nt.regis.limits.layers is the card's 4", nt.regis.limits.layers, 4);
 conformance.equal("gen.limits.RegisLimits.maxFrames", "RegisLimits.maxFrames,Regis.limits", "nt.regis.limits.maxFrames is the card's 65536", nt.regis.limits.maxFrames, 65536);
 conformance.equal("gen.limits.RegisLimits.maxPaintRate", "RegisLimits.maxPaintRate,Regis.limits", "nt.regis.limits.maxPaintRate is the card's 32767", nt.regis.limits.maxPaintRate, 32767);
-conformance.equal("gen.limits.RegisLimits.maxWatchedPaintings", "RegisLimits.maxWatchedPaintings,Regis.limits", "nt.regis.limits.maxWatchedPaintings is the card's 32", nt.regis.limits.maxWatchedPaintings, 32);
+conformance.equal("gen.limits.RegisLimits.maxWatchedPaintings", "RegisLimits.maxWatchedPaintings,Regis.limits", "nt.regis.limits.maxWatchedPaintings is the card's 1024", nt.regis.limits.maxWatchedPaintings, 1024);
 conformance.equal("gen.limits.RegisLimits.macrographs", "RegisLimits.macrographs,Regis.limits", "nt.regis.limits.macrographs is the card's 26", nt.regis.limits.macrographs, 26);
-conformance.equal("gen.limits.RegisLimits.maxMacrographBytes", "RegisLimits.maxMacrographBytes,Regis.limits", "nt.regis.limits.maxMacrographBytes is the card's 16384", nt.regis.limits.maxMacrographBytes, 16384);
+conformance.equal("gen.limits.RegisLimits.maxMacrographBytes", "RegisLimits.maxMacrographBytes,Regis.limits", "nt.regis.limits.maxMacrographBytes is the card's 1048576", nt.regis.limits.maxMacrographBytes, 1048576);
 conformance.equal("gen.limits.RegisLimits.maxMacrographNesting", "RegisLimits.maxMacrographNesting,Regis.limits", "nt.regis.limits.maxMacrographNesting is the card's 16", nt.regis.limits.maxMacrographNesting, 16);
 conformance.equal("gen.limits.RegisLimits.maxPositionStack", "RegisLimits.maxPositionStack,Regis.limits", "nt.regis.limits.maxPositionStack is the card's 16", nt.regis.limits.maxPositionStack, 16);
-conformance.equal("gen.limits.RegisLimits.maxTextStack", "RegisLimits.maxTextStack,Regis.limits", "nt.regis.limits.maxTextStack is the card's 16", nt.regis.limits.maxTextStack, 16);
+conformance.equal("gen.limits.RegisLimits.maxTextStack", "RegisLimits.maxTextStack,Regis.limits", "nt.regis.limits.maxTextStack is the card's 1024", nt.regis.limits.maxTextStack, 1024);
 conformance.equal("gen.limits.RegisLimits.maxFillVertices", "RegisLimits.maxFillVertices,Regis.limits", "nt.regis.limits.maxFillVertices is the card's 4096", nt.regis.limits.maxFillVertices, 4096);
 conformance.equal("gen.limits.RegisLimits.maxStringBytes", "RegisLimits.maxStringBytes,Regis.limits", "nt.regis.limits.maxStringBytes is the card's 1024", nt.regis.limits.maxStringBytes, 1024);
 conformance.equal("gen.limits.RegisLimits.maxTextChars", "RegisLimits.maxTextChars,Regis.limits", "nt.regis.limits.maxTextChars is the card's 1000", nt.regis.limits.maxTextChars, 1000);
@@ -34,6 +34,7 @@ conformance.equal("gen.limits.RegisLimits.firstProvidedAlphabet", "RegisLimits.f
 conformance.equal("gen.limits.RegisLimits.providedSets", "RegisLimits.providedSets,Regis.limits", "nt.regis.limits.providedSets is the card's 55", nt.regis.limits.providedSets, 55);
 conformance.equal("gen.limits.RegisLimits.maxPoints", "RegisLimits.maxPoints,Regis.limits", "nt.regis.limits.maxPoints is the card's 4096", nt.regis.limits.maxPoints, 4096);
 conformance.equal("gen.limits.RegisLimits.maxIdBytes", "RegisLimits.maxIdBytes,Regis.limits", "nt.regis.limits.maxIdBytes is the card's 255", nt.regis.limits.maxIdBytes, 255);
+conformance.equal("gen.limits.RegisLimits.grantedWorkPerSecond", "RegisLimits.grantedWorkPerSecond,Regis.limits", "nt.regis.limits.grantedWorkPerSecond is the card's 250000000", nt.regis.limits.grantedWorkPerSecond, 250000000);
 const receiver0 = nt.regis;
 const receiver1 = nt.regis.outputMap;
 const receiver2 = nt.regis.animation;

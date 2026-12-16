@@ -185,6 +185,7 @@
       "name": "maxFrames",
       "value": 65536,
       "description": "Entries of a frame list, F: the renderer's `MAX_FRAME_ENTRIES`, by name (regis-v2.md), as many as the animation operations' two-byte frame number names, 0 to `MAX_FRAME` (65,535), each entry charged at its length against `MAX_DRAWING_RECORD_BYTES` (ANIM-6, ANIM-10; DEC-8346 item 5). A longer list is a `RangeError` naming `MAX_FRAME_ENTRIES` (TODO-8127).",
+      "informative": "one call carries at most `MAX_HOST_BYTES` (262,144) and each entry of a frame list takes at least four bytes of it, so no script's frame list reaches 65,536 entries: `MAX_HOST_BYTES` refuses first (section 6.4; DEC-8346).",
       "source": {
         "kind": "record",
         "reference": "regis::limits::MAX_FRAME_ENTRIES"
@@ -211,7 +212,7 @@
     },
     {
       "name": "maxWatchedPaintings",
-      "value": 32,
+      "value": 1024,
       "description": "Drawings watched at once for the painted report (regis-v2.md, \"The painted report\"; DEC-7031).",
       "source": {
         "kind": "receiver",
@@ -239,7 +240,7 @@
     },
     {
       "name": "maxMacrographBytes",
-      "value": 16384,
+      "value": 1048576,
       "description": "Bytes of all macrographs together (section 9.1; table 9-1).",
       "source": {
         "kind": "receiver",
@@ -281,7 +282,7 @@
     },
     {
       "name": "maxTextStack",
-      "value": 16,
+      "value": 1024,
       "description": "Entries of the text control stack, T(B) and T(E) (section 7.10, which gives no depth). The save past it, wherever it is written, is a `RangeError` naming `MAX_TEXT_STACK` (TODO-8123).",
       "source": {
         "kind": "receiver",
@@ -415,9 +416,25 @@
         "kind": "host",
         "reference": "MAX_ID_BYTES, script-api.md section 10.6"
       }
+    },
+    {
+      "name": "grantedWorkPerSecond",
+      "value": 250000000,
+      "description": "Work units the receiver grants a script's page's base stream for each second (section 6.4; the renderer's `GRANTED_WORK_PER_SECOND`, its DEC-8351, the limits audit's R-1), beside what its bytes earn, so that a page scrolling its picture at every tick keeps drawing: a scroll costs 1,555,200 units and its few bytes earn about 2,768, so the base stopped after about half a second. A quarter of one of oldvga's cores; a scroll at every tick asks 37 % of it. The allowance holds at most the renderer's `WORK_CAP`; a channel's own stream earns by its bytes alone.",
+      "informative": "a receiver's allowance, granted by the time that passes: no script call is refused by it, and a drawing past it waits for the next grant (section 6.4; DEC-8338, the limits audit's R-1).",
+      "source": {
+        "kind": "receiver",
+        "reference": "regis::limits::GRANTED_WORK_PER_SECOND"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-regis",
+        "file": "crates/regis/src/limits.rs",
+        "constant": "GRANTED_WORK_PER_SECOND"
+      }
     }
   ],
   "rustCommits": {
-    "neoteletext-renderer-regis": "49a3de081b04"
+    "neoteletext-renderer-regis": "4a9476ac1bef",
+    "neoteletext-renderer-teletext": "731254550964"
   }
 }

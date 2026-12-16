@@ -1011,7 +1011,9 @@ interface RegisLimits {
    * Entries of a frame list, F: the renderer's `MAX_FRAME_ENTRIES`, by name (regis-v2.md), as many as the animation
    * operations' two-byte frame number names, 0 to `MAX_FRAME` (65,535), each entry charged at its length against
    * `MAX_DRAWING_RECORD_BYTES` (ANIM-6, ANIM-10; DEC-8346 item 5). A longer list is a `RangeError` naming
-   * `MAX_FRAME_ENTRIES` (TODO-8127). Source: record, regis::limits::MAX_FRAME_ENTRIES.
+   * `MAX_FRAME_ENTRIES` (TODO-8127). Informative, no script reaches it: one call carries at most `MAX_HOST_BYTES`
+   * (262,144) and each entry of a frame list takes at least four bytes of it, so no script's frame list reaches 65,536
+   * entries: `MAX_HOST_BYTES` refuses first (section 6.4; DEC-8346). Source: record, regis::limits::MAX_FRAME_ENTRIES.
    */
   readonly maxFrames: 65536;
   /**
@@ -1024,13 +1026,13 @@ interface RegisLimits {
    * Drawings watched at once for the painted report (regis-v2.md, "The painted report"; DEC-7031). Source: receiver,
    * regis::limits::MAX_WATCHED_PAINTINGS.
    */
-  readonly maxWatchedPaintings: 32;
+  readonly maxWatchedPaintings: 1024;
   /** Macrographs, the letters A to Z (section 9.2). Source: standard, regis::limits::MACROGRAPHS. */
   readonly macrographs: 26;
   /**
    * Bytes of all macrographs together (section 9.1; table 9-1). Source: receiver, regis::limits::MAX_MACROGRAPH_BYTES.
    */
-  readonly maxMacrographBytes: 16384;
+  readonly maxMacrographBytes: 1048576;
   /**
    * Macrograph calls nested inside macrographs (section 9.1). Source: receiver, regis::limits::MAX_MACROGRAPH_DEPTH.
    */
@@ -1045,7 +1047,7 @@ interface RegisLimits {
    * it is written, is a `RangeError` naming `MAX_TEXT_STACK` (TODO-8123). Source: receiver,
    * regis::limits::MAX_TEXT_STACK.
    */
-  readonly maxTextStack: 16;
+  readonly maxTextStack: 1024;
   /**
    * Vertices of one fill: NeoTeletext's receiver's, not the manual's, which is 256 (section 11.6). Source: receiver,
    * regis::limits::MAX_FILL_VERTICES.
@@ -1104,6 +1106,17 @@ interface RegisLimits {
    * was 64). The host's own, never sent to the renderer. Source: host, MAX_ID_BYTES, script-api.md section 10.6.
    */
   readonly maxIdBytes: 255;
+  /**
+   * Work units the receiver grants a script's page's base stream for each second (section 6.4; the renderer's
+   * `GRANTED_WORK_PER_SECOND`, its DEC-8351, the limits audit's R-1), beside what its bytes earn, so that a page
+   * scrolling its picture at every tick keeps drawing: a scroll costs 1,555,200 units and its few bytes earn about
+   * 2,768, so the base stopped after about half a second. A quarter of one of oldvga's cores; a scroll at every tick
+   * asks 37 % of it. The allowance holds at most the renderer's `WORK_CAP`; a channel's own stream earns by its bytes
+   * alone. Informative, no script reaches it: a receiver's allowance, granted by the time that passes: no script call
+   * is refused by it, and a drawing past it waits for the next grant (section 6.4; DEC-8338, the limits audit's R-1).
+   * Source: receiver, regis::limits::GRANTED_WORK_PER_SECOND.
+   */
+  readonly grantedWorkPerSecond: 250000000;
 }
 
 // ---------------------------------------------------------------- signatures: ReGIS text (DEC-7818)

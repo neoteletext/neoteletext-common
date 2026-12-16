@@ -165,4 +165,4 @@ DEFT MACRO 8/2 (a page must not make a key send bytes upstream); PROTECT, UNPROT
 
 ## Limits
 
-`n.limits` holds every bound: `maxMultiValueBytes` 8, `maxSingleValueBytes` 4, `macroCodes` and `drcsCodes` 96, `textures` 4, `maxAllMacroBytes` 65,536, `maxVertices` 4,096, `maxFrames` 255, `maxColorNameBytes` 255, `maxBlinkTenths` 63, `maxPackingCounter` 48, `rasterWidth` 960, `rasterHeight` 540, and the rest.
+`n.limits` holds every bound: `maxMultiValueBytes` 8, `maxSingleValueBytes` 4, `macroCodes` and `drcsCodes` 96, `textures` 4, `maxAllMacroBytes` 1,048,576 (a channel's stream), `maxRepaintDefinitionBytes` 131,072 (a script's macros, characters and textures together), `maxMacroDepth` 96, `maxVertices` 4,096, `maxFrames` 8,150, `maxColorNameBytes` 255, `maxBlinkTenths` 63, `maxPackingCounter` 48, `rasterWidth` 960, `rasterHeight` 540, and the rest.
