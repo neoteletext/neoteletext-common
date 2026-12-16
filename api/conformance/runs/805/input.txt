@@ -1,0 +1,5 @@
+# Page 805's input (pages/805-input-hold.ts): the viewer's Hold control twice, as the browser gives it to a page
+# whose manifest claims "Hold" (script-api.md section 4.6; DEC-8300 item 2), then a key the manifest does not claim.
+5 key Hold
+15 key Hold
+20 key x
