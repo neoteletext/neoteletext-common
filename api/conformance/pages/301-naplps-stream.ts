@@ -5,11 +5,12 @@ const n = nt.naplps;
 const SO = 0x0e;
 const SUB = 0x1a;
 const ESC = 0x1b;
-/** Section 10.6: MAX_PDI_BYTES 32,768, MAX_VERTICES 4,096, MAX_TEXT_CHARS 1,000, NAPLPS_MAX_BYTES_PER_CALLBACK 65,536. */
+/** Section 10.6: MAX_PDI_BYTES 32,768, MAX_VERTICES 4,096, MAX_TEXT_CHARS 1,000. */
 const MAX_PDI_BYTES = 32768;
 const MAX_VERTICES = 4096;
 const MAX_TEXT_CHARS = 1000;
-const NAPLPS_MAX_BYTES_PER_CALLBACK = 65536;
+/** The bytes one callback was once held to, NAPLPS_MAX_BYTES_PER_CALLBACK, withdrawn by DEC-8338. */
+const WITHDRAWN_CALLBACK_BYTES = 65536;
 /** A six-bit value of INCREMENTAL POINT's string operand (section 7.7). */
 const SIX_BITS = 63;
 /** Ticks to wait for the renderer to report the picture painted. */
@@ -101,12 +102,17 @@ const steps = (count: number): [number, number][] => Array.from({ length: count 
 conformance.returns("naplps.stream.vertices-half", "Naplps.paint", "a polygon of half MAX_VERTICES steps is taken", () => n.paint([{ op: "polygon", steps: steps(MAX_VERTICES / 2) }]));
 conformance.throws("naplps.stream.vertices-past", "Naplps.paint", "a polygon of MAX_VERTICES + 1 steps is a RangeError naming MAX_VERTICES", "RangeError", () => n.paint([{ op: "polygon", steps: steps(MAX_VERTICES + 1) }]), "MAX_VERTICES");
 
-// Section 7.3: at most NAPLPS_MAX_BYTES_PER_CALLBACK a callback, checked in a callback of its own.
-const THIRD = Math.floor(NAPLPS_MAX_BYTES_PER_CALLBACK / 3) + 1;
+// Section 7.3 and DEC-8338: a callback has no bound of its own on its NAPLPS; one step's output (MAX_BATCH_BYTES) and
+// the decoder's drawing meter hold what it costs. Three paints of a third of the withdrawn 65,536 bytes and a fourth,
+// past it, in one callback of their own, are all taken.
+const THIRD = Math.floor(WITHDRAWN_CALLBACK_BYTES / 3) + 1;
 conformance.after(2, "naplps.stream.callback-bytes-run", () => {
-  conformance.returns("naplps.stream.callback-first", "Naplps.paint", "a third of the callback's bytes is taken", () => n.paint([{ op: "incrementalPoint", packingCounter: 4, data: new Array<number>(Math.min(THIRD, MAX_PDI_BYTES - 16)).fill(0) }]));
-  conformance.returns("naplps.stream.callback-second", "Naplps.paint", "two thirds of the callback's bytes are taken", () => n.paint([{ op: "incrementalPoint", packingCounter: 4, data: new Array<number>(Math.min(THIRD, MAX_PDI_BYTES - 16)).fill(0) }]));
-  conformance.throws("naplps.stream.callback-past", "Naplps.paint", "past NAPLPS_MAX_BYTES_PER_CALLBACK in one callback is a RangeError naming it", "RangeError", () => n.paint([{ op: "incrementalPoint", packingCounter: 4, data: new Array<number>(Math.min(THIRD, MAX_PDI_BYTES - 16)).fill(0) }]), "NAPLPS_MAX_BYTES_PER_CALLBACK");
+  conformance.returns("naplps.stream.callback-first", "Naplps.paint", "a third of the withdrawn callback bytes is taken", () => n.paint([{ op: "incrementalPoint", packingCounter: 4, data: new Array<number>(Math.min(THIRD, MAX_PDI_BYTES - 16)).fill(0) }]));
+  conformance.returns("naplps.stream.callback-second", "Naplps.paint", "two thirds of the withdrawn callback bytes are taken", () => n.paint([{ op: "incrementalPoint", packingCounter: 4, data: new Array<number>(Math.min(THIRD, MAX_PDI_BYTES - 16)).fill(0) }]));
+  conformance.returns("naplps.stream.callback-past", "Naplps.paint", "past the withdrawn 65,536 bytes in one callback is taken (DEC-8338)", () => {
+    n.paint([{ op: "incrementalPoint", packingCounter: 4, data: new Array<number>(Math.min(THIRD, MAX_PDI_BYTES - 16)).fill(0) }]);
+    n.paint([{ op: "incrementalPoint", packingCounter: 4, data: new Array<number>(Math.min(THIRD, MAX_PDI_BYTES - 16)).fill(0) }]);
+  });
 });
 
 // Section 7.3: repaint is deferred and merged to the repaint meter; it never throws for rate.

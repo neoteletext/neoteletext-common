@@ -18,11 +18,12 @@ conformance.equal("gen.limits.NaplpsLimits.maxMacroDepth", "NaplpsLimits.maxMacr
 conformance.equal("gen.limits.NaplpsLimits.maxPdiBytes", "NaplpsLimits.maxPdiBytes,Naplps.limits", "nt.naplps.limits.maxPdiBytes is the card's 32768", nt.naplps.limits.maxPdiBytes, 32768);
 conformance.equal("gen.limits.NaplpsLimits.maxVertices", "NaplpsLimits.maxVertices,Naplps.limits", "nt.naplps.limits.maxVertices is the card's 4096", nt.naplps.limits.maxVertices, 4096);
 conformance.equal("gen.limits.NaplpsLimits.maskSide", "NaplpsLimits.maskSide,Naplps.limits", "nt.naplps.limits.maskSide is the card's 128", nt.naplps.limits.maskSide, 128);
-conformance.equal("gen.limits.NaplpsLimits.maxFrames", "NaplpsLimits.maxFrames,Naplps.limits", "nt.naplps.limits.maxFrames is the card's 256", nt.naplps.limits.maxFrames, 256);
+conformance.equal("gen.limits.NaplpsLimits.maxFrames", "NaplpsLimits.maxFrames,Naplps.limits", "nt.naplps.limits.maxFrames is the card's 255", nt.naplps.limits.maxFrames, 255);
 conformance.equal("gen.limits.NaplpsLimits.maxObjectStateBytes", "NaplpsLimits.maxObjectStateBytes,Naplps.limits", "nt.naplps.limits.maxObjectStateBytes is the card's 65360", nt.naplps.limits.maxObjectStateBytes, 65360);
 conformance.equal("gen.limits.NaplpsLimits.maxLabelBytes", "NaplpsLimits.maxLabelBytes,Naplps.limits", "nt.naplps.limits.maxLabelBytes is the card's 255", nt.naplps.limits.maxLabelBytes, 255);
 conformance.equal("gen.limits.NaplpsLimits.maxBlinkTenths", "NaplpsLimits.maxBlinkTenths,Naplps.limits", "nt.naplps.limits.maxBlinkTenths is the card's 63", nt.naplps.limits.maxBlinkTenths, 63);
 conformance.equal("gen.limits.NaplpsLimits.maxPackingCounter", "NaplpsLimits.maxPackingCounter,Naplps.limits", "nt.naplps.limits.maxPackingCounter is the card's 48", nt.naplps.limits.maxPackingCounter, 48);
+conformance.equal("gen.limits.NaplpsLimits.maxColorNameBytes", "NaplpsLimits.maxColorNameBytes,Naplps.limits", "nt.naplps.limits.maxColorNameBytes is the card's 255", nt.naplps.limits.maxColorNameBytes, 255);
 const receiver0 = nt.naplps;
 const receiver1 = nt.naplps.colorMap;
 const receiver2 = nt.naplps.animation;
