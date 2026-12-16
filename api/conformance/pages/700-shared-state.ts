@@ -40,10 +40,10 @@ conformance.until(WAIT_TICKS, "shared.page.wait-channel", () => shared.get("chan
 });
 
 // Section 3.6: keys() in the order first set; no count of keys and no bound of the store's own on a key or a value:
-// everything is charged against MAX_HOST_STATE_BYTES (24 MiB; TODO-8142), and a set past it is a RangeError naming it that changes
+// everything is charged against MAX_HOST_STATE_BYTES (64 MiB; TODO-8142, DEC-8338 item 4), and a set past it is a RangeError naming it that changes
 // nothing. A set is one host call, so its key and value as JSON together are at most MAX_HOST_BYTES (262,144 bytes,
 // sections 3.6 and 10.6), and a longer set is a RangeError naming that bound.
-const MAX_HOST_STATE_BYTES = 25_165_824;
+const MAX_HOST_STATE_BYTES = 67_108_864;
 /** A value longer than MAX_HOST_BYTES (section 10.6), one character a byte. */
 const LONG_VALUE_CHARS = 300_000;
 const FILL_VALUE_CHARS = 200_000;
@@ -81,7 +81,7 @@ function bounds(): void {
   }
   const message = refusal instanceof Error ? `${refusal.name}: ${refusal.message}` : String(refusal);
   conformance.ok("shared.page.state-bound", "NtShared.set", "sets past MAX_HOST_STATE_BYTES end in a RangeError naming it", message.startsWith("RangeError: MAX_HOST_STATE_BYTES"), { taken, message });
-  conformance.ok("shared.page.state-bound-count", "NtShared.set", "sets of 200,000 characters are taken until about 24 MiB is held",
+  conformance.ok("shared.page.state-bound-count", "NtShared.set", "sets of 200,000 characters are taken until about 64 MiB is held",
     taken > 0 && taken * FILL_VALUE_CHARS <= MAX_HOST_STATE_BYTES, taken);
   conformance.equal("shared.page.state-bound-nothing", "NtShared.get", "the refused set changes nothing", shared.get(`page.fill/${taken}`), undefined);
   for (let index = 0; index < taken; index += 1) shared.delete(`page.fill/${index}`);
