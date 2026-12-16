@@ -180,8 +180,6 @@ regis.macrograph.depth-past all TODO-8129 a fault inside an expanded macrograph 
 regis.animate.zero-duration all TODO-8132 a duration of 0 is refused naming MAX_TIMER_TICKS instead of rounded up to one tick
 regis.ops.bounds-hidden all TODO-8134 bounds ignores an ANIMATE hide
 regis.on.wheel-not-set all TODO-8139 the ReGIS prelude does not refuse a wheel listener on a drawing whose wheel is not set
-regis.bounds.most-made all TODO-8142 MAX_HOST_STATE_BYTES refuses at about 2,300 drawings, before MOST_DRAWINGS (12,157)
-regis.bounds.most-past all TODO-8142 the refusal names MAX_HOST_STATE_BYTES, as MOST_DRAWINGS is unreachable
 sound.channel.fade-below all TODO-8131 a fade below MIN_FADE_MS is refused naming MAX_FADE_MS
 sound.device.stop-fade-below all TODO-8131 a fade below MIN_FADE_MS is refused naming MAX_FADE_MS
 sound.channel.watch-gain all TODO-8069 the watches added by the load's continuation earlier in the step zero every carried value
@@ -247,8 +245,6 @@ regis.limit.hostMaxContentsBytes.at-limit all TODO-8176 one call carries at most
 regis.limit.hostMaxContentsBytes.past-limit all TODO-8176 the refusal names MAX_HOST_BYTES, as one drawing cannot reach MAX_DRAWING_CONTENT_BYTES
 regis.limit.maxStagedBytes.at-limit all TODO-8176 MAX_BATCH_BYTES refuses a step's output at about 246 KB, long before MAX_STAGED_BYTES
 regis.limit.maxStagedBytes.past-limit all TODO-8176 the refusal names MAX_BATCH_BYTES, as MAX_STAGED_BYTES is unreachable
-regis.limit.hostMaxDrawings.at-limit all TODO-8142 MAX_HOST_STATE_BYTES refuses at about 2,300 drawings, before MOST_DRAWINGS (12,157)
-regis.limit.hostMaxDrawings.past-limit all TODO-8142 the refusal names MAX_HOST_STATE_BYTES, as MOST_DRAWINGS is unreachable
-regis.limit.maxDrawingNumber.at-limit all TODO-8176 MOST_DRAWINGS (and today MAX_HOST_STATE_BYTES) bounds drawings far below MAX_DRAWING_NUMBER; numbers are reused
-regis.limit.maxDrawingNumber.past-limit all TODO-8176 the refusal names MAX_HOST_STATE_BYTES, as MAX_DRAWING_NUMBER is unreachable
+regis.limit.maxDrawingNumber.at-limit all TODO-8176 MOST_DRAWINGS (12,157) bounds drawings far below MAX_DRAWING_NUMBER; numbers are reused
+regis.limit.maxDrawingNumber.past-limit all TODO-8176 the refusal names MOST_DRAWINGS, as MAX_DRAWING_NUMBER is unreachable
 naplps.limit.maxFrames.at-limit all TODO-8174 the NAPLPS limits card gives maxFrames 256, the renderer's capacity, but an object takes at most the NAPLPS_OBJECTS record's 255 frames (sections 7.10 and 7.11), so 256 frames is a RangeError naming MAX_OBJECT_FRAMES

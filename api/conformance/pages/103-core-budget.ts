@@ -27,7 +27,7 @@ const TOP: readonly [keyof Budget, Expected][] = [
   ["secondPercent", { unit: "per cent", limit: 100, kind: "host", reference: "SECOND_TIME_BUDGET" }],
   ["slowedSteps", { unit: "steps", limit: null, kind: "host" }],
   ["batchBytes", { unit: "bytes", limit: 262_144, kind: "host", reference: "MAX_BATCH_BYTES" }],
-  ["hostBytes", { unit: "bytes", limit: 8_388_608, kind: "host", reference: "MAX_HOST_STATE_BYTES" }],
+  ["hostBytes", { unit: "bytes", limit: 25_165_824, kind: "host", reference: "MAX_HOST_STATE_BYTES" }],
   ["failures", { unit: "failures", limit: 16, kind: "host", reference: "MAX_CONSECUTIVE_FAILURES" }],
 ];
 // Section 3.7's sound group, kind "host"; renderShare's limit is null until the sound helper has told a share.

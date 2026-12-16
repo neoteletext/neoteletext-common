@@ -123,7 +123,7 @@ let commitRefused = "";
  * timer was refused, so the page could not report; the guard keeps the page reporting should the host's bound ever
  * bind first.
  * Since the browser's b02a60c1 the host holds them once (TODO-8235, DEC-8305): the fill reaches the bound with the
- * host at about 5.4 of its 8 MiB.
+ * host at about 5.4 MB, of the 8 MiB the bound then was (24 MiB since TODO-8142).
  * Measured in the runner on 15 December 2026: each step grew hostBytes by 396,204 bytes, and the harness's timer
  * was refused after the step that left 552,695 bytes of room, so two steps' room was too few and three is kept.
  */
