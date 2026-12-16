@@ -146,7 +146,7 @@ Rectangles are lower-left corner and size in the unit screen; the host writes wh
 |---|---|---|
 | `object(id, { frames, x, y, width, height, originX?, originY?, layer?: 1..3, order?, shown?, detectable?, hover?, pressed?, alternative?, label?, class?, wheel? })` | a macro object: its frame's macro drawn in the power-up state, its (originX, originY) at (x, y), clipped | ANIM-11 |
 | `region(id, { x, y, width, height, cover, ... })` | a rectangle of the picture; hidden, covered by entry `cover` | ANIM-11 |
-| `set(idOrClass, changes)`, `remove(idOrClass)` | send again (ONE flag); remove | ANIM-11 |
+| `set(idOrClass, changes)`, `remove(idOrClass)` | send again (MERGE flag); remove | ANIM-11 |
 | `animation.move(id, x, y)`, `show`, `hide`, `order`, `frame`, `cycle`, `stopCycle`, `look`, `reset` | the ANIMATE operations | ANIM-6 |
 | `animate(id, keyframes, timing)` | host-run moves, shows, hides and frames | DEC-7732 |
 | `on(type, idOrClass, handler)`, `bounds`, `overlaps`, `hits`, `measure`, `cell` | picking by rectangle; queries in the unit screen | section 4.4 |
