@@ -73,7 +73,7 @@ conformance.returns("core.timer.longest", "global.setTimeout", "the longest dela
     clear(longest);
     return Number.isInteger(longest) && longest > 0;
   });
-// No count of timers: each is charged its size against MAX_HOST_STATE_BYTES (24 MiB); a thousand are far within it.
+// No count of timers: each is charged its size against MAX_HOST_STATE_BYTES (64 MiB); a thousand are far within it.
 const MANY = 1_000;
 conformance.returns("core.timer.many", "global.setTimeout", "a thousand timers at once are taken: timers are not counted", () => {
   const made = Array.from({ length: MANY }, () => setTimeout(() => undefined, 1000));
