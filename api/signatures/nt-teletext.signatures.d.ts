@@ -32,8 +32,8 @@ interface TeletextPagePlane {
 /**
  * A cell program under construction (section 5.9). Each call adds one sub-operation and returns the program; nothing
  * is sent until `commit`. Rectangles lie within rows 1 to 23 and columns 0 to 39, never on rows the sixel bitmap owns
- * or cells a mosaic surface owns (a `TypeError`). At most `MAX_PROGRAM_OPERATIONS` sub-operations and
- * `MAX_PROGRAM_WORDS` words.
+ * or cells a mosaic surface owns (a `TypeError`). At most `MAX_PROGRAM_WORDS` words, with as many sub-operations
+ * as they hold.
  */
 interface TeletextCellProgram {
   /** FILL: every cell of the rectangle takes `code`, 0x00 to 0x7F (clause 12.2). */
@@ -209,7 +209,10 @@ interface Teletext {
   /** A rectangle of 1 to 40 columns by 1 to 23 rows to build an object definition in (section 5.4). */
   block(columns: number, rows: number): TeletextBlock;
 
-  /** A sprite (ANIM-7), sent in the page's SPRITES record; an id used again replaces the sprite. */
+  /**
+   * A sprite (ANIM-7), sent in the page's SPRITES record; an id used again replaces the sprite. The frames of all the
+   * page's sprites together are at most `MAX_POOLED_FRAMES` (a `RangeError` naming it).
+   */
   sprite(id: NtId, sprite: TeletextSprite): void;
   /** Sends the SPRITES record again with these fields changed: one sprite (an id) or a class. Returns how many. */
   set(target: NtTarget, changes: Partial<TeletextSprite>): number;

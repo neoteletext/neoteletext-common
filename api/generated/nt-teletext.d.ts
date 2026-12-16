@@ -1021,6 +1021,14 @@ interface TeletextLimits {
    */
   readonly maxObjectFrames: 255;
   /**
+   * `MAX_POOLED_FRAMES`: the frames all the sprites of a page hold together, the engine's one frame pool of a sub-page:
+   * the most one SPRITES record carries within the record frame's 8,184 bytes (16 sprites: 6 + 16 × 10 + 4,009 × 2
+   * bytes; ANIM-7; DEC-8017). A `sprite` or `set` that would pass it is a `RangeError` naming it at the call (section
+   * 5.7; the limits audit's T-1, DEC-8338). Source: record, ANIM-7; DEC-8017;
+   * neoteletext_core::limits::MAX_POOLED_FRAMES.
+   */
+  readonly maxPooledFrames: 4009;
+  /**
    * `MAX_CONTROLS`: the controls of a page, one local triplet each (the engine's decision E.127; script-api.md section
    * 5.7). Source: receiver, neoteletext_core::controls::MAX_CONTROLS.
    */
@@ -1033,6 +1041,14 @@ interface TeletextLimits {
    */
   readonly maxTextChars: 1000;
   /**
+   * `MAX_ID_BYTES`: bytes of a sprite's, a control's or a Local Object's id, and of a thing's classes, `NtId`
+   * (script-api.md section 3.9; section 10.6): the same bound as ReGIS's and the components', one grammar of ids for
+   * every renderer. It is what the host holds per name for every sprite, control and frame, and the full-page
+   * measurement of TODO-8142 (DEC-8340) was made with ids at this length. Source: host, MAX_ID_BYTES, script-api.md
+   * section 10.6; DEC-7834 item 8.
+   */
+  readonly maxIdBytes: 64;
+  /**
    * `BITMAP_WIDTH`: sixels across the bitmap, two a cell over 40 columns (clause 15.6.1; DEC-7245). Source: receiver,
    * neoteletext_picture::bitmap::BITMAP_WIDTH.
    */
@@ -1043,20 +1059,20 @@ interface TeletextLimits {
    */
   readonly bitmapHeight: 69;
   /**
-   * `MAX_PROGRAM_WORDS`: the words of one cell program or surface program, a starting value (DEC-7699 item 10's G1 and
-   * G2). Source: decision, DEC-7699 item 10, G1.
+   * `MAX_PROGRAM_WORDS`: the words of one cell program or surface program, as many as one host call's payload carries,
+   * `MAX_HOST_BYTES` (262,144) of four bytes a word (DEC-8338, the limits audit's T-4; it was the starting value 16,384
+   * of DEC-7699 item 10's G1 and G2). Each sub-operation is at least one word, so it also bounds their count; a
+   * program's time is held to its entry's deadline by the host's clock (section 3.2). Source: host, MAX_HOST_BYTES / 4;
+   * DEC-8338.
    */
-  readonly maxProgramWords: 16384;
+  readonly maxProgramWords: 65536;
   /**
-   * `MAX_PROGRAM_OPERATIONS`: the sub-operations of one cell program or surface program, a starting value (DEC-7699
-   * item 10's G1 and G2). Source: decision, DEC-7699 item 10, G1.
+   * `MAX_SURFACES`: mosaic surfaces of a page context, the most the plane holds: surfaces never meet (section 5.10),
+   * and the smallest owns two cells, its one cell and the attribute cell before it, so the plane's 920 cells hold 460
+   * (DEC-8338, the limits audit's T-3; it was the starting value 8 of DEC-7699 item 10's G2). Source: host, rows 1 to
+   * 23 × 40 columns / 2; DEC-8338.
    */
-  readonly maxProgramOperations: 256;
-  /**
-   * `MAX_SURFACES`: mosaic surfaces of a page context, a starting value (DEC-7699 item 10's G2). Source: decision,
-   * DEC-7699 item 10, G2.
-   */
-  readonly maxSurfaces: 8;
+  readonly maxSurfaces: 460;
   /**
    * `GRAPHICS_CHECK_UNITS`: the cells or pixels between the host's clock reads inside a long graphics call, a starting
    * value (DEC-7699 item 10; script-api.md section 3.2). It says how often the host reads its clock, not what a call
@@ -1100,8 +1116,8 @@ interface TeletextPagePlane {
 /**
  * A cell program under construction (section 5.9). Each call adds one sub-operation and returns the program; nothing
  * is sent until `commit`. Rectangles lie within rows 1 to 23 and columns 0 to 39, never on rows the sixel bitmap owns
- * or cells a mosaic surface owns (a `TypeError`). At most `MAX_PROGRAM_OPERATIONS` sub-operations and
- * `MAX_PROGRAM_WORDS` words.
+ * or cells a mosaic surface owns (a `TypeError`). At most `MAX_PROGRAM_WORDS` words, with as many sub-operations
+ * as they hold.
  */
 interface TeletextCellProgram {
   /** FILL: every cell of the rectangle takes `code`, 0x00 to 0x7F (clause 12.2). */
@@ -1277,7 +1293,10 @@ interface Teletext {
   /** A rectangle of 1 to 40 columns by 1 to 23 rows to build an object definition in (section 5.4). */
   block(columns: number, rows: number): TeletextBlock;
 
-  /** A sprite (ANIM-7), sent in the page's SPRITES record; an id used again replaces the sprite. */
+  /**
+   * A sprite (ANIM-7), sent in the page's SPRITES record; an id used again replaces the sprite. The frames of all the
+   * page's sprites together are at most `MAX_POOLED_FRAMES` (a `RangeError` naming it).
+   */
   sprite(id: NtId, sprite: TeletextSprite): void;
   /** Sends the SPRITES record again with these fields changed: one sprite (an id) or a class. Returns how many. */
   set(target: NtTarget, changes: Partial<TeletextSprite>): number;

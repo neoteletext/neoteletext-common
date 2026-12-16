@@ -234,7 +234,6 @@ teletext.object.bound.past all TODO-8151 a Local Object of 207 own triplets is r
 teletext.on.wheel-not-set all TODO-8139 the teletext prelude's on() does not refuse a wheel listener on a sprite whose wheel is not set
 teletext.mosaic.bits.length all TODO-8156 bits() with data of the wrong length is not refused at the call
 teletext.mosaic.refused.unchanged all TODO-8156 the wrong-length bits() is refused only at the next present(), which throws
-teletext.bitmap.coordinate.past all TODO-8157 bitmap.set takes a coordinate past MAX_BITMAP_COORDINATE and clips it
 teletext.bitmap.text.colour-name all TODO-8158 the bitmap refuses CLUT 0's colour names that TeletextColour allows
 
 # Found by the limit tests of 14 December 2026 (DEC-8112 item 3), pages 2F0 to 2F2, 3F0 to 3F2 and 4F0.

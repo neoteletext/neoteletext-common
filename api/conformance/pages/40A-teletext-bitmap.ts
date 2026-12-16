@@ -7,8 +7,11 @@ const plane = tt.page;
 const limits = tt.limits;
 /** Sixels a cell down (clause 15.6.1): bitmap y 0 is the top of row 1. */
 const DOWN = 3;
-/** `MAX_BITMAP_COORDINATE` (section 10.6): how far from the origin a drawing coordinate may be. */
-const MAX_BITMAP_COORDINATE = 1024;
+/** The ends of the whole-number range: any coordinate is clipped (section 5.11; DEC-8338 withdrew `MAX_BITMAP_COORDINATE`). */
+const LEAST_INT32 = -(2 ** 31);
+const MOST_INT32 = 2 ** 31 - 1;
+/** A rectangle's left edge far outside, from which the widest width still reaches across the bitmap. */
+const FAR_LEFT = -1_000_000_000;
 /** The bitmap's first owned row in this page, and the top sixel of it. */
 const FIRST_OWNED = 20;
 const TOP = (FIRST_OWNED - limits.firstRow) * DOWN;
@@ -45,15 +48,22 @@ bitmap.rect(10, TOP, 2, 2, 4);
 conformance.equal("teletext.bitmap.rect.fill", "TeletextBitmap.rect,TeletextBitmap.get", "a rectangle is filled by default", bitmap.get(11, TOP + 1), 4);
 bitmap.rect(10, TOP, 3, 3, 5, { fill: false });
 conformance.equal("teletext.bitmap.rect.outline", "TeletextBitmap.rect,TeletextBitmap.get", "fill false draws the outline alone", [bitmap.get(11, TOP + 1), bitmap.get(12, TOP + 2), bitmap.get(10, TOP)], [4, 5, 5]);
-// Coordinates outside are clipped, each at most MAX_BITMAP_COORDINATE from the origin.
+// Coordinates outside are clipped, whatever they are.
 conformance.returns("teletext.bitmap.clip", "TeletextBitmap.set,TeletextBitmap.line", "drawing outside the bitmap is clipped, not refused", () => {
-  bitmap.set(MAX_BITMAP_COORDINATE, 0, 1);
-  bitmap.set(-MAX_BITMAP_COORDINATE, 0, 1);
+  bitmap.set(MOST_INT32, 0, 1);
+  bitmap.set(LEAST_INT32, 0, 1);
   bitmap.line(-10, TOP + 5, limits.bitmapWidth + 10, TOP + 5, 6);
 });
 conformance.equal("teletext.bitmap.clip.line", "TeletextBitmap.line,TeletextBitmap.get", "the clipped line still draws across the bitmap", [bitmap.get(0, TOP + 5), bitmap.get(limits.bitmapWidth - 1, TOP + 5)], [6, 6]);
-conformance.throws("teletext.bitmap.coordinate.past", "TeletextBitmap.set", "x of MAX_BITMAP_COORDINATE + 1 is refused", "RangeError", () => bitmap.set(MAX_BITMAP_COORDINATE + 1, 0, 1), "MAX_BITMAP_COORDINATE");
-conformance.throws("teletext.bitmap.coordinate.past-negative", "TeletextBitmap.rect", "x of -(MAX_BITMAP_COORDINATE + 1) is refused", "RangeError", () => bitmap.rect(-MAX_BITMAP_COORDINATE - 1, 0, 1, 1, 1), "MAX_BITMAP_COORDINATE");
+conformance.equal("teletext.bitmap.coordinate.any", "TeletextBitmap.line,TeletextBitmap.get", "a line between the ends of the whole-number range draws its part in the bitmap", (() => {
+  bitmap.line(LEAST_INT32, TOP + 6, MOST_INT32, TOP + 6, 3);
+  return [bitmap.get(0, TOP + 6), bitmap.get(limits.bitmapWidth - 1, TOP + 6)];
+})(), [3, 3]);
+conformance.equal("teletext.bitmap.coordinate.any-rect", "TeletextBitmap.rect,TeletextBitmap.get", "a rectangle from far outside is clipped, and one of negative width covers nothing", (() => {
+  bitmap.rect(FAR_LEFT, TOP + 7, MOST_INT32, 1, 2);
+  bitmap.rect(30, TOP + 8, -5, 1, 2);
+  return [bitmap.get(0, TOP + 7), bitmap.get(limits.bitmapWidth - 1, TOP + 7), bitmap.get(29, TOP + 8), bitmap.get(30, TOP + 8)];
+})(), [2, 2, 0, 0]);
 // Colours (section 5.11): 0 to 7, or a defined entry 16 to 31.
 const defined = tt.colourMap.define("sixel", "#f0f");
 conformance.returns("teletext.bitmap.colour.defined", "TeletextBitmap.set", "a defined entry is a sixel's colour", () => bitmap.set(20, TOP, defined));

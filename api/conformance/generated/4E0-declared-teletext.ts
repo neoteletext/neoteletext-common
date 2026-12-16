@@ -17,13 +17,14 @@ conformance.equal("gen.limits.TeletextLimits.colourMapEntries", "TeletextLimits.
 conformance.equal("gen.limits.TeletextLimits.definableColours", "TeletextLimits.definableColours,Teletext.limits", "nt.teletext.limits.definableColours is the card's 16", nt.teletext.limits.definableColours, 16);
 conformance.equal("gen.limits.TeletextLimits.maxSprites", "TeletextLimits.maxSprites,Teletext.limits", "nt.teletext.limits.maxSprites is the card's 127", nt.teletext.limits.maxSprites, 127);
 conformance.equal("gen.limits.TeletextLimits.maxObjectFrames", "TeletextLimits.maxObjectFrames,Teletext.limits", "nt.teletext.limits.maxObjectFrames is the card's 255", nt.teletext.limits.maxObjectFrames, 255);
+conformance.equal("gen.limits.TeletextLimits.maxPooledFrames", "TeletextLimits.maxPooledFrames,Teletext.limits", "nt.teletext.limits.maxPooledFrames is the card's 4009", nt.teletext.limits.maxPooledFrames, 4009);
 conformance.equal("gen.limits.TeletextLimits.maxControls", "TeletextLimits.maxControls,Teletext.limits", "nt.teletext.limits.maxControls is the card's 32", nt.teletext.limits.maxControls, 32);
 conformance.equal("gen.limits.TeletextLimits.maxTextChars", "TeletextLimits.maxTextChars,Teletext.limits", "nt.teletext.limits.maxTextChars is the card's 1000", nt.teletext.limits.maxTextChars, 1000);
+conformance.equal("gen.limits.TeletextLimits.maxIdBytes", "TeletextLimits.maxIdBytes,Teletext.limits", "nt.teletext.limits.maxIdBytes is the card's 64", nt.teletext.limits.maxIdBytes, 64);
 conformance.equal("gen.limits.TeletextLimits.bitmapWidth", "TeletextLimits.bitmapWidth,Teletext.limits", "nt.teletext.limits.bitmapWidth is the card's 80", nt.teletext.limits.bitmapWidth, 80);
 conformance.equal("gen.limits.TeletextLimits.bitmapHeight", "TeletextLimits.bitmapHeight,Teletext.limits", "nt.teletext.limits.bitmapHeight is the card's 69", nt.teletext.limits.bitmapHeight, 69);
-conformance.equal("gen.limits.TeletextLimits.maxProgramWords", "TeletextLimits.maxProgramWords,Teletext.limits", "nt.teletext.limits.maxProgramWords is the card's 16384", nt.teletext.limits.maxProgramWords, 16384);
-conformance.equal("gen.limits.TeletextLimits.maxProgramOperations", "TeletextLimits.maxProgramOperations,Teletext.limits", "nt.teletext.limits.maxProgramOperations is the card's 256", nt.teletext.limits.maxProgramOperations, 256);
-conformance.equal("gen.limits.TeletextLimits.maxSurfaces", "TeletextLimits.maxSurfaces,Teletext.limits", "nt.teletext.limits.maxSurfaces is the card's 8", nt.teletext.limits.maxSurfaces, 8);
+conformance.equal("gen.limits.TeletextLimits.maxProgramWords", "TeletextLimits.maxProgramWords,Teletext.limits", "nt.teletext.limits.maxProgramWords is the card's 65536", nt.teletext.limits.maxProgramWords, 65536);
+conformance.equal("gen.limits.TeletextLimits.maxSurfaces", "TeletextLimits.maxSurfaces,Teletext.limits", "nt.teletext.limits.maxSurfaces is the card's 460", nt.teletext.limits.maxSurfaces, 460);
 conformance.equal("gen.limits.TeletextLimits.graphicsCheckUnits", "TeletextLimits.graphicsCheckUnits,Teletext.limits", "nt.teletext.limits.graphicsCheckUnits is the card's 4096", nt.teletext.limits.graphicsCheckUnits, 4096);
 const receiver0 = nt.teletext;
 const receiver1 = nt.teletext.page;
