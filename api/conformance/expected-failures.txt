@@ -42,6 +42,9 @@ gen.refuse.synth7.synth7.operator.none all TODO-8067 the prelude takes a missing
 gen.refuse.synth7.synth7.part.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.synth7.synth7.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.synth7.synth7.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.graphicequaliser.graphicequaliser.flat.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.graphicequaliser.graphicequaliser.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
+gen.refuse.graphicequaliser.graphicequaliser.stop.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.hallreverb.hallreverb.freeze.none all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.hallreverb.hallreverb.freeze.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
 gen.refuse.hallreverb.hallreverb.silence.symbol all TODO-8067 the prelude takes a missing or wrongly typed argument instead of refusing it with a TypeError
