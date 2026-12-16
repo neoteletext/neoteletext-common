@@ -68,19 +68,29 @@ const PLANE_ROWS = LAST_ROW - FIRST_ROW + 1;
 const BITMAP_WIDTH = COLUMNS * SIXELS_ACROSS;
 /** `bitmapHeight`, `BITMAP_HEIGHT`: three sixels a cell over rows 1 to 23, 69 (section 5.11; DEC-7245). */
 const BITMAP_HEIGHT = PLANE_ROWS * SIXELS_DOWN;
-/** `maxProgramWords`, `maxProgramOperations`, `maxSurfaces`: DEC-7699 item 10's starting values (sections 5.9, 5.10, 10.6). */
-const MAX_PROGRAM_WORDS = 16384;
-const MAX_PROGRAM_OPERATIONS = 256;
-const MAX_SURFACES = 8;
+/** `MAX_HOST_BYTES`: one host call's payload (section 10.6). */
+const MAX_HOST_BYTES = 262_144;
+/** `maxProgramWords`, `MAX_PROGRAM_WORDS`: what one payload carries, four bytes a word (sections 5.9 and 10.6; DEC-8338). */
+const MAX_PROGRAM_WORDS = MAX_HOST_BYTES / 4;
+/**
+ * `maxSurfaces`, `MAX_SURFACES`: what the plane holds (section 5.10; DEC-8338): surfaces never meet and the smallest
+ * owns two cells, its cell and the attribute cell before it.
+ */
+const LEAST_SURFACE_CELLS = 2;
+const MAX_SURFACES = (PLANE_ROWS * COLUMNS) / LEAST_SURFACE_CELLS;
+/** `maxPooledFrames`, `MAX_POOLED_FRAMES`: the engine's frame pool of a sub-page (section 5.7; ANIM-7; DEC-8017). */
+const MAX_POOLED_FRAMES = 4009;
+/** `maxIdBytes`, `MAX_ID_BYTES`: bytes of an id (section 3.9; section 10.6). */
+const MAX_ID_BYTES = 64;
 
 // Every derivation agrees with the card's figure as the host reports it.
 const reported = tt.limits;
 conformance.equal(
   "teletext.limit.derived",
-  "TeletextLimits.doubleHeightLastRow,TeletextLimits.localEnhancementTriplets,TeletextLimits.level15Triplets,TeletextLimits.colourMapEntries,TeletextLimits.definableColours,TeletextLimits.maxSprites,TeletextLimits.maxObjectFrames,TeletextLimits.bitmapWidth,TeletextLimits.bitmapHeight",
+  "TeletextLimits.doubleHeightLastRow,TeletextLimits.localEnhancementTriplets,TeletextLimits.level15Triplets,TeletextLimits.colourMapEntries,TeletextLimits.definableColours,TeletextLimits.maxSprites,TeletextLimits.maxObjectFrames,TeletextLimits.bitmapWidth,TeletextLimits.bitmapHeight,TeletextLimits.maxProgramWords,TeletextLimits.maxSurfaces",
   "the bounds this page derives agree with the card's figures",
-  [DOUBLE_HEIGHT_LAST_ROW, LOCAL_TRIPLETS, LEVEL15_TRIPLETS, COLOUR_MAP_ENTRIES, TELETEXT_DEFINABLE_COLOURS, MAX_SPRITES, MAX_OBJECT_FRAMES, BITMAP_WIDTH, BITMAP_HEIGHT],
-  [reported.doubleHeightLastRow, reported.localEnhancementTriplets, reported.level15Triplets, reported.colourMapEntries, reported.definableColours, reported.maxSprites, reported.maxObjectFrames, reported.bitmapWidth, reported.bitmapHeight],
+  [DOUBLE_HEIGHT_LAST_ROW, LOCAL_TRIPLETS, LEVEL15_TRIPLETS, COLOUR_MAP_ENTRIES, TELETEXT_DEFINABLE_COLOURS, MAX_SPRITES, MAX_OBJECT_FRAMES, BITMAP_WIDTH, BITMAP_HEIGHT, MAX_PROGRAM_WORDS, MAX_SURFACES],
+  [reported.doubleHeightLastRow, reported.localEnhancementTriplets, reported.level15Triplets, reported.colourMapEntries, reported.definableColours, reported.maxSprites, reported.maxObjectFrames, reported.bitmapWidth, reported.bitmapHeight, reported.maxProgramWords, reported.maxSurfaces],
 );
 
 /** Space, 2/0 (clause 12.2): what clear leaves. */
@@ -185,27 +195,20 @@ const programOfWords = (words: number, fill: number): TeletextCellProgram => {
   for (let index = 0; index < wholes; index += 1) program.codes(FIRST_ROW, 0, PLANE_ROWS, COLUMNS, whole);
   return program.codes(FIRST_ROW, 0, rest.rows, rest.columns, new Uint8Array(rest.rows * rest.columns).fill(fill));
 };
-/** The row the sub-operation bound fills, one cell at a time. */
-const OPERATIONS_ROW = 21;
-const fills = (count: number, fill: number): TeletextCellProgram => {
-  const program = plane.program();
-  for (let index = 0; index < count; index += 1) program.fill(OPERATIONS_ROW, index % COLUMNS, 1, 1, fill);
-  return program;
-};
+/** A FILL's words: its number, a rectangle and a code (section 5.9). */
+const FILL_WORDS = 6;
 conformance.after(2, "teletext.limit.programs", () => {
   conformance.returns("teletext.limit.maxProgramWords.at-limit", "TeletextLimits.maxProgramWords,TeletextCellProgram.codes,TeletextCellProgram.commit", "a cell program of exactly MAX_PROGRAM_WORDS words is taken and applied", () => programOfWords(MAX_PROGRAM_WORDS, code("w")).commit(), () => plane.at(FIRST_ROW, 0) === code("w") && plane.at(LAST_ROW, COLUMNS - 1) === code("w"));
-  conformance.throws("teletext.limit.maxProgramWords.past-limit", "TeletextLimits.maxProgramWords,TeletextCellProgram.codes,TeletextCellProgram.commit", "a cell program of MAX_PROGRAM_WORDS + 1 words is refused", "RangeError", () => programOfWords(MAX_PROGRAM_WORDS + 1, code("x")).commit(), "MAX_PROGRAM_WORDS");
+  conformance.throws("teletext.limit.maxProgramWords.past-limit", "TeletextLimits.maxProgramWords,TeletextCellProgram.codes,TeletextCellProgram.commit", "a cell program of MAX_PROGRAM_WORDS + 1 words is refused", "RangeError", () => programOfWords(MAX_PROGRAM_WORDS + 1 - FILL_WORDS, code("x")).fill(FIRST_ROW, 0, 1, 1, code("x")).commit(), "MAX_PROGRAM_WORDS");
   conformance.equal("teletext.limit.maxProgramWords.past-limit.unchanged", "TeletextLimits.maxProgramWords,TeletextCellProgram.commit,TeletextPagePlane.at", "the refused program wrote nothing", [plane.at(FIRST_ROW, 0), plane.at(LAST_ROW, COLUMNS - 1)], [code("w"), code("w")]);
-  conformance.returns("teletext.limit.maxProgramOperations.at-limit", "TeletextLimits.maxProgramOperations,TeletextCellProgram.fill,TeletextCellProgram.commit", "a cell program of MAX_PROGRAM_OPERATIONS sub-operations is taken and applied", () => fills(MAX_PROGRAM_OPERATIONS, code("o")).commit(), () => plane.at(OPERATIONS_ROW, 0) === code("o") && plane.at(OPERATIONS_ROW, COLUMNS - 1) === code("o"));
-  conformance.throws("teletext.limit.maxProgramOperations.past-limit", "TeletextLimits.maxProgramOperations,TeletextCellProgram.fill,TeletextCellProgram.commit", "a cell program of MAX_PROGRAM_OPERATIONS + 1 sub-operations is refused", "RangeError", () => fills(MAX_PROGRAM_OPERATIONS + 1, code("p")).commit(), "MAX_PROGRAM_OPERATIONS");
-  conformance.equal("teletext.limit.maxProgramOperations.past-limit.unchanged", "TeletextLimits.maxProgramOperations,TeletextCellProgram.commit,TeletextPagePlane.at", "the refused program wrote nothing", plane.at(OPERATIONS_ROW, 0), code("o"));
 });
 
 // ---- Step 4: mosaic surfaces (section 5.10).
 const FIRST_SURFACE_ROW = 12;
-/** The surfaces' column; the cell before it takes the Mosaic colour. */
-const SURFACE_COLUMN = 1;
-/** The column the refused surface asks for, its attribute cell the one before. */
+/**
+ * The column the refused surface asks for, its attribute cell the one before: with the plane full, that cell is a
+ * blank surface's own, a space.
+ */
 const PAST_SURFACE_COLUMN = 10;
 conformance.after(4, "teletext.limit.surfaces", () => {
   plane.clear();
@@ -213,9 +216,11 @@ conformance.after(4, "teletext.limit.surfaces", () => {
   conformance.returns(
     "teletext.limit.maxSurfaces.at-limit",
     "TeletextLimits.maxSurfaces,Teletext.mosaic",
-    "MAX_SURFACES surfaces are made",
+    "MAX_SURFACES surfaces fill the plane: one cell each, the attribute cell before it its Mosaic colour",
     () => {
-      for (let index = 0; index < MAX_SURFACES; index += 1) made.push(tt.mosaic(FIRST_SURFACE_ROW + index, SURFACE_COLUMN, 1, 1, { foreground: "red" }));
+      for (let row = FIRST_ROW; row <= LAST_ROW; row += 1) {
+        for (let column = 1; column < COLUMNS; column += LEAST_SURFACE_CELLS) made.push(tt.mosaic(row, column, 1, 1, { foreground: "red" }));
+      }
     },
     () => made.length === MAX_SURFACES,
   );
@@ -268,6 +273,24 @@ conformance.after(8, "teletext.limit.sprites", () => {
   });
   conformance.throws("teletext.limit.maxSprites.past-limit", "TeletextLimits.maxSprites,Teletext.sprite", "one sprite more is refused", "RangeError", () => tt.sprite("one-more", sprite(6, "full", 1)), "MAX_SPRITES");
   conformance.equal("teletext.limit.maxSprites.past-limit.unchanged", "TeletextLimits.maxSprites,Teletext.sprite,Teletext.remove", "the refused sprite took no place: removing the class removes MAX_SPRITES", tt.remove(".full"), MAX_SPRITES);
+});
+
+// ---- Step 9: the frame pool and ids (section 5.7, 3.9). Sprites of MAX_OBJECT_FRAMES frames fill the pool, and a last
+// sprite the frames left; a frame more is refused at the call.
+const FULL_SPRITES = Math.floor(MAX_POOLED_FRAMES / MAX_OBJECT_FRAMES);
+const LEFT_FRAMES = MAX_POOLED_FRAMES - FULL_SPRITES * MAX_OBJECT_FRAMES;
+conformance.after(9, "teletext.limit.pool", () => {
+  conformance.returns("teletext.limit.maxPooledFrames.at-limit", "TeletextLimits.maxPooledFrames,Teletext.sprite", "sprites holding MAX_POOLED_FRAMES frames together are taken", () => {
+    for (let index = 0; index < FULL_SPRITES; index += 1) tt.sprite(`pool-${index}`, sprite(5, "pool", MAX_OBJECT_FRAMES));
+    tt.sprite("pool-last", sprite(5, "pool", LEFT_FRAMES));
+  });
+  conformance.throws("teletext.limit.maxPooledFrames.past-limit", "TeletextLimits.maxPooledFrames,Teletext.sprite", "one sprite of one frame more is refused", "RangeError", () => tt.sprite("pool-more", sprite(6, "pool", 1)), "MAX_POOLED_FRAMES");
+  conformance.throws("teletext.limit.maxPooledFrames.past-limit.set", "TeletextLimits.maxPooledFrames,Teletext.set", "a set that gives a sprite one frame more is refused", "RangeError", () => tt.set("pool-last", { frames: Array.from({ length: LEFT_FRAMES + 1 }, () => "ship") }), "MAX_POOLED_FRAMES");
+  conformance.equal("teletext.limit.maxPooledFrames.past-limit.unchanged", "TeletextLimits.maxPooledFrames,Teletext.sprite,Teletext.remove", "the refused sprite took no place", tt.remove(".pool"), FULL_SPRITES + 1);
+  const longest = "i".repeat(MAX_ID_BYTES);
+  conformance.returns("teletext.limit.maxIdBytes.at-limit", "TeletextLimits.maxIdBytes,Teletext.sprite", "an id of MAX_ID_BYTES bytes is taken", () => tt.sprite(longest, sprite(5, "named", 1)));
+  conformance.throws("teletext.limit.maxIdBytes.past-limit", "TeletextLimits.maxIdBytes,Teletext.sprite", "an id of MAX_ID_BYTES + 1 bytes is refused", "RangeError", () => tt.sprite(`${longest}i`, sprite(5, "named", 1)), "MAX_ID_BYTES");
+  conformance.equal("teletext.limit.maxIdBytes.past-limit.unchanged", "TeletextLimits.maxIdBytes,Teletext.sprite,Teletext.remove", "the refused id made no sprite", tt.remove(".named"), 1);
 });
 
 // ---- Step 10: controls (section 5.7): four controls a row, each five columns wide, eight apart.

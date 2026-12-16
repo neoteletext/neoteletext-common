@@ -70,14 +70,15 @@ conformance.throws("teletext.program.wrong-type", "TeletextCellProgram.fill,Tele
 conformance.throws("teletext.program.whole", "TeletextCellProgram.fill,TeletextCellProgram.commit", "a program with one bad sub-operation is refused whole", "RangeError", () => plane.program().fill(20, 0, 1, limits.columns, code("X")).fill(0, 0, 1, 1, code("X")).commit());
 conformance.equal("teletext.program.whole.unchanged", "TeletextCellProgram.commit,TeletextPagePlane.at", "the good sub-operation before it wrote nothing", plane.at(20, 0), SPACE);
 
-// MAX_PROGRAM_OPERATIONS: 256 sub-operations are taken, 257 refused.
+// Sub-operations are as many as MAX_PROGRAM_WORDS holds, with no count of their own (section 5.9; DEC-8338 withdrew
+// MAX_PROGRAM_OPERATIONS, 256): a thousand FILLs, six words each, are taken.
+const MANY_FILLS = 1000;
 const fills = (count: number): TeletextCellProgram => {
   const program = plane.program();
   for (let index = 0; index < count; index += 1) program.fill(21, index % limits.columns, 1, 1, code("a") + (index % 26));
   return program;
 };
-conformance.returns("teletext.program.operations.bound", "TeletextCellProgram.fill,TeletextCellProgram.commit", "MAX_PROGRAM_OPERATIONS sub-operations are taken", () => fills(limits.maxProgramOperations).commit());
-conformance.throws("teletext.program.operations.past", "TeletextCellProgram.fill,TeletextCellProgram.commit", "MAX_PROGRAM_OPERATIONS + 1 sub-operations are refused", "RangeError", () => fills(limits.maxProgramOperations + 1).commit(), "MAX_PROGRAM_OPERATIONS");
+conformance.returns("teletext.program.operations.many", "TeletextCellProgram.fill,TeletextCellProgram.commit", "a thousand sub-operations are taken", () => fills(MANY_FILLS).commit());
 // MAX_PROGRAM_WORDS: a CODES of the whole plane is 1 + 4 + 1 + 920 / 4 = 236 words (the encoding of section 5.9).
 const PLANE_CELLS = (limits.lastRow - limits.firstRow + 1) * limits.columns;
 const CODES_WORDS = 1 + 4 + 1 + PLANE_CELLS / 4;

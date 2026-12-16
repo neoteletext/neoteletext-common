@@ -169,6 +169,20 @@
       }
     },
     {
+      "name": "maxPooledFrames",
+      "value": 4009,
+      "description": "`MAX_POOLED_FRAMES`: the frames all the sprites of a page hold together, the engine's one frame pool of a sub-page: the most one SPRITES record carries within the record frame's 8,184 bytes (16 sprites: 6 + 16 × 10 + 4,009 × 2 bytes; ANIM-7; DEC-8017). A `sprite` or `set` that would pass it is a `RangeError` naming it at the call (section 5.7; the limits audit's T-1, DEC-8338).",
+      "source": {
+        "kind": "record",
+        "reference": "ANIM-7; DEC-8017; neoteletext_core::limits::MAX_POOLED_FRAMES"
+      },
+      "rust": {
+        "repository": "neoteletext-renderer-teletext",
+        "file": "crates/neoteletext-core/src/limits.rs",
+        "constant": "MAX_POOLED_FRAMES"
+      }
+    },
+    {
       "name": "maxControls",
       "value": 32,
       "description": "`MAX_CONTROLS`: the controls of a page, one local triplet each (the engine's decision E.127; script-api.md section 5.7).",
@@ -197,6 +211,15 @@
       }
     },
     {
+      "name": "maxIdBytes",
+      "value": 64,
+      "description": "`MAX_ID_BYTES`: bytes of a sprite's, a control's or a Local Object's id, and of a thing's classes, `NtId` (script-api.md section 3.9; section 10.6): the same bound as ReGIS's and the components', one grammar of ids for every renderer. It is what the host holds per name for every sprite, control and frame, and the full-page measurement of TODO-8142 (DEC-8340) was made with ids at this length.",
+      "source": {
+        "kind": "host",
+        "reference": "MAX_ID_BYTES, script-api.md section 10.6; DEC-7834 item 8"
+      }
+    },
+    {
       "name": "bitmapWidth",
       "value": 80,
       "description": "`BITMAP_WIDTH`: sixels across the bitmap, two a cell over 40 columns (clause 15.6.1; DEC-7245).",
@@ -216,29 +239,20 @@
     },
     {
       "name": "maxProgramWords",
-      "value": 16384,
-      "description": "`MAX_PROGRAM_WORDS`: the words of one cell program or surface program, a starting value (DEC-7699 item 10's G1 and G2).",
+      "value": 65536,
+      "description": "`MAX_PROGRAM_WORDS`: the words of one cell program or surface program, as many as one host call's payload carries, `MAX_HOST_BYTES` (262,144) of four bytes a word (DEC-8338, the limits audit's T-4; it was the starting value 16,384 of DEC-7699 item 10's G1 and G2). Each sub-operation is at least one word, so it also bounds their count; a program's time is held to its entry's deadline by the host's clock (section 3.2).",
       "source": {
-        "kind": "decision",
-        "reference": "DEC-7699 item 10, G1"
-      }
-    },
-    {
-      "name": "maxProgramOperations",
-      "value": 256,
-      "description": "`MAX_PROGRAM_OPERATIONS`: the sub-operations of one cell program or surface program, a starting value (DEC-7699 item 10's G1 and G2).",
-      "source": {
-        "kind": "decision",
-        "reference": "DEC-7699 item 10, G1"
+        "kind": "host",
+        "reference": "MAX_HOST_BYTES / 4; DEC-8338"
       }
     },
     {
       "name": "maxSurfaces",
-      "value": 8,
-      "description": "`MAX_SURFACES`: mosaic surfaces of a page context, a starting value (DEC-7699 item 10's G2).",
+      "value": 460,
+      "description": "`MAX_SURFACES`: mosaic surfaces of a page context, the most the plane holds: surfaces never meet (section 5.10), and the smallest owns two cells, its one cell and the attribute cell before it, so the plane's 920 cells hold 460 (DEC-8338, the limits audit's T-3; it was the starting value 8 of DEC-7699 item 10's G2).",
       "source": {
-        "kind": "decision",
-        "reference": "DEC-7699 item 10, G2"
+        "kind": "host",
+        "reference": "rows 1 to 23 × 40 columns / 2; DEC-8338"
       }
     },
     {

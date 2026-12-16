@@ -88,13 +88,16 @@ conformance.throws("teletext.mosaic.row-0", "Teletext.mosaic", "a surface from r
 conformance.throws("teletext.mosaic.past-row-23", "Teletext.mosaic", "a surface past row 23 is refused", "RangeError", () => tt.mosaic(limits.lastRow, 1, 2, 1, { foreground: "red" }));
 conformance.throws("teletext.mosaic.black-foreground", "Teletext.mosaic", "a Mosaic colour is 1/1 to 1/7: black is refused", "RangeError", () => tt.mosaic(10, 1, 1, 1, { foreground: "black" }));
 
-// MAX_SURFACES (section 5.10): 8 a page context, then RangeError MAX_SURFACES.
+// MAX_SURFACES (section 5.10): as many as the plane holds, a cell and its attribute cell each, then RangeError
+// MAX_SURFACES; a removed surface frees its place.
 const made: TeletextMosaicSurface[] = [];
-const FIRST_SURFACE_ROW = 12;
+plane.clear();
 conformance.returns("teletext.mosaic.max", "Teletext.mosaic", "MAX_SURFACES surfaces are taken", () => {
-  for (let index = 0; index < limits.maxSurfaces; index += 1) made.push(tt.mosaic(FIRST_SURFACE_ROW + index, 1, 1, 1, { foreground: "red" }));
-});
-conformance.throws("teletext.mosaic.max.past", "Teletext.mosaic", "one surface more is refused", "RangeError", () => tt.mosaic(FIRST_SURFACE_ROW, 10, 1, 1, { foreground: "red" }), "MAX_SURFACES");
+  for (let row = limits.firstRow; row <= limits.lastRow; row += 1) {
+    for (let column = 1; column < limits.columns; column += 2) made.push(tt.mosaic(row, column, 1, 1, { foreground: "red" }));
+  }
+}, () => made.length === limits.maxSurfaces);
+conformance.throws("teletext.mosaic.max.past", "Teletext.mosaic", "one surface more is refused", "RangeError", () => tt.mosaic(12, 10, 1, 1, { foreground: "red" }), "MAX_SURFACES");
 made[0]?.remove();
-conformance.returns("teletext.mosaic.max.after-remove", "TeletextMosaicSurface.remove,Teletext.mosaic", "a removed surface frees its place", () => tt.mosaic(FIRST_SURFACE_ROW, 10, 1, 1, { foreground: "red" }));
+conformance.returns("teletext.mosaic.max.after-remove", "TeletextMosaicSurface.remove,Teletext.mosaic", "a removed surface frees its place", () => tt.mosaic(limits.firstRow, 1, 1, 1, { foreground: "red" }));
 conformance.finish();

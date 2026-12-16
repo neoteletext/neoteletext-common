@@ -4,9 +4,10 @@
 
 // Section 10.6.
 const MAX_TEXT_CHARS = 1_000;
-const MAX_MEASURE_STRINGS = 1_024;
-const MAX_WRAP_LINES = 8_192;
 const MAX_HOST_BYTES = 262_144;
+/** `MAX_MEASURE_STRINGS`, `MAX_WRAP_LINES`: set by the time one call takes (section 10.6; DEC-8338). */
+const MAX_MEASURE_STRINGS = 16_384;
+const MAX_WRAP_LINES = 16_384;
 /** Section 3.10: a teletext width is 1 to 80 cells, the widest grid of cells (NAPLPS's 80 columns). */
 const WIDEST_CELLS = 80;
 const text = nt.text;
@@ -44,10 +45,6 @@ conformance.returns("core.text.measure-cells", "NtText.measure", "widths in tele
   (widths) => JSON.stringify(widths) === JSON.stringify([0, 3, 12]));
 conformance.returns("core.text.measure-none", "NtText.measure", "no strings give no widths", () => Array.from(text.measure([])), (widths) => widths.length === 0);
 conformance.returns("core.text.measure-type", "NtText.measure", "measure gives a Float64Array", () => text.measure(["a"]), (widths) => widths instanceof Float64Array);
-conformance.returns("core.text.measure-bound", "NtText.measure", "MAX_MEASURE_STRINGS strings are taken", () => text.measure(new Array<string>(MAX_MEASURE_STRINGS).fill("a")).length,
-  (count) => count === MAX_MEASURE_STRINGS);
-conformance.throws("core.text.measure-past", "NtText.measure", "one string past MAX_MEASURE_STRINGS is a RangeError naming it", "RangeError",
-  () => text.measure(new Array<string>(MAX_MEASURE_STRINGS + 1).fill("a")), "MAX_MEASURE_STRINGS");
 conformance.throws("core.text.measure-bytes", "NtText.measure", "strings past MAX_HOST_BYTES together are a RangeError naming it", "RangeError",
   () => text.measure(["a".repeat(MAX_HOST_BYTES + 1)]), "MAX_HOST_BYTES");
 conformance.throws("core.text.measure-string-type", "NtText.measure", "a number among the strings is a wrong type, a TypeError", "TypeError", () => conformance.call(text, "measure", [1, 2]));
@@ -75,9 +72,6 @@ conformance.returns("core.text.wrap-widest", "NtText.wrap", "a width of 80 cells
 conformance.throws("core.text.wrap-zero", "NtText.wrap", "a width of 0 cells is a RangeError", "RangeError", () => text.wrap("abc", 0));
 conformance.throws("core.text.wrap-past", "NtText.wrap", "a width of 81 cells, one past the widest grid, is a RangeError", "RangeError", () => text.wrap("abc", WIDEST_CELLS + 1));
 conformance.throws("core.text.wrap-width-type", "NtText.wrap", "a width that is no number is a wrong type, a TypeError", "TypeError", () => conformance.call(text, "wrap", "abc", "5"));
-conformance.returns("core.text.wrap-lines-bound", "NtText.wrap", "MAX_WRAP_LINES lines are taken", () => text.wrap("a\n".repeat(MAX_WRAP_LINES - 1) + "a", 40).length / 2,
-  (count) => count === MAX_WRAP_LINES);
-conformance.throws("core.text.wrap-lines-past", "NtText.wrap", "one line past MAX_WRAP_LINES is a RangeError naming it", "RangeError", () => text.wrap("a\n".repeat(MAX_WRAP_LINES) + "a", 40), "MAX_WRAP_LINES");
 conformance.throws("core.text.wrap-bytes", "NtText.wrap", "a text past MAX_HOST_BYTES is a RangeError naming it", "RangeError", () => text.wrap("a".repeat(MAX_HOST_BYTES + 1), 40), "MAX_HOST_BYTES");
 
 // Section 8: nt.ui.grid on teletext is { 40, 23, 1, 23 }, frozen; nt.ui.keys(kind) gives the keys a kind uses.
@@ -101,4 +95,21 @@ for (const [kind, names] of KEYS) {
 }
 conformance.throws("core.ui.keys-unknown", "NtUi.keys", "a kind section 8 does not have is a TypeError", "TypeError", () => nt.ui.keys("no-such-kind"));
 
+// The bounds of a call's count each take a step of their own: a call at its bound is the most work one call does
+// (section 10.6), so no entry holds two.
+conformance.after(2, "core.text.measure-bound", () => {
+  conformance.returns("core.text.measure-bound", "NtText.measure", "MAX_MEASURE_STRINGS strings are taken", () => text.measure(new Array<string>(MAX_MEASURE_STRINGS).fill("a")).length,
+    (count) => count === MAX_MEASURE_STRINGS);
+});
+conformance.after(4, "core.text.measure-past", () => {
+  conformance.throws("core.text.measure-past", "NtText.measure", "one string past MAX_MEASURE_STRINGS is a RangeError naming it", "RangeError",
+    () => text.measure(new Array<string>(MAX_MEASURE_STRINGS + 1).fill("a")), "MAX_MEASURE_STRINGS");
+});
+conformance.after(6, "core.text.wrap-lines-bound", () => {
+  conformance.returns("core.text.wrap-lines-bound", "NtText.wrap", "MAX_WRAP_LINES lines are taken: a character a line at one cell", () => text.wrap("a".repeat(MAX_WRAP_LINES), 1).length / 2,
+    (count) => count === MAX_WRAP_LINES);
+});
+conformance.after(8, "core.text.wrap-lines-past", () => {
+  conformance.throws("core.text.wrap-lines-past", "NtText.wrap", "one line past MAX_WRAP_LINES is a RangeError naming it", "RangeError", () => text.wrap("a".repeat(MAX_WRAP_LINES + 1), 1), "MAX_WRAP_LINES");
+});
 conformance.finish();
