@@ -85,7 +85,8 @@ conformance.returns("naplps.stream.raw-art", "Naplps.paint", "solution 15's frag
 conformance.throws("naplps.stream.raw-rule1", "Naplps.paint", "rule 1: a byte of 8/0 or above is a TypeError", "TypeError", () => n.paint([{ op: "raw", bytes: new Uint8Array([0x80]) }]));
 conformance.throws("naplps.stream.raw-rule2", "Naplps.paint", "rule 2: DEF MACRO, ESC 4/0, is a TypeError", "TypeError", () => n.paint([{ op: "raw", bytes: new Uint8Array([ESC, 0x40, 0x41]) }]));
 conformance.throws("naplps.stream.raw-rule3", "Naplps.paint", "rule 3: CS, 0/12, is a TypeError", "TypeError", () => n.paint([{ op: "raw", bytes: new Uint8Array([0x0c]) }]));
-conformance.throws("naplps.stream.raw-rule3-blink", "Naplps.paint", "rule 3: the BLINK PDI, 3/15, is a TypeError", "TypeError", () => n.paint([{ op: "raw", bytes: new Uint8Array([SO, 0x3f, 0x41]) }]));
+conformance.returns("naplps.stream.raw-rule5-blink", "Naplps.paint", "rule 5: the BLINK PDI, 3/15, in the picture stream is taken", () => n.paint([{ op: "raw", bytes: new Uint8Array([SO, 0x3f, 0x41]) }]));
+conformance.throws("naplps.stream.raw-rule5-blink-macro", "Naplps.defineMacro", "rule 5: the BLINK PDI in a macro body is a TypeError", "TypeError", () => n.defineMacro("raw-blink", [{ op: "raw", bytes: new Uint8Array([SO, 0x3f, 0x41]) }]));
 conformance.throws("naplps.stream.raw-rule4", "Naplps.paint", "rule 4: RESET, 2/0, is a TypeError", "TypeError", () => n.paint([{ op: "raw", bytes: new Uint8Array([SO, 0x20, 0x7f, 0x7f]) }]));
 conformance.returns("naplps.stream.raw-rule5-stream", "Naplps.paint", "rule 5: WAIT in the picture stream is taken", () => n.paint([{ op: "raw", bytes: WAIT_HALF_SECOND }]));
 conformance.throws("naplps.stream.raw-rule5-macro", "Naplps.defineMacro", "rule 5: WAIT in a macro body is a TypeError", "TypeError", () => n.defineMacro("raw-wait", [{ op: "raw", bytes: WAIT_HALF_SECOND }]));
