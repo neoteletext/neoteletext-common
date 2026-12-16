@@ -171,13 +171,6 @@ sound.watch.removed-frozen all TODO-8069 adding or removing a watch sets every w
 sound.file.local all TODO-8140 a local sound's duration is taken from its object's sample count, not 0
 sound.stream.event-pause all TODO-8136 the decoder's keeper ignores a channel's stop, so the stream is never reported paused
 sound.stream.channel-stop-pauses all TODO-8136 the decoder's keeper ignores a channel's stop, so the stream is never reported paused
-gen.kind.synth106.setting.portamento.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
-gen.kind.synth106.setting.portamento_time.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
-gen.kind.synth60.setting.arpeggio.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
-gen.kind.synth60.setting.arpeggio_mode.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
-gen.kind.synth60.setting.arpeggio_range.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
-gen.kind.synth60.setting.arpeggio_rate.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
-gen.kind.synth60.setting.arpeggio_clock.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
 gen.kind.synth8.setting.key_mode.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
 gen.kind.synth8.setting.split_point.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
 gen.kind.synth8.setting.arpeggio.tracked all TODO-8128 the decoder reads a script's watched setting through the patch's fields only
@@ -188,11 +181,6 @@ gen.kind.synth8.setting.arpeggio_clock.tracked all TODO-8128 the decoder reads a
 instrument.synth6581.gate-type all TODO-8067 gate given a number is taken instead of refused
 instrument.synth6581.control-kept-after-set all TODO-8138 synth6581's copy of the registers ignores set, so sync loses the bits set wrote
 instrument.synth106.hold-type all TODO-8067 hold given a number is taken instead of refused
-instrument.synth106.portamento-on all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.synth106.portamento-law all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.synth106.arpeggio-on all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.synth106.arpeggio-mode-read all TODO-8128 a script's watch of a setting no patch holds reads 0
-instrument.synth106.arpeggio-range-read all TODO-8128 a script's watch of a setting no patch holds reads 0
 instrument.synth53.unison-type all TODO-8067 unison given a boolean is taken instead of refused
 instrument.synth8.start-key-mode all TODO-8128 a script's watch of a setting no patch holds reads 0
 instrument.synth8.start-split all TODO-8128 a script's watch of a setting no patch holds reads 0
