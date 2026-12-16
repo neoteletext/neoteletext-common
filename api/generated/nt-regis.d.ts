@@ -1007,8 +1007,9 @@ interface RegisLimits {
    */
   readonly maxFrames: 256;
   /**
-   * The largest paint rate T, in hundreds of work units a second (regis-v2.md, "Paint rate"; ANIM-15). Source: record,
-   * regis::limits::MAX_PAINT_RATE.
+   * The largest paint rate T, in units of `PAINT_RATE_UNIT`, 1,200 work units a second: T1 is a pen of 100 pixels a
+   * second, 100 points of a line at `POINT_COST` 12 units each (regis-v2.md, "Paint rate"; ANIM-15; DEC-6382 item 1).
+   * Source: record, regis::limits::MAX_PAINT_RATE.
    */
   readonly maxPaintRate: 32767;
   /**

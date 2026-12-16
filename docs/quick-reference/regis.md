@@ -141,7 +141,7 @@ A letter is a colour, not a location: the receiver uses "the closest match" (sec
 | `clip` | C | `{ x, y, width, height }` in its own coordinates |
 | `layer` | G | 0 to 3, top-level drawings only |
 | `frames` | F | 1 to 256 drawing ids |
-| `paintRate` | T | 0 at once, 1 to 32,767 hundreds of work units a second |
+| `paintRate` | T | 0 at once, 1 to 32,767 units of 1,200 work units a second (`PAINT_RATE_UNIT`): T1 is a pen of 100 pixels a second |
 | `label` | U | what a screen reader speaks |
 | `class`, `wheel` | (host) | class names for `set`, `on`, `hits`; wheel events |
 
