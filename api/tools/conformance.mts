@@ -41,9 +41,11 @@
 // every member needs a check of what it does. An entry of a limits card (the area `limits`) counts only when a check
 // uses the bound exactly, its id ending `.at-limit`, and another goes one past it, its id ending `.past-limit`
 // (DEC-8112 item 3); the generated check that the host publishes the card's figure (`gen.limits.`) does not count.
+// An entry the card marks informative (its field `informative` says why no script reaches the bound) needs neither,
+// may not be the subject of such a check, and is not listed in unexercised.txt (DEC-8343 item 2).
 //
 // After the summary line, `check` prints a table of the run by area, the areas `docs-build members` gives each member
-// (DEC-8112 item 2): the members declared, exercised, marked as not exercisable here and missing, and the checks
+// (DEC-8112 item 2): the members declared, exercised, informative, marked as not exercisable here and missing, and the checks
 // that passed, failed and failed as expected, each check counted in the area of the first member it names.
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -71,6 +73,9 @@ const LIMITS_AREA = "limits";
 const GENERATED_LIMIT_PREFIX = "gen.limits.";
 const AT_LIMIT_SUFFIX = ".at-limit";
 const PAST_LIMIT_SUFFIX = ".past-limit";
+/** The limits cards, whose entries marked informative no script reaches (DEC-8343 item 2). */
+const LIMITS_FOLDER = join(apiRoot, "limits");
+const LIMITS_CARD = /\.limits\.json$/;
 /** The table's row of checks that name no member. */
 const NO_AREA = "-";
 const ENVIRONMENTS = ["runner", "browser"] as const;
@@ -193,6 +198,16 @@ function marks(file: string): Map<string, Expected> {
   return out;
 }
 
+/** The limits cards' entries marked informative, as `docs-build members` names them: `RegisLimits.maxStagedBytes`. */
+function informativeEntries(): Set<string> {
+  const out = new Set<string>();
+  for (const file of readdirSync(LIMITS_FOLDER).filter((name) => LIMITS_CARD.test(name))) {
+    const card = JSON.parse(readFileSync(join(LIMITS_FOLDER, file), "utf8")) as { interface: string; entries: { name: string; informative?: string }[] };
+    for (const entry of card.entries) if (entry.informative !== undefined) out.add(`${card.interface}.${entry.name}`);
+  }
+  return out;
+}
+
 /** A log line of a check: `TICK CONTEXT LEVEL CONFORMANCE …` (the runner's `Log::line`). */
 const LINE = /^\d{6} (page|channel) log CONFORMANCE (PASS|FAIL|END) (.*)$/;
 const CHECK = /^(\S+) (\S+) (.*)$/;
@@ -202,6 +217,7 @@ function check(runsFolder: string, environment: Environment, only: ReadonlySet<s
   if (only !== undefined && list.length !== only.size) throw new SuiteError(`--only names a page the suite does not have: ${[...only].join(",")}`);
   const expected = marks("expected-failures.txt");
   const unexercisable = marks("unexercised.txt");
+  const informative = informativeEntries();
   const applies = (mark: Expected | undefined): boolean => mark !== undefined && (mark.environment === "all" || mark.environment === environment);
   const areaOf = new Map(readDeclared(apiRoot).members.map(([area, id]) => [id, area]));
   const declared = new Set(areaOf.keys());
@@ -254,6 +270,9 @@ function check(runsFolder: string, environment: Environment, only: ReadonlySet<s
         if (!declared.has(member)) problems.push(`${where}: check ${id} names ${member}, which no declaration declares`);
         else if (areaOf.get(member) === LIMITS_AREA) {
           if (id.startsWith(GENERATED_LIMIT_PREFIX)) continue;
+          if (informative.has(member) && (id.endsWith(AT_LIMIT_SUFFIX) || id.endsWith(PAST_LIMIT_SUFFIX))) {
+            problems.push(`${where}: check ${id} tests ${member} at or past its bound, but its card marks it informative: no script reaches it`);
+          }
           if (id.endsWith(AT_LIMIT_SUFFIX)) atLimit.add(member);
           if (id.endsWith(PAST_LIMIT_SUFFIX)) pastLimit.add(member);
         } else if (!id.startsWith(REFUSAL_PREFIX)) exercised.add(member);
@@ -286,7 +305,7 @@ function check(runsFolder: string, environment: Environment, only: ReadonlySet<s
     }
   }
   for (const member of atLimit) if (pastLimit.has(member)) exercised.add(member);
-  const missing = only === undefined ? [...declared].filter((member) => !exercised.has(member)).sort() : [];
+  const missing = only === undefined ? [...declared].filter((member) => !exercised.has(member) && !informative.has(member)).sort() : [];
   for (const member of missing) {
     if (applies(unexercisable.get(member))) continue;
     if (areaOf.get(member) !== LIMITS_AREA) problems.push(`coverage: no page exercises ${member}`);
@@ -297,13 +316,16 @@ function check(runsFolder: string, environment: Environment, only: ReadonlySet<s
   }
   for (const [member, mark] of unexercisable) {
     if (!declared.has(member)) problems.push(`unexercised.txt names ${member}, which no declaration declares`);
+    else if (informative.has(member)) problems.push(`unexercised.txt names ${member}, which its card marks informative with its reason; remove the line`);
     else if (only === undefined && applies(mark) && exercised.has(member)) problems.push(`unexercised.txt says no page can exercise ${member} until ${mark.todo}, but one does; remove the line`);
   }
   process.stdout.write(
     `${list.length} pages, ${passes} checks passed, ${failures} failed of which ${expectedSeen} are expected failures; ` +
-      (only === undefined ? `${declared.size - missing.length} of ${declared.size} declared members exercised\n` : `${exercised.size} declared members exercised by these pages\n`),
+      (only === undefined
+        ? `${declared.size - missing.length - informative.size} of ${declared.size} declared members exercised, ${informative.size} limits informative\n`
+        : `${exercised.size} declared members exercised by these pages\n`),
   );
-  process.stdout.write(areaTable(areaOf, only === undefined ? exercised : undefined, (member) => applies(unexercisable.get(member)), checksByArea));
+  process.stdout.write(areaTable(areaOf, only === undefined ? exercised : undefined, informative, (member) => applies(unexercisable.get(member)), checksByArea));
   if (problems.length > 0) throw new SuiteError(problems.join("\n"));
 }
 
@@ -311,24 +333,26 @@ function check(runsFolder: string, environment: Environment, only: ReadonlySet<s
 function areaTable(
   areaOf: ReadonlyMap<string, string>,
   exercised: ReadonlySet<string> | undefined,
+  informative: ReadonlySet<string>,
   unexercisable: (member: string) => boolean,
   checks: ReadonlyMap<string, { passed: number; failed: number; expected: number }>,
 ): string {
   const areas = [...new Set([...areaOf.values(), ...checks.keys()])];
-  const header = ["area", "members", "exercised", "not here", "missing", "passed", "failed", "expected"];
+  const header = ["area", "members", "exercised", "informative", "not here", "missing", "passed", "failed", "expected"];
   const rows: (string | number)[][] = [];
-  const total = [0, 0, 0, 0, 0, 0, 0];
+  const total = [0, 0, 0, 0, 0, 0, 0, 0];
   for (const area of areas) {
     const members = [...areaOf].filter(([, of]) => of === area).map(([member]) => member);
     const done = exercised === undefined ? 0 : members.filter((member) => exercised.has(member)).length;
-    const marked = members.filter((member) => !(exercised?.has(member) ?? false) && unexercisable(member)).length;
-    const lacking = exercised === undefined ? 0 : members.length - done - marked;
+    const told = members.filter((member) => informative.has(member)).length;
+    const marked = members.filter((member) => !(exercised?.has(member) ?? false) && !informative.has(member) && unexercisable(member)).length;
+    const lacking = exercised === undefined ? 0 : members.length - done - told - marked;
     const row = checks.get(area) ?? { passed: 0, failed: 0, expected: 0 };
-    const figures = [members.length, done, marked, lacking, row.passed, row.failed, row.expected];
+    const figures = [members.length, done, told, marked, lacking, row.passed, row.failed, row.expected];
     figures.forEach((figure, index) => (total[index] = (total[index] ?? 0) + figure));
-    rows.push([area, ...(exercised === undefined ? ["", "", "", ""] : figures.slice(0, 4)), ...figures.slice(4)]);
+    rows.push([area, ...(exercised === undefined ? ["", "", "", "", ""] : figures.slice(0, 5)), ...figures.slice(5)]);
   }
-  rows.push(["total", ...(exercised === undefined ? ["", "", "", ""] : total.slice(0, 4)), ...total.slice(4)]);
+  rows.push(["total", ...(exercised === undefined ? ["", "", "", "", ""] : total.slice(0, 5)), ...total.slice(5)]);
   const widths = header.map((title, column) => Math.max(title.length, ...rows.map((row) => String(row[column] ?? "").length)));
   const line = (cells: readonly (string | number)[]): string =>
     cells.map((cell, column) => (column === 0 ? String(cell).padEnd(widths[column] ?? 0) : String(cell).padStart(widths[column] ?? 0))).join("  ");

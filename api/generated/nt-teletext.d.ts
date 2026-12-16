@@ -975,8 +975,11 @@ interface TeletextLimits {
   readonly level15Triplets: 195;
   /**
    * `OBJECT_BODY_TRIPLETS`: an object on an object page is at most 507 triplets, the whole definition area (clause
-   * 13.1). A Local Object lies in `localEnhancementTriplets` instead, so at most 206 of its own. Source: standard, EN
-   * 300 706 clause 13.1; neoteletext_core::consts::OBJECT_BODY_TRIPLETS.
+   * 13.1). It bounds the channel's object pages, which a script names only by number. A Local Object lies in
+   * `localEnhancementTriplets` instead, so at most 206 of its own. Informative, no script reaches it: since DEC-7906
+   * item 1 a script defines only Local Objects, held to `localEnhancementTriplets` (206 triplets of their own), which
+   * refuses first (TODO-8173). Source: standard, EN 300 706 clause 13.1;
+   * neoteletext_core::consts::OBJECT_BODY_TRIPLETS.
    */
   readonly objectBodyTriplets: 507;
   /**
@@ -1056,7 +1059,9 @@ interface TeletextLimits {
   readonly maxSurfaces: 8;
   /**
    * `GRAPHICS_CHECK_UNITS`: the cells or pixels between the host's clock reads inside a long graphics call, a starting
-   * value (DEC-7699 item 10; script-api.md section 3.2). Source: decision, DEC-7699 item 10.
+   * value (DEC-7699 item 10; script-api.md section 3.2). It says how often the host reads its clock, not what a call
+   * may do. Informative, no script reaches it: a call of 4,096 units and one of 4,097 behave alike, and the moment of
+   * the read cannot be observed (TODO-8173). Source: decision, DEC-7699 item 10.
    */
   readonly graphicsCheckUnits: 4096;
 }

@@ -332,6 +332,11 @@ interface LimitEntry {
   value: number;
   description: string;
   source: { kind: "standard" | "record" | "receiver" | "host" | "decision"; reference: string };
+  /**
+   * Present when no script can reach the bound (a channel's own stream or the host meets it instead): why. The
+   * conformance suite then needs no check at and past it (DEC-8112 item 3, as DEC-8343 amends it).
+   */
+  informative?: string;
   rust?: { repository: string; file: string; constant: string };
 }
 
@@ -351,6 +356,9 @@ function readCard(name: Name | typeof SOUND_ONLY): LimitsCard | undefined {
     if (!CITATION.test(entry.description) && entry.rust === undefined && !/::/.test(entry.source.reference)) {
       throw new SchemaError(`${path}: ${entry.name} cites neither a clause, a record nor a Rust constant`);
     }
+    if (entry.informative !== undefined && (typeof entry.informative !== "string" || !CITATION.test(entry.informative))) {
+      throw new SchemaError(`${path}: ${entry.name} is informative without a reason that cites its record`);
+    }
   }
   return card;
 }
@@ -359,7 +367,8 @@ function cardDeclaration(card: LimitsCard): string {
   const lines = jsdoc(card.description, "");
   lines.push(`interface ${card.interface} {`);
   for (const entry of card.entries) {
-    lines.push(...jsdoc(`${entry.description} Source: ${entry.source.kind}, ${entry.source.reference}.`, "  "));
+    const informative = entry.informative === undefined ? "" : ` Informative, no script reaches it: ${entry.informative}`;
+    lines.push(...jsdoc(`${entry.description}${informative} Source: ${entry.source.kind}, ${entry.source.reference}.`, "  "));
     lines.push(`  readonly ${entry.name}: ${entry.value};`);
   }
   lines.push("}");
