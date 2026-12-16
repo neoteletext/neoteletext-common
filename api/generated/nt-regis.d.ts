@@ -942,6 +942,13 @@ interface RegisLimits {
    * item 3). Source: decision, DEC-7732 version 5 item 3.
    */
   readonly definableLocations: 7;
+  /**
+   * Bytes of the name `outputMap.define` keeps for a location (script-api.md section 6.3): `MAX_LABEL_BYTES` by name,
+   * the one length of a short name a script gives a thing. The host's bookkeeping, never sent to the renderer, charged
+   * its bytes to `MAX_HOST_STATE_BYTES`; a longer name is a `RangeError` naming `MAX_COLOUR_NAME_BYTES` (DEC-8338,
+   * limits audit R-6: it was 32, unpublished). Source: host, MAX_COLOUR_NAME_BYTES, script-api.md section 10.6.
+   */
+  readonly maxColourNameBytes: 255;
   /** The largest coordinate: a 16-bit signed value (section 1.3.3). Source: receiver, regis::limits::MAX_COORDINATE. */
   readonly maxCoordinate: 32767;
   /**
@@ -989,9 +996,9 @@ interface RegisLimits {
   /** Layers 0 to 3 of top-level drawings (regis-v2.md, "Layers"; ANIM-12). Source: record, regis::limits::LAYERS. */
   readonly layers: 4;
   /**
-   * Entries of a frame list, F: the frames the rule table's animation operations can name, 0 to its `MAX_FRAME` (255),
-   * which the renderer's `MAX_FRAME_ENTRIES` equals (regis-v2.md; ANIM-6's one-byte frame number). Source: record,
-   * regis::limits::MAX_FRAME_ENTRIES.
+   * Entries of a frame list, F: the renderer's `MAX_FRAME_ENTRIES`, by name (regis-v2.md), every one of which the rule
+   * table's animation operations can name, frames 0 to its `MAX_FRAME` (255; ANIM-6's one-byte frame number). A longer
+   * list is a `RangeError` naming `MAX_FRAME_ENTRIES` (TODO-8127). Source: record, regis::limits::MAX_FRAME_ENTRIES.
    */
   readonly maxFrames: 256;
   /**
@@ -1020,7 +1027,8 @@ interface RegisLimits {
    */
   readonly maxPositionStack: 16;
   /**
-   * Entries of the text control stack, T(B) and T(E) (section 7.10, which gives no depth). Source: receiver,
+   * Entries of the text control stack, T(B) and T(E) (section 7.10, which gives no depth). The save past it, wherever
+   * it is written, is a `RangeError` naming `MAX_TEXT_STACK` (TODO-8123). Source: receiver,
    * regis::limits::MAX_TEXT_STACK.
    */
   readonly maxTextStack: 16;
@@ -1030,10 +1038,20 @@ interface RegisLimits {
    */
   readonly maxFillVertices: 4096;
   /**
-   * Bytes of one quoted string after encoding, of a label and of the title (section 7.2; DEC-7745). Source: receiver,
-   * regis::limits::MAX_STRING_BYTES.
+   * Bytes of one quoted string after encoding, of a label and of the title (section 7.2; DEC-7745). Typed text of
+   * printable ASCII in alphabet 0 is written as several strings each within it, so a script's text is not held to it
+   * (script-api.md section 6.5; TODO-8119 option 2); ReGIS text, raw fragments and macrograph bodies a script writes
+   * are, string by string. Source: receiver, regis::limits::MAX_STRING_BYTES.
    */
   readonly maxStringBytes: 1024;
+  /**
+   * Characters of one string of typed text written in the provided character sets (a language named, or characters
+   * outside printable ASCII): the engine's longest run of picture text, `MAX_TEXT_CHARS` (script-api.md sections 6.5,
+   * 6.7 and 10.6). Printable ASCII with no language named is drawn in alphabet 0, never becomes picture text and is not
+   * held to it (TODO-8119 option 2, limits audit R-8). Source: record,
+   * neoteletext_formats::picture_text::MAX_PART_CHARACTERS.
+   */
+  readonly maxTextChars: 1000;
   /**
    * Pattern Multiplication, W(P n(M m)): "The minimum value is 1, the maximum value is 16" (section 3.2.3). Source:
    * standard, regis::limits::MAX_PATTERN_MULTIPLIER.
@@ -1062,10 +1080,11 @@ interface RegisLimits {
    */
   readonly maxPoints: 4096;
   /**
-   * Bytes of a drawing's or a macrograph's id, `NtId` (script-api.md section 3.9; section 10.6, `MAX_ID_BYTES`).
-   * Source: host, MAX_ID_BYTES, script-api.md section 10.6.
+   * Bytes of a drawing's or a macrograph's id, `NtId` (script-api.md section 3.9; section 10.6, `MAX_ID_BYTES`): the
+   * longest label, `MAX_LABEL_BYTES`, one bound for every renderer and the components (DEC-8338, limits audit R-10: it
+   * was 64). The host's own, never sent to the renderer. Source: host, MAX_ID_BYTES, script-api.md section 10.6.
    */
-  readonly maxIdBytes: 64;
+  readonly maxIdBytes: 255;
 }
 
 // ---------------------------------------------------------------- signatures: ReGIS text (DEC-7818)

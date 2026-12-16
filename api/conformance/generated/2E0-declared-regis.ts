@@ -7,6 +7,7 @@ conformance.equal("gen.limits.RegisLimits.width", "RegisLimits.width,Regis.limit
 conformance.equal("gen.limits.RegisLimits.height", "RegisLimits.height,Regis.limits", "nt.regis.limits.height is the card's 540", nt.regis.limits.height, 540);
 conformance.equal("gen.limits.RegisLimits.outputMapLocations", "RegisLimits.outputMapLocations,Regis.limits", "nt.regis.limits.outputMapLocations is the card's 16", nt.regis.limits.outputMapLocations, 16);
 conformance.equal("gen.limits.RegisLimits.definableLocations", "RegisLimits.definableLocations,Regis.limits", "nt.regis.limits.definableLocations is the card's 7", nt.regis.limits.definableLocations, 7);
+conformance.equal("gen.limits.RegisLimits.maxColourNameBytes", "RegisLimits.maxColourNameBytes,Regis.limits", "nt.regis.limits.maxColourNameBytes is the card's 255", nt.regis.limits.maxColourNameBytes, 255);
 conformance.equal("gen.limits.RegisLimits.maxCoordinate", "RegisLimits.maxCoordinate,Regis.limits", "nt.regis.limits.maxCoordinate is the card's 32767", nt.regis.limits.maxCoordinate, 32767);
 conformance.equal("gen.limits.RegisLimits.maxDrawingNumber", "RegisLimits.maxDrawingNumber,Regis.limits", "nt.regis.limits.maxDrawingNumber is the card's 65535", nt.regis.limits.maxDrawingNumber, 65535);
 conformance.equal("gen.limits.RegisLimits.maxContentsBytes", "RegisLimits.maxContentsBytes,Regis.limits", "nt.regis.limits.maxContentsBytes is the card's 4194304", nt.regis.limits.maxContentsBytes, 4194304);
@@ -26,12 +27,13 @@ conformance.equal("gen.limits.RegisLimits.maxPositionStack", "RegisLimits.maxPos
 conformance.equal("gen.limits.RegisLimits.maxTextStack", "RegisLimits.maxTextStack,Regis.limits", "nt.regis.limits.maxTextStack is the card's 16", nt.regis.limits.maxTextStack, 16);
 conformance.equal("gen.limits.RegisLimits.maxFillVertices", "RegisLimits.maxFillVertices,Regis.limits", "nt.regis.limits.maxFillVertices is the card's 4096", nt.regis.limits.maxFillVertices, 4096);
 conformance.equal("gen.limits.RegisLimits.maxStringBytes", "RegisLimits.maxStringBytes,Regis.limits", "nt.regis.limits.maxStringBytes is the card's 1024", nt.regis.limits.maxStringBytes, 1024);
+conformance.equal("gen.limits.RegisLimits.maxTextChars", "RegisLimits.maxTextChars,Regis.limits", "nt.regis.limits.maxTextChars is the card's 1000", nt.regis.limits.maxTextChars, 1000);
 conformance.equal("gen.limits.RegisLimits.maxPatternMultiplier", "RegisLimits.maxPatternMultiplier,Regis.limits", "nt.regis.limits.maxPatternMultiplier is the card's 16", nt.regis.limits.maxPatternMultiplier, 16);
 conformance.equal("gen.limits.RegisLimits.maxCellSide", "RegisLimits.maxCellSide,Regis.limits", "nt.regis.limits.maxCellSide is the card's 2560", nt.regis.limits.maxCellSide, 2560);
 conformance.equal("gen.limits.RegisLimits.firstProvidedAlphabet", "RegisLimits.firstProvidedAlphabet,Regis.limits", "nt.regis.limits.firstProvidedAlphabet is the card's 100", nt.regis.limits.firstProvidedAlphabet, 100);
 conformance.equal("gen.limits.RegisLimits.providedSets", "RegisLimits.providedSets,Regis.limits", "nt.regis.limits.providedSets is the card's 55", nt.regis.limits.providedSets, 55);
 conformance.equal("gen.limits.RegisLimits.maxPoints", "RegisLimits.maxPoints,Regis.limits", "nt.regis.limits.maxPoints is the card's 4096", nt.regis.limits.maxPoints, 4096);
-conformance.equal("gen.limits.RegisLimits.maxIdBytes", "RegisLimits.maxIdBytes,Regis.limits", "nt.regis.limits.maxIdBytes is the card's 64", nt.regis.limits.maxIdBytes, 64);
+conformance.equal("gen.limits.RegisLimits.maxIdBytes", "RegisLimits.maxIdBytes,Regis.limits", "nt.regis.limits.maxIdBytes is the card's 255", nt.regis.limits.maxIdBytes, 255);
 const receiver0 = nt.regis;
 const receiver1 = nt.regis.outputMap;
 const receiver2 = nt.regis.animation;

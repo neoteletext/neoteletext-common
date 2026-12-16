@@ -3,7 +3,7 @@
 // Ticks: 60
 const g = nt.regis;
 /** Section 10.6: an id's bytes, a label's bytes, a frame list's entries, the paint rate. */
-const MAX_ID_BYTES = 64;
+const MAX_ID_BYTES = 255;
 const MAX_LABEL_BYTES = 255;
 const MAX_FRAME_ENTRIES = 256;
 const MAX_PAINT_RATE = 32767;
@@ -46,8 +46,8 @@ conformance.returns("regis.drawing.group", DRAWING, "a drawing with no contents 
 }
 conformance.returns("regis.drawing.id-max", DRAWING, "an id of MAX_ID_BYTES bytes", () => g.drawing("i".repeat(MAX_ID_BYTES)));
 conformance.throws("regis.drawing.id-past", DRAWING, "an id one byte past MAX_ID_BYTES is a RangeError naming it", "RangeError", () => g.drawing("i".repeat(MAX_ID_BYTES + 1)), "MAX_ID_BYTES");
-conformance.returns("regis.drawing.id-utf8-max", DRAWING, "an id is counted in bytes of UTF-8: 32 two-byte letters fit", () => g.drawing("é".repeat(MAX_ID_BYTES / 2)));
-conformance.throws("regis.drawing.id-utf8-past", DRAWING, "33 two-byte letters pass MAX_ID_BYTES", "RangeError", () => g.drawing("è".repeat(MAX_ID_BYTES / 2 + 1)), "MAX_ID_BYTES");
+conformance.returns("regis.drawing.id-utf8-max", DRAWING, "an id is counted in bytes of UTF-8: 127 two-byte letters fit", () => g.drawing("é".repeat(Math.floor(MAX_ID_BYTES / 2))));
+conformance.throws("regis.drawing.id-utf8-past", DRAWING, "128 two-byte letters pass MAX_ID_BYTES", "RangeError", () => g.drawing("è".repeat(Math.floor(MAX_ID_BYTES / 2) + 1)), "MAX_ID_BYTES");
 refused("regis.drawing.id-empty", DRAWING, "an empty id is refused: an id is 1 to MAX_ID_BYTES bytes", () => g.drawing(""));
 refused("regis.drawing.id-class", DRAWING, "an id starting with a full stop is refused (section 3.9)", () => g.drawing(".dot"));
 conformance.throws("regis.drawing.id-type", DRAWING, "an id that is not a string is a TypeError", "TypeError", () => conformance.call(g, "drawing", 7));

@@ -80,9 +80,9 @@ conformance.throws("regis.raw.wrong-type", DRAWING, "raw that is not a string is
 // ---------------------------------------------------------------- typed contents and their bounds (sections 6.5 and 6.6)
 
 conformance.returns("regis.typed.text-max", DRAWING, "typed text of MAX_STRING_BYTES after encoding (section 6.5)", () => draw([{ text: "a".repeat(MAX_STRING_BYTES) }]));
-conformance.throws("regis.typed.text-past", DRAWING, "typed text one byte past MAX_STRING_BYTES is a RangeError naming it", "RangeError", () => draw([{ text: "a".repeat(MAX_STRING_BYTES + 1) }]), "MAX_STRING_BYTES");
+conformance.returns("regis.typed.text-past", DRAWING, "plain typed text past MAX_STRING_BYTES, and past MAX_TEXT_CHARS, is written as several strings (section 6.5; TODO-8119 option 2)", () => draw([{ text: "a".repeat(4 * MAX_STRING_BYTES + 1) }]));
 conformance.returns("regis.typed.quotes-max", DRAWING, "quotes count doubled: MAX_STRING_BYTES / 2 quotes fit (section 6.5, 'after encoding')", () => draw([{ text: "'".repeat(MAX_STRING_BYTES / 2) }]));
-conformance.throws("regis.typed.quotes-past", DRAWING, "one quote more passes MAX_STRING_BYTES after encoding", "RangeError", () => draw([{ text: "'".repeat(MAX_STRING_BYTES / 2 + 1) }]), "MAX_STRING_BYTES");
+conformance.returns("regis.typed.quotes-past", DRAWING, "one quote more is written as a second string, each within MAX_STRING_BYTES after encoding (section 6.5)", () => draw([{ text: "'".repeat(MAX_STRING_BYTES / 2 + 1) }]));
 conformance.returns("regis.typed.coordinate-max", DRAWING, "an absolute coordinate of MAX_COORDINATE (section 6.6)", () => draw([{ position: [[MAX_COORDINATE, 0]] }]));
 conformance.throws("regis.typed.coordinate-past", DRAWING, "MAX_COORDINATE + 1 is a RangeError naming it (section 6.6)", "RangeError", () => draw([{ position: [[MAX_COORDINATE + 1, 0]] }]), "MAX_COORDINATE");
 conformance.returns("regis.typed.coordinate-zero", DRAWING, "an absolute coordinate of 0", () => draw([{ position: [[0, 0]] }]));
