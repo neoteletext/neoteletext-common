@@ -5,8 +5,7 @@
  * The audio API's bounds, `nt.sound.limits` (script-api.md sections 3.5.15 and 10.6; DEC-8301 item 6): each with its
  * value, the record or decision it comes from, and the Rust constant that defines it where one exists, so that a page
  * draws a speed control's ends, an equaliser's sliders and a spectrum's bars from the host's figures and writes no
- * number by hand. The constants of DEC-8300 items 5 to 7 are named in the card once the engine and the browser define
- * them (TODO-8289 to TODO-8294).
+ * number by hand.
  */
 interface SoundLimits {
   /**
