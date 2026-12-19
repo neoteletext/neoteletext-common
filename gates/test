@@ -11,6 +11,9 @@ unset $(git rev-parse --local-env-vars)
 gates="$(cd "$(dirname "$0")" && pwd)"
 gate="${GATE_UNDER_TEST:-$gates/gate.sh}"
 work="$(mktemp -d)"
+# The tests start gates; none may wait on a real gate holding the machine's lock.
+export NEOTELETEXT_GATE_LOCK="$work/gate.lock"
+export NEOTELETEXT_DISK_FLOOR_GB=0
 trap 'rm -rf "$work"' EXIT
 failures=0
 
@@ -316,6 +319,214 @@ expect passes "a listed line with another repository's spelling of a device" nam
 expect passes "the entry that lists it" names scripts/check.sh "    --line 'src/a.rs:let chip = Syn""th6581::new();'"
 expect passes "the device names in lower case" names src/a.ts "synth7, synthd, synth808Pattern, tapeecho, Codec::synth53"
 expect passes "a domain that holds a maker's name" names data/list.dat "f${MAKER,,}.no"
+
+
+# TODO-8434: the tiered gate. $1 is the body of a check script's steps, run in
+# a throwaway repository committed with one source file; prints the folder.
+tiered_repository() {
+    local repository="$work/tiered-$RANDOM$RANDOM"
+    mkdir -p "$repository/scripts" "$repository/src" "$repository/gates"
+    git -C "$repository" init -q
+    git -C "$repository" config user.email test@example.invalid
+    git -C "$repository" config user.name test
+    cp "$gate" "$repository/scripts/gate.sh"
+    : >"$repository/gates/gate.sh"
+    {
+        printf '#!/usr/bin/env bash\nset -euo pipefail\ncd "$(dirname "$0")/.."\nreadonly CHECKED_PATHS=(src)\n'
+        printf '. scripts/gate.sh\nsay() { echo "$1" >>"$LOG"; }\ncommit_steps() { :; }\n%s\ngate_main "$@"\n' "$1"
+    } >"$repository/scripts/check.sh"
+    chmod +x "$repository/scripts/check.sh"
+    printf 'code\n' >"$repository/src/a"
+    git -C "$repository" add .
+    git -C "$repository" commit -qm first
+    printf '%s' "$repository"
+}
+# Runs the tier $2 of the repository $1, its output in $work/tiered-output.
+run_tier() {
+    (cd "$1" && scripts/check.sh "$2" "$(git rev-parse HEAD)") >"$work/tiered-output" 2>&1
+}
+log_is() { [[ "$(tr '\n' ' ' <"$LOG")" == "$1 " ]]; }
+
+resume_steps='
+a_step() { step a; say a; }
+b_step() { step b; say b; [[ -f "$GOOD" ]] || fail "b is broken"; }
+push_steps() { run_step a - a_step; run_step b - b_step; }'
+resuming() {
+    local repository
+    repository="$(tiered_repository "$resume_steps")"
+    export LOG="$work/resume.log" GOOD="$work/resume.good"
+    rm -f "$LOG" "$GOOD"
+    run_tier "$repository" push && return 1
+    [[ ! -f "$repository/.git/gate-passed-push" ]] || return 1
+    touch "$GOOD"
+    run_tier "$repository" push || return 1
+    [[ -f "$repository/.git/gate-passed-push" ]] && log_is "a b b"
+}
+expect passes "a rerun on the same tree resumes at the step that failed" resuming
+changed_tree_runs_all() {
+    local repository
+    repository="$(tiered_repository "$resume_steps")"
+    export LOG="$work/changed.log" GOOD="$work/changed.good"
+    rm -f "$LOG"
+    touch "$GOOD"
+    run_tier "$repository" push || return 1
+    printf 'changed\n' >"$repository/src/a"
+    git -C "$repository" commit -qam second
+    run_tier "$repository" push || return 1
+    log_is "a b a b"
+}
+expect passes "a changed tree runs every step again" changed_tree_runs_all
+no_hand_written_pass() {
+    local repository
+    repository="$(tiered_repository "$resume_steps")"
+    export LOG="$work/hand.log" GOOD="$work/hand.good"
+    rm -f "$LOG" "$GOOD"
+    run_tier "$repository" push || true
+    # A pass copied from another tree is no pass.
+    printf '0000 0000\n' >"$repository/.git/gate-step-passes/b"
+    touch "$GOOD"
+    run_tier "$repository" push || return 1
+    log_is "a b b"
+}
+expect passes "a pass of another tree is not honoured" no_hand_written_pass
+
+independent_steps='
+bad_step() { step bad; say bad; fail "bad broke"; }
+other_step() { step other; say other; }
+needy_step() { step needy; say needy; }
+push_steps() { run_step bad - bad_step; run_step other - other_step; run_step needy bad needy_step; }'
+continues_past_a_failure() {
+    local repository
+    repository="$(tiered_repository "$independent_steps")"
+    export LOG="$work/continue.log"
+    rm -f "$LOG"
+    run_tier "$repository" push && return 1
+    log_is "bad other" && grep -qF "failed:  bad: bad broke" "$work/tiered-output" &&
+        grep -qF "not run: needy (needs bad)" "$work/tiered-output" && [[ ! -f "$repository/.git/gate-passed-push" ]]
+}
+expect passes "a failure does not stop the steps that do not need it; all are reported" continues_past_a_failure
+
+order_steps='
+quick_steps() { run_step quick - quick_step; }
+quick_step() { step quick; say quick; }
+commit_steps() { say commit; }
+push_steps() { run_step shapes commit shapes_step; }
+shapes_step() { step shapes; say shapes; }'
+quick_runs_first() {
+    local repository
+    repository="$(tiered_repository "$order_steps")"
+    export LOG="$work/order.log"
+    rm -f "$LOG"
+    run_tier "$repository" push || return 1
+    log_is "quick commit shapes"
+}
+expect passes "the quick steps run before the commit steps and the builds" quick_runs_first
+
+gap_steps='
+REQUIRED_CHECKOUTS=(engine="$WORK/no-such-engine")
+REQUIRED_FILES=("$WORK/no-such-reference")
+REQUIRED_ENV=(NEOTELETEXT_TEST_NO_SUCH_VARIABLE)
+push_steps() { run_step a - a_step; }
+a_step() { say ran; }'
+precheck_lists_every_gap() {
+    local repository
+    repository="$(tiered_repository "$gap_steps")"
+    export LOG="$work/gaps.log" WORK="$work"
+    rm -f "$LOG"
+    run_tier "$repository" push && return 1
+    [[ ! -e "$LOG" ]] && grep -qF "sibling checkout engine is missing" "$work/tiered-output" &&
+        grep -qF "reference file $work/no-such-reference is missing" "$work/tiered-output" &&
+        grep -qF "NEOTELETEXT_TEST_NO_SUCH_VARIABLE is not set" "$work/tiered-output"
+}
+expect passes "the pre-check lists every gap and runs nothing" precheck_lists_every_gap
+precheck_disk_floor() {
+    local repository
+    repository="$(tiered_repository 'push_steps() { :; }')"
+    NEOTELETEXT_DISK_FLOOR_GB=100000000 run_tier "$repository" push && return 1
+    grep -qF "under the floor of 100000000 GB" "$work/tiered-output"
+}
+expect passes "the pre-check refuses a disk under the floor" precheck_disk_floor
+
+lock_steps='push_steps() { run_step a - a_step; }
+a_step() { say ran; env | grep ^NEOTELETEXT_GATE_HOLDER= >>"$LOG"; }'
+lock_refuses_a_second_gate() {
+    local repository holder
+    repository="$(tiered_repository "$lock_steps")"
+    export LOG="$work/lock.log"
+    rm -f "$LOG"
+    sleep 60 &
+    holder=$!
+    mkdir "$NEOTELETEXT_GATE_LOCK"
+    printf '%s\n' "$holder" >"$NEOTELETEXT_GATE_LOCK/pid"
+    local refused=1
+    if ! run_tier "$repository" push; then refused=0; fi
+    local nested=1
+    if NEOTELETEXT_GATE_HOLDER="$holder" run_tier "$repository" push; then nested=0; fi
+    kill "$holder"
+    wait "$holder" 2>/dev/null || true
+    # The holder gone, its lock is taken over and released at the end.
+    rm -f "$repository"/.git/gate-passed-*
+    local after=1
+    if run_tier "$repository" push && [[ ! -e "$NEOTELETEXT_GATE_LOCK" ]]; then after=0; fi
+    rm -rf "$NEOTELETEXT_GATE_LOCK"
+    [[ "$refused" -eq 0 && "$nested" -eq 0 && "$after" -eq 0 ]]
+}
+expect passes "one gate at a time: a second is refused, the holder's own child is let in, a dead holder's lock is taken over" lock_refuses_a_second_gate
+lock_is_refused_with_its_reason() {
+    local repository holder
+    repository="$(tiered_repository "$lock_steps")"
+    export LOG="$work/lock2.log"
+    sleep 60 &
+    holder=$!
+    mkdir "$NEOTELETEXT_GATE_LOCK"
+    printf '%s\n' "$holder" >"$NEOTELETEXT_GATE_LOCK/pid"
+    run_tier "$repository" push || true
+    kill "$holder"
+    wait "$holder" 2>/dev/null || true
+    rm -rf "$NEOTELETEXT_GATE_LOCK"
+    grep -qF "another gate is running on this machine" "$work/tiered-output"
+}
+expect passes "the refusal says another gate is running" lock_is_refused_with_its_reason
+
+sequence_steps='
+linux_host=local
+full_steps() { step local; sleep 1; say local; }
+linux_steps() { step linux; say linux; }'
+halves_run_in_sequence() {
+    local repository
+    repository="$(tiered_repository "$sequence_steps")"
+    export LOG="$work/sequence.log"
+    rm -f "$LOG"
+    run_tier "$repository" full || return 1
+    log_is "local linux"
+}
+if [[ "$(uname -s)" == Linux ]]; then
+    expect passes "the Linux half runs after the local half, not alongside it" halves_run_in_sequence
+fi
+
+host_gets_the_common_folder() {
+    local home="$work/home-$RANDOM$RANDOM" got
+    mkdir -p "$home/runtime"
+    chmod 700 "$home/runtime"
+    got="$(
+        export HOME="$home" XDG_RUNTIME_DIR="$home/runtime" NEOTELETEXT_COMMON="$work/the-common" HOST_KEEP=kept
+        HOST_ENV=(HOST_KEEP)
+        linux_host=local
+        # shellcheck source=/dev/null
+        . "$gate" && on_host 'printf "%s %s" "${NEOTELETEXT_COMMON-unset}" "${HOST_KEEP-unset}"'
+    )" || return 1
+    [[ "$got" == "$work/the-common kept" ]]
+}
+expect passes "the Linux half is given neoteletext-common and the variables named for it" host_gets_the_common_folder
+
+fuzz_corpus_is_empty() {
+    local folder
+    mkdir -p "$work/fz/target/fuzz-work/t"
+    touch "$work/fz/target/fuzz-work/t/leftover"
+    folder="$(. "$gate" && fuzz_work_corpus "$work/fz" t)"
+    [[ -d "$folder" && -z "$(ls -A "$folder")" ]]
+}
+expect passes "a fuzz target's working corpus starts empty" fuzz_corpus_is_empty
 
 [[ "$failures" -eq 0 ]] || {
     printf '%d failed\n' "$failures" >&2
