@@ -376,6 +376,18 @@ changed_tree_runs_all() {
     log_is "a b a b"
 }
 expect passes "a changed tree runs every step again" changed_tree_runs_all
+reworded_commit_resumes() {
+    local repository
+    repository="$(tiered_repository "$resume_steps")"
+    export LOG="$work/reworded.log" GOOD="$work/reworded.good"
+    rm -f "$LOG" "$GOOD"
+    run_tier "$repository" push && return 1
+    git -C "$repository" commit -q --amend -m "first, reworded"
+    touch "$GOOD"
+    run_tier "$repository" push || return 1
+    log_is "a b b"
+}
+expect passes "a reworded commit of the same tree resumes at the step that failed" reworded_commit_resumes
 no_hand_written_pass() {
     local repository
     repository="$(tiered_repository "$resume_steps")"
