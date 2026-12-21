@@ -519,6 +519,40 @@ host_gets_the_common_folder() {
 }
 expect passes "the Linux half is given neoteletext-common and the variables named for it" host_gets_the_common_folder
 
+host_steps='
+linux_host=no-such-host.invalid
+push_steps() { run_step a - a_step; }
+a_step() { say ran; }
+linux_steps() { step linux; say linux; }'
+push_needs_no_host() {
+    local repository
+    repository="$(tiered_repository "$host_steps")"
+    export LOG="$work/nohost.log"
+    rm -f "$LOG"
+    run_tier "$repository" push || return 1
+    log_is "ran"
+}
+expect passes "a push gate does not look for a Linux host it will not reach" push_needs_no_host
+full_needs_the_host() {
+    local repository
+    repository="$(tiered_repository "$host_steps")"
+    export LOG="$work/fullhost.log"
+    rm -f "$LOG"
+    run_tier "$repository" full && return 1
+    [[ ! -e "$LOG" ]] && grep -qF "no-such-host.invalid is unreachable" "$work/tiered-output"
+}
+expect passes "a full gate looks for its Linux host before anything runs" full_needs_the_host
+push_host_when_declared() {
+    local repository
+    repository="$(tiered_repository "PUSH_USES_HOST=true
+$host_steps")"
+    export LOG="$work/pushhost.log"
+    rm -f "$LOG"
+    run_tier "$repository" push && return 1
+    [[ ! -e "$LOG" ]] && grep -qF "no-such-host.invalid is unreachable" "$work/tiered-output"
+}
+expect passes "a push whose steps reach the Linux host looks for it first" push_host_when_declared
+
 fuzz_corpus_is_empty() {
     local folder
     mkdir -p "$work/fz/target/fuzz-work/t"

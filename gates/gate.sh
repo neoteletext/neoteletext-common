@@ -20,7 +20,8 @@
 #   quick_steps     the cheap checks (advisories, licences, unused
 #                   dependencies, replay of the fuzz regressions), run first
 #   REQUIRED_CHECKOUTS (name=path), REQUIRED_FILES, REQUIRED_ENV,
-#   REQUIRED_HOST_PATHS, REQUIRED_HOST_TOOLS, DISK_PATHS, disk_floor_gb and
+#   REQUIRED_HOST_PATHS, REQUIRED_HOST_TOOLS, DISK_PATHS, disk_floor_gb,
+#   PUSH_USES_HOST (true where a push's steps reach the Linux host) and
 #   precheck_more (which calls gap): what the pre-check looks for
 #   HOST_ENV        names of environment variables passed to the Linux half
 # A tiered step is declared `run_step ID AFTER FUNCTION [ARGUMENT]...`, AFTER
@@ -431,7 +432,11 @@ precheck() {
             gap "$path has $((free_kb / 1024 / 1024)) GB free, under the floor of $(floor_gb) GB"
         fi
     done
-    if defined linux_steps; then precheck_host; fi
+    # The Linux host is looked for only by a gate that will reach it: a full
+    # gate, and a push where the repository's quick steps run there. A push
+    # of the browser needs no Linux host, and an unreachable one must not
+    # stop it.
+    if defined linux_steps && [[ "$mode" == full || "${PUSH_USES_HOST:-}" == true ]]; then precheck_host; fi
     if defined precheck_more; then precheck_more; fi
     [[ "${#gaps[@]}" -eq 0 ]] && return 0
     printf '\n== the pre-check found %d gap(s); nothing has been run:\n' "${#gaps[@]}" >&2
