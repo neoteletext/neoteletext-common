@@ -122,7 +122,7 @@ neoteletext-script-run run CHANNEL_OR_FILE [--page NNN[/SSSS]] [--ticks N] [--pa
 
 Its date is fixed at 1 January 2027, 00:00 UTC, so a run is the same every time.
 
-`render` plays a page to keep its sound, its pictures or a video, for a person rather than a test: `neoteletext-script-run render --help` prints its whole help. It takes a channel's folder, a page in it (`~/channels/hackaday/127`), a channel on the web, or a page file; `--keys "Enter, 2, 6"` presses keys in turn; it stops after `--length 90s`, once the page has fallen silent (`--until-silent`, the default) or once the keys are given (`--until-end`); and it keeps `--audio FILE.wav` or `.flac`, `--frames DIR` at `--frame-rate N`, or `--video FILE`, which needs ffmpeg.
+`render` plays a page to keep its sound, its pictures or a video, for a person rather than a test: `neoteletext-script-run render --help` prints its whole help. It takes a channel's folder, a page in it (`~/channels/news/127`), a channel on the web, or a page file; `--keys "Enter, 2, 6"` presses keys in turn; it stops after `--length 90s`, once the page has fallen silent (`--until-silent`, the default) or once the keys are given (`--until-end`); and it keeps `--audio FILE.wav` or `.flac`, `--frames DIR` at `--frame-rate N`, or `--video FILE`, which needs ffmpeg.
 
 **Confinement.** The runner confines a script as the browser does. On Ubuntu that needs a user namespace, which only a program the AppArmor profile covers may make; the profile covers the browser checkout's own `native/target/`. When confinement fails it runs nothing:
 

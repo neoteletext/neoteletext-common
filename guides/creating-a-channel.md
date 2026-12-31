@@ -736,12 +736,12 @@ A key is a page, `NNN`, or one sub-page, `NNN/SSSS`, in capitals, and names exac
 
 `scripts.channel` in `channel.ttx` names the **channel-level script**. It starts when a tab opens the channel, before the first page's own script, and lives on while the viewer moves from page to page, until the tab leaves the channel. It is where a channel keeps what outlasts a page: a player that plays on across pages, a count, a mark on every page.
 
-- Its manifest names no renderer: `/*! nt {"api":3,"stream":true} */` is neoteletext-channel-hackaday's.
+- Its manifest names no renderer: `/*! nt {"api":3,"stream":true} */` is one that streams sound.
 - It hears `pageshow` and `pagehide` as the viewer moves, and the page's input after the page's own script.
 - It draws only in the overlay layer, layer 3, of the page shown, in that page's renderer: teletext sprites and controls, ReGIS drawings, NAPLPS objects. What it drew goes with the page, so it draws again on every `pageshow`.
 - It shares state with page scripts only through `nt.shared`.
 
-neoteletext-channel-scriptdemo's `pages/channel.ts` counts the pages opened in `nt.shared` and keeps a clock in the top right corner of every page; neoteletext-channel-hackaday's plays the podcast on across pages.
+neoteletext-channel-scriptdemo's `pages/channel.ts` counts the pages opened in `nt.shared` and keeps a clock in the top right corner of every page; a podcast channel's can play an episode on across pages.
 
 **A channel with `push` in `channel.ttx` runs no script at all.** `push` made a channel live on the retired server, and its `scripts` member is then ignored and the fact logged. No channel has `push` now; leave it out.
 
@@ -751,7 +751,7 @@ The channels write their scripts in TypeScript and build them into the channel's
 
 **Each page compiled alone,** as neoteletext-channel-scriptdemo does and [`getting-started.md`](getting-started.md) section 6 shows whole: each page is one `.ts` file with no `import`, its manifest the comment it begins with, compiled by `tsc` to `NAME.js`. The compiler keeps a comment that opens with `/*!`. Checking each file as a module of its own (`"moduleDetection": "force"`) keeps two pages' top-level names apart, as each runs in its own context.
 
-**Each page bundled,** for code that imports from other files or packages: the component library's `buildPage` (section 15) bundles a page's entry and what it imports into one classic script with Rolldown, writes its manifest from the options and the components it holds, and checks the script's size. neoteletext-channel-audiodemo, neoteletext-channel-demosite and neoteletext-channel-hackaday bundle with it; neoteletext-channel-naplpsdemo bundles with Rolldown in its own build.
+**Each page bundled,** for code that imports from other files or packages: the component library's `buildPage` (section 15) bundles a page's entry and what it imports into one classic script with Rolldown, writes its manifest from the options and the components it holds, and checks the script's size. neoteletext-channel-audiodemo and neoteletext-channel-demosite bundle with it; neoteletext-channel-naplpsdemo bundles with Rolldown in its own build.
 
 Either way, the pages are compiled against the script API's declarations, `types/nt.d.ts` of `neoteletext-ui-components`, with ES2023 and no DOM or Node:
 
@@ -815,7 +815,7 @@ writeFileSync("channel/greeting.js", page.code);
 
 **Testing.** `neoteletext-ui-components/fake` gives `FakePage`, a fake `nt` to run a page on in the channel's own tests, with no runner.
 
-How the channels take it: neoteletext-channel-audiodemo, neoteletext-channel-demosite and neoteletext-channel-hackaday bundle it into their scripts; neoteletext-channel-home uses its `pageFile` alone; neoteletext-channel-naplpsdemo, neoteletext-channel-regisdemo and neoteletext-channel-musicplayer take only its declarations.
+How the channels take it: neoteletext-channel-audiodemo and neoteletext-channel-demosite bundle it into their scripts; neoteletext-channel-home uses its `pageFile` alone; neoteletext-channel-naplpsdemo, neoteletext-channel-regisdemo and neoteletext-channel-musicplayer take only its declarations.
 
 ## 16. Pictures: ReGIS and NAPLPS pages
 
@@ -861,7 +861,7 @@ Encode with ffmpeg to Opus, mono, 48 kHz, 20-millisecond packets at a constant r
 ffmpeg -i in.wav -ac 1 -ar 48000 -c:a libopus -b:a 16k -vbr off -frame_duration 20 out.opus
 ```
 
-A sound file is at most 1,048,576 bytes and 32 sounds, a label 1 to 64 bytes. A stream file has no bound on its size, and is read in byte ranges, which its server must answer; neoteletext-channel-hackaday streams its podcast so, from stream files built apart from its folder and served in it. Name both as scripts are named, with `.ttau`: `chime.ttau`. `neottx sound check FILE` reads either as the browser does.
+A sound file is at most 1,048,576 bytes and 32 sounds, a label 1 to 64 bytes. A stream file has no bound on its size, and is read in byte ranges, which its server must answer; a podcast channel can stream its episodes so, from stream files built apart from its folder and served in it. Name both as scripts are named, with `.ttau`: `chime.ttau`. `neottx sound check FILE` reads either as the browser does.
 
 The component library has its own way: `startPage(root, { sounds: "sounds.ttau" })` with `buildPage(entry, { sounds: ["sounds.ttau"] })`, its `writeSoundWaves` to write tones as WAVE files to encode, and `startChannelPlayer` for sound that plays on across pages.
 

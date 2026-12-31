@@ -6,7 +6,7 @@
 | **Asked for by** | The owner, 18 November 2026: "write it all up as requirements", after the research report on session state and cookies of the same day. |
 | **Process** | DEVELOPMENT.md section 2.3 (a proposal, with its own security analysis because it adds an input and an output: section 10 of this document), section 3.5 (every record in full) and section 14 (security). |
 | **Legal content** | Section 11 is written for review by a lawyer. It is not legal advice. |
-| **Repositories it changes** | neoteletext-renderer-teletext (the engine), neoteletext-browser, neoteletext-app-server, neoteletext-server-ts-protocol (the TypeScript kit), neoteletext-server-ts-ui-components (the component library), neoteletext-server-channels (the Python kit and the old Hackaday channel), and the channels named in section 9. |
+| **Repositories it changes** | neoteletext-renderer-teletext (the engine), neoteletext-browser, neoteletext-app-server, neoteletext-server-ts-protocol (the TypeScript kit), neoteletext-server-ts-ui-components (the component library), neoteletext-server-channels (the Python kit and the old Python channel), and the channels named in section 9. |
 
 ---
 
@@ -130,12 +130,12 @@ Because the kit's session number is the connection number since DEC-6443, and co
 |---|---|
 | neoteletext-server-channel-demosite | The cookie area, magazine 7, pages 700 to 705 (`src/pages/cookies/`: visit counter, minute cookie, lifetimes, cookie list, names, attributes; REQ-3838, REQ-3186, DEC-2234); the language choice (`src/pages/languages/language-choice.ts` lines 62 and 71; REQ-2218); the poll's `Tally` (`src/site/site.ts` line 24). |
 | neoteletext-server-channel-uicomponentsdemo | The same cookie pages, 110 to 114; the language choice; the poll (`src/site/magazines/play.ts` line 17); `keptAs` on page 304 (`src/pages/lists/choosing-page.ts` line 21), the only user of `keptAs`. |
-| neoteletext-server-channel-home-www.neoteletext.com, neoteletext-server-channel-hackaday | The library's in-memory per-viewer state only (no store). |
+| neoteletext-server-channel-home-www.neoteletext.com and the archive channel | The library's in-memory per-viewer state only (no store). |
 | neoteletext-server-channel-audiodemo, -naplpsdemo, -regisdemo | Per-session maps in memory, cleared at `ended` (`keyboard-page.ts` line 32; `naplps-demo.ts` lines 54 and 56; `regis-demo.ts` lines 41 to 51, `pages/desktop.ts` line 118). |
-| neoteletext-server-channels, old Python Hackaday (`hackaday/src/hackaday/channel.py`) | `viewers` per session (line 179) and a poll of one vote per session (lines 187, 432 to 437, 891 and 892). |
+| neoteletext-server-channels, the old Python channel (its `channel.py`) | `viewers` per session (line 179) and a poll of one vote per session (lines 187, 432 to 437, 891 and 892). |
 | neoteletext-server-channel-regisgallery | No per-viewer state. |
 
-*Noted on 13 December 2026:* these are the server-era channels as they were on 18 November 2026, every one retired by DEC-7644 with the server and kits above. Each now lives in a repository of its own as a folder of static files and scripts, with a back end on neoteletext-backend-python or neoteletext-backend-node where it keeps anything between viewers: neoteletext-channel-demosite, neoteletext-channel-uicomponentsdemo, neoteletext-channel-home (from neoteletext-server-channel-home-www.neoteletext.com), neoteletext-channel-hackaday, neoteletext-channel-audiodemo, neoteletext-channel-naplpsdemo, neoteletext-channel-regisdemo (which had absorbed neoteletext-server-channel-regisgallery) and neoteletext-channel-oldhackaday (the old Python Hackaday channel). The paths above are the old repositories' and are kept as the record of what this design replaced.
+*Noted on 13 December 2026:* these are the server-era channels as they were on 18 November 2026, every one retired by DEC-7644 with the server and kits above. Each now lives in a repository of its own as a folder of static files and scripts, with a back end on neoteletext-backend-python or neoteletext-backend-node where it keeps anything between viewers: neoteletext-channel-demosite, neoteletext-channel-uicomponentsdemo, neoteletext-channel-home (from neoteletext-server-channel-home-www.neoteletext.com), neoteletext-channel-audiodemo, neoteletext-channel-naplpsdemo and neoteletext-channel-regisdemo (which had absorbed neoteletext-server-channel-regisgallery), with the archive channel and the old Python channel in repositories of their own too. The paths above are the old repositories' and are kept as the record of what this design replaced.
 
 ---
 
@@ -604,7 +604,7 @@ Each requirement says which repository it belongs to.
 - **Verification.** Review of each repository's release; tests of VS-201.
 
 **VS-602. The order of change.**
-- **Statement.** The repositories MUST change in this order, each by its own process, each step committed through its gates: (1) neoteletext-common: the documentation items, the wire vectors and the proposal decision; (2) the engine: the state records and messages, push protocol 8 in the agent, `StateSigner`, `--identity`, and the removal of the cookie module, the SET_COOKIE record, `persist_cookies`, `CookieStorage` and (open question Q11) the `dbsc` feature; (3) the server: program protocol 13, verification, handles, the removal of the session cookie and the server session (VS-354), RESUME, and the Cloudflare host's equivalents; (4) the browser: the pin moved to the engine's commit, the key store, the viewer's controls, and the removal of every cookie mechanism of section 1.5; (5) the TypeScript kit and (6) the Python kit, each speaking protocol 13; (7) the component library; (8) the channels: demosite, uicomponentsdemo, home-www.neoteletext.com and hackaday (library releases), audiodemo, naplpsdemo and regisdemo (per-connection state ending at `gone`), and the old Python Hackaday channel (its poll); and (9) one deployment of the server and every channel together, because a program speaking protocol 12 cannot run under a server speaking 13.
+- **Statement.** The repositories MUST change in this order, each by its own process, each step committed through its gates: (1) neoteletext-common: the documentation items, the wire vectors and the proposal decision; (2) the engine: the state records and messages, push protocol 8 in the agent, `StateSigner`, `--identity`, and the removal of the cookie module, the SET_COOKIE record, `persist_cookies`, `CookieStorage` and (open question Q11) the `dbsc` feature; (3) the server: program protocol 13, verification, handles, the removal of the session cookie and the server session (VS-354), RESUME, and the Cloudflare host's equivalents; (4) the browser: the pin moved to the engine's commit, the key store, the viewer's controls, and the removal of every cookie mechanism of section 1.5; (5) the TypeScript kit and (6) the Python kit, each speaking protocol 13; (7) the component library; (8) the channels: demosite, uicomponentsdemo, home-www.neoteletext.com and the archive channel (library releases), audiodemo, naplpsdemo and regisdemo (per-connection state ending at `gone`), and the old Python channel (its poll); and (9) one deployment of the server and every channel together, because a program speaking protocol 12 cannot run under a server speaking 13.
 - **Reason.** Each step depends on the one before (the browser pins the engine; the kits copy the server's schema); the deployment must be atomic because the kits stop a program whose protocol differs (`streams.ts` lines 39 to 66).
 - **Source.** DEVELOPMENT.md sections 2.2 and 11.
 - **Verification.** The to-dos of section 9.3, each closed with its commit; the deployment's check that every channel's program reports protocol 13.
@@ -835,16 +835,16 @@ Each with its options and a recommendation.
 - **Removed:** every cookie item of section 1.5; `Tabs` and the server session (since there is none); `closed(session)`.
 - **Added:** protocol 13 types generated from the schema; `viewer`, `requestState`, `endState`, `offerRemember`, the four events, `gone`; the harness's fake viewers (VS-404). A major release (15.0.0).
 
-### 14.5 neoteletext-server-channels (the Python kit and the old Hackaday channel)
+### 14.5 neoteletext-server-channels (the Python kit and the old Python channel)
 
 - **Removed:** every cookie item of section 1.5; handlers given the server's session.
-- **Added:** the same calls and harness as the TypeScript kit; per-connection presentation (TODO-6445 item 1). The old Hackaday channel's poll keys on the viewer handle, and its viewer state per connection.
+- **Added:** the same calls and harness as the TypeScript kit; per-connection presentation (TODO-6445 item 1). The old Python channel's poll keys on the viewer handle, and its viewer state per connection.
 
 ### 14.6 neoteletext-server-ts-ui-components (the component library) and the channels
 
 - **Library removed:** `ViewerCookies`, the cookie services, `LANGUAGE_COOKIE`; `session_value`; `ofSession`, `keepForSession`. **Added:** `viewer_value`, `ofViewer`, `keepForViewer`, `update`, transactions (VS-405, VS-406); automatic state requests (VS-407); language under the handle (VS-408). A major release (23.0.0).
 - **demosite and uicomponentsdemo:** cookie pages replaced (VS-604); language and polls through the library; uicomponentsdemo's page 304 keeps choices under the handle, and its two texts that TODO-6463 names become true.
-- **home-www.neoteletext.com, hackaday:** take the library's release.
+- **home-www.neoteletext.com and the archive channel:** take the library's release.
 - **audiodemo, naplpsdemo, regisdemo:** their per-session maps become per-connection, ended at `gone`.
 
 ### 14.7 rdm records that this design supersedes or changes (for the main session)

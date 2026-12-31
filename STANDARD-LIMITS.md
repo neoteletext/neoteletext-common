@@ -133,7 +133,7 @@ In order; each is one commit or a few, through each repository's gates. Section 
 11. *Amended 29 October 2026:* SELECT (DOC-1753, REQ-INT-140), its reader in the engine's `neoteletext-input` and the server's handling of it, and LIMITS with the maxima, since withdrawn (DEC-2024 item 1); fuzzed. TUNE, UNTUNE, SUBPAGES and TITLES are withdrawn. *Not started; its bytes are specified.*
 12. *Amended 29 October 2026:* the sender per selected page: first sub-pages to every connection, a selected page's sub-pages to those that select it (DOC-1950). *Not started: every viewer of a page is sent all its sub-pages; measured on 29 October 2026, 3,542,532 bytes in a demo site connection's first 6 s.*
 13. The static files: `NNN/SSSS.t42`, `NNN/P.sub`, `index.t42` of first sub-pages. *Not started.*
-14. The Python kit and the TypeScript kit: limits from `start`, publication by sub-page, a channel's literal limits removed (the Hackaday channel's `MOST_SUBPAGES` and `TEXT_SUBPAGES`); each kit's test that it holds no literal. *Not started. The Python kit holds no literal; the TypeScript kit, which came after this list, holds 64 and 800 (section 7.2).*
+14. The Python kit and the TypeScript kit: limits from `start`, publication by sub-page, a channel's literal limits removed (the old Python channel's `MOST_SUBPAGES` and `TEXT_SUBPAGES`); each kit's test that it holds no literal. *Not started. The Python kit holds no literal; the TypeScript kit, which came after this list, holds 64 and 800 (section 7.2).*
 15. Measure: a page of 8,190 sub-pages published, tuned, stepped and changed, with bytes on the wire per action, before and after. *Not started.*
 
 **The browser:**
@@ -146,7 +146,7 @@ In order; each is one commit or a few, through each repository's gates. Section 
 22. Measure: memory and bytes with that channel open, before and after. *Not recorded.*
 
 **Both kits' channels:**
-23. The Hackaday channel uses the new limit where a page needs it (a day's headlines, a long thread) and publishes changed sub-pages only. *Not started: `views.py` holds `MOST_SUBPAGES` 64 and `TEXT_SUBPAGES` 28.*
+23. The old Python channel uses the new limit where a page needs it (a day's headlines, a long thread) and publishes changed sub-pages only. *Not started: `views.py` holds `MOST_SUBPAGES` 64 and `TEXT_SUBPAGES` 28.*
 
 ### 7.1 Area NUM
 
@@ -174,6 +174,6 @@ Each of these is a limit written as a literal, where section 3 says the parts ta
 | neoteletext-app-server `crates/teletext-runtime/src/store.rs` | `MOST_FRAME_BYTES`, 64 sub-pages' packets: a page's frame | 9 |
 | neoteletext-server-ts-protocol `src/wire/limits.ts` | `MOST_SUBPAGES` 64, `MOST_PAGES` 800, checked in `src/wire/app.ts` | 14 |
 | neoteletext-server-channel-uicomponentsdemo `src/assets/pictures.ts` | `MOST_PICTURES`, the kit's 64: the gallery shows 64 of the 251 pictures (10 examples, 34 characters, 20 sprites, shared out by `sharesOf`), each at Level 2.5 only, though each is converted at Levels 1.5, 2.5 and 3.5 | 14 |
-| Hackaday `src/hackaday/views.py` | `MOST_SUBPAGES` 64, `TEXT_SUBPAGES` 28 | 23 |
+| The old Python channel's `views.py` | `MOST_SUBPAGES` 64, `TEXT_SUBPAGES` 28 | 23 |
 
-*Noted on 13 December 2026:* every row of this table is in a repository retired by DEC-7644 (neoteletext-app-server, the TypeScript kit neoteletext-server-ts-protocol, neoteletext-server-channel-uicomponentsdemo, and the old Python Hackaday channel in neoteletext-server-channels), and each literal goes with its repository. Their successors do not carry them: neoteletext-channel-uicomponentsdemo bounds its gallery by the four digits of a picture's file name, `MOST_PICTURES` 9,999 (`src/pages/graphics/picture-page.ts`), not by the kit's 64, and neither neoteletext-channel-hackaday nor neoteletext-channel-oldhackaday has a sub-page literal.
+*Noted on 13 December 2026:* every row of this table is in a repository retired by DEC-7644 (neoteletext-app-server, the TypeScript kit neoteletext-server-ts-protocol, neoteletext-server-channel-uicomponentsdemo, and the old Python channel in neoteletext-server-channels), and each literal goes with its repository. Their successors do not carry them: neoteletext-channel-uicomponentsdemo bounds its gallery by the four digits of a picture's file name, `MOST_PICTURES` 9,999 (`src/pages/graphics/picture-page.ts`), not by the kit's 64, and neither of the old Python channel's successors has a sub-page literal.

@@ -2,9 +2,9 @@
 
 **Retired, 13 December 2026.** This document specifies how a channel's program played the synthesizers through the Python kit in `neoteletext-server-channels` and program protocol 13, all retired by DEC-7644: a channel's program no longer sends sounds to a server, and pages play the synthesizers themselves in the browser. How a page plays them now is `../script-api.md` section 3.5 (the central model, the mixer's channels, each device in its own words, sound files and streams). Every device's settings, with their ranges and starting values, are the generated settings reference: `../../api/generated/nt-audio-settings.d.ts` and `../../api/generated/nt-audio-kinds.json`, generated from the instruments' tables in `../../api/schemas/nt-audio.tables.json`. The text below is kept as the record of the server-era design and is not to be built.
 
-**Purpose.** This document specifies how a channel's program written in Python plays and programs NeoTeletext's eleven synthesizers: how the Python kit takes the server's generated schema of program protocol 13, how its Python types are made from that schema, the thin calls a program makes, how a message is validated before it is written, the test harness a channel's tests drive, which of the Python kit's gaps of today this work closes, how the old Python Hackaday channel moves to protocol 13, and worked examples of a program playing each family. It is the basis for implementing the Python half of the synthesizers' programming interface, in the repository neoteletext-server-channels (`kits/python` and `hackaday`).
+**Purpose.** This document specifies how a channel's program written in Python plays and programs NeoTeletext's eleven synthesizers: how the Python kit takes the server's generated schema of program protocol 13, how its Python types are made from that schema, the thin calls a program makes, how a message is validated before it is written, the test harness a channel's tests drive, which of the Python kit's gaps of today this work closes, how the old Python channel moves to protocol 13, and worked examples of a program playing each family. It is the basis for implementing the Python half of the synthesizers' programming interface, in the repository neoteletext-server-channels (`kits/python` and the channel's folder).
 
-**Scope.** The Python kit (`neoteletext_app`, in `neoteletext-server-channels/kits/python`) and the old Python Hackaday channel (`neoteletext-server-channels/hackaday`). It does not define any message, field, kind, bound or refusal of the program protocol: the server document of this set, `server.md` (prefix SRV-), is the main specification of protocol 13's sound messages, and `midi-architecture.md` (prefix MIDI-) and the seven family documents say what the messages mean. Where this document needs something of the server, it says so and names it as a need, not as a definition. It does not specify the TypeScript kit, which `typescript.md` (prefix TS-) does; it requires that the Python kit be the TypeScript kit's equal (DEC-6462 item 3) and says how that equality is checked. It does not specify the viewer-state messages of protocol 13 (`viewer-state.md`, VS-351 to VS-354 and VS-401 to VS-404), which it takes as they are.
+**Scope.** The Python kit (`neoteletext_app`, in `neoteletext-server-channels/kits/python`) and the old Python channel (`neoteletext-server-channels`). It does not define any message, field, kind, bound or refusal of the program protocol: the server document of this set, `server.md` (prefix SRV-), is the main specification of protocol 13's sound messages, and `midi-architecture.md` (prefix MIDI-) and the seven family documents say what the messages mean. Where this document needs something of the server, it says so and names it as a need, not as a definition. It does not specify the TypeScript kit, which `typescript.md` (prefix TS-) does; it requires that the Python kit be the TypeScript kit's equal (DEC-6462 item 3) and says how that equality is checked. It does not specify the viewer-state messages of protocol 13 (`viewer-state.md`, VS-351 to VS-354 and VS-401 to VS-404), which it takes as they are.
 
 **Status.** Design document of 18 November 2026, for the owner's review; on approval each numbered requirement becomes an rdm requirement.
 
@@ -17,7 +17,7 @@ Which instrument each synthesizer models is said once, in `synthesizers.md` in t
 4. Every message is validated against the schema, and only the schema, before it is written, with the `jsonschema` validator the kit's tests already use, a run-time dependency of the kit with the packages it requires, approved by the owner by name (DEC-6474). Nothing beyond the schema is checked: the server's typed refusal is how a program learns of every other fault (PY-35 to PY-42).
 5. The kit's test module gains a harness equal to the TypeScript kit's, which records every sound a program sends, validated, and can answer with a refusal or a report (PY-43 to PY-50).
 6. This work closes every sound gap of the Python kit, its picture gaps (ReGIS, NAPLPS, measuring), its session coupling (TODO-6445) and its missing harness; it leaves Opus encoding, which is not part of the synthesizers' interface, as a recorded inequality (PY-51 to PY-58).
-7. The old Hackaday channel moves to protocol 13 with exactly the changes needed to keep running (PY-59 to PY-65).
+7. The old Python channel moves to protocol 13 with exactly the changes needed to keep running (PY-59 to PY-65).
 8. Seven worked examples, one for each family, cover a stored tune, a live keyboard, a patch by fields, a patch by system exclusive, a bank and a Standard MIDI File; each is also a test of the kit, writing exactly the TypeScript kit's lines, which `docs/audio/examples.jsonl` holds (PY-66 to PY-73, section 5).
 9. Every open question of this document was answered by DEC-6474, and DEC-6477 settled its conflicts with the other documents: names follow `server.md` everywhere (section 8).
 
@@ -35,7 +35,7 @@ Which instrument each synthesizer models is said once, in `synthesizers.md` in t
 | DEC-6464 version 2, DEC-6465, DEC-6473 | The common MIDI behaviours and the answers to the family documents' open questions; nothing here depends on them except that the worked examples obey them. |
 | DEC-6471 | Program protocol 13 also removes cookies and the server session (`viewer-state.md`); the Python kit takes those changes in the same release (PY-55). |
 | DEC-6443 | Every browser tab is a session of its own to applications; the TypeScript kit does it since its release 13.0.0; TODO-6445 records that the Python kit does not. |
-| DEC-1082 (the server's decision 16), item 5 | The old Hackaday channel and the Python kit get exactly the changes needed to keep running when the protocol changes, and no other work. This document's work goes beyond that, as DEC-6462 requires: section 8 and open question 2. |
+| DEC-1082 (the server's decision 16), item 5 | The old Python channel and the Python kit get exactly the changes needed to keep running when the protocol changes, and no other work. This document's work goes beyond that, as DEC-6462 requires: section 8 and open question 2. |
 | DEC-1482 item 7, REQ-2769, REQ-2771, REQ-2772 | One schema, generated by `schemars` from the server's Rust types and published as `protocol/schema-<version>.json`; the TypeScript kit refuses a message the server would refuse before writing it, with the server's path and rule; the TypeScript kit's types are tested against the schema. |
 | DEC-1543 item 5 | Today the Python kit checks its messages by hand and, in its tests, against the schema; it does not validate at run time. PY-35 changes that. |
 | REQ-5207 | A kit exposes the limits `start` carries and holds no limit of its own. |
@@ -57,7 +57,7 @@ Which instrument each synthesizer models is said once, in `synthesizers.md` in t
 
 | Source | What it is used for here |
 |---|---|
-| neoteletext-server-channels, commit `a802d56` ("Take program protocol 12 in the Python kit, so the old Hackaday channel keeps running"): `kits/python/src/neoteletext_app/app.py` (1,080 lines), `sound.py`, `testing.py`, `textrules.py`, `protocol-12.json`; `kits/python/tests/test_kit.py`; `scripts/check.sh`; `pyproject.toml`; `hackaday/src/hackaday/channel.py` | The kit and the channel as built: section 3. |
+| neoteletext-server-channels, commit `a802d56` (program protocol 12 taken in the Python kit): `kits/python/src/neoteletext_app/app.py` (1,080 lines), `sound.py`, `testing.py`, `textrules.py`, `protocol-12.json`; `kits/python/tests/test_kit.py`; `scripts/check.sh`; `pyproject.toml`; the channel's `channel.py` | The kit and the channel as built: section 3. |
 | neoteletext-app-server, commit `df662b9`: `crates/teletext-runtime/src/protocol.rs` (`PROTOCOL` = 12, the `Sound` enum, `schema()`), `protocol/check.rs` (`Refusal`, `Rule`), `protocol/schema-12.json` (204,002 bytes, SHA-256 `4a69ef281eada4f9911954b61035b778ea69a6e83cdd8e019d8005dad545c14b`) | The typed protocol as built and the JSON Schema constructs `schemars` emits (PY-9). |
 | neoteletext-server-ts-protocol, commit `6d54c3d` (release 14.0.0, protocol 12): `src/channel/context.ts`, `src/sound/members.ts`, `src/wire/validate.ts`, `src/wire/protocol.ts`, `src/testing/harness.ts`, `scripts/check.sh`, `scripts/validators.ts` | The TypeScript kit's calls, validation and harness, which the Python kit is to equal. |
 
@@ -326,7 +326,7 @@ A key of a `TypedDict` that is a Python keyword (none is today) MUST use the fun
 **PY-31. The calls of today that go.** `sound_object`, `play` and `stop` MUST be removed: a program sends those messages with `sound` (PY-20) and the generated member types `SoundObjectMember`, `SoundPlayMember` and `SoundStopMember`. `sound.py` (tones, noise and chimes as 16-bit samples) MUST stay: it makes samples, not messages, and is not instrument logic of a synthesizer.
 - Reason: Three hand-written builders with their own copies of the schema's bounds (PY-16) for three of the sound kinds would leave the kit unequal to itself; one call for all is what the TypeScript kit has (`sound(to, member)`). No alias is kept (DEVELOPMENT.md section 2.1).
 - Source: PY-16; PY-20; `app.py` (`sound_object`, `play`, `stop`).
-- Verification: The call list check; the Hackaday channel's tests after PY-62.
+- Verification: The call list check; the old Python channel's tests after PY-62.
 
 **PY-32. Errors a call raises.** A call MUST raise `ProtocolError` (a subclass of `ValueError`) carrying the fault of PY-37 when validation fails, and MUST write nothing of the message to any connection; it MUST raise `RuntimeError` when called before `start`. It MUST NOT raise for anything the server would refuse that the schema does not state: that comes back as a refusal (PY-24).
 - Reason: The TypeScript kit's `ProtocolError` (`validate.ts`); a mistake the schema can see is caught where it is made, and every other one is the server's to say.
@@ -449,7 +449,7 @@ A key of a `TypedDict` that is a Python keyword (none is today) MUST use the fun
 - Source: Section 3.6.
 - Verification: PY-24's and PY-25's tests.
 
-**PY-55. Tabs are independent (TODO-6445).** The same release MUST close TODO-6445's item 1 (each connection presented as its own unit, numbered as the connection, its state ended at `gone`) and item 2 (its tests), as VS-403 restates them for protocol 13, and item 4 (moving the Python channel to the release); item 3 (the Hackaday poll) is PY-63.
+**PY-55. Tabs are independent (TODO-6445).** The same release MUST close TODO-6445's item 1 (each connection presented as its own unit, numbered as the connection, its state ended at `gone`) and item 2 (its tests), as VS-403 restates them for protocol 13, and item 4 (moving the Python channel to the release); item 3 (the old Python channel's poll) is PY-63.
 - Reason: Protocol 13 has no server session (VS-354): the kit cannot speak protocol 13 and keep presenting sessions; DEC-6462 item 3 requires equality with the TypeScript kit, which did this in its release 13.0.0 (DEC-6443).
 - Source: TODO-6445; VS-354; VS-403; DEC-6443.
 - Verification: TODO-6445's tests (PY-23).
@@ -469,41 +469,41 @@ A key of a `TypedDict` that is a Python keyword (none is today) MUST use the fun
 - Source: DEC-6462 item 3; REQ-1061 (its State says the Python kit does not encode Opus because of DEC-1082); `ffmpeg-opus.ts`.
 - Verification: The to-do exists and is linked.
 
-### 4.7 Protocol 13 for the old Python Hackaday channel
+### 4.7 Protocol 13 for the old Python channel
 
-The old Hackaday channel is kept running and kept current with the protocol, nothing more (DEC-1082 item 5). It plays samples (`object`, `play`) and no synthesizer. These are exactly the changes protocol 13 forces on it.
+The old Python channel is kept running and kept current with the protocol, nothing more (DEC-1082 item 5). It plays samples (`object`, `play`) and no synthesizer. These are exactly the changes protocol 13 forces on it.
 
-**PY-59. The channel takes the kit's protocol-13 release.** The old Hackaday channel MUST move to the kit release that speaks protocol 13 in one commit with the kit's, since both are in one uv workspace and one gate, and MUST be deployed with the server and every other channel at once (VS-602 step 9).
+**PY-59. The channel takes the kit's protocol-13 release.** The old Python channel MUST move to the kit release that speaks protocol 13 in one commit with the kit's, since both are in one uv workspace and one gate, and MUST be deployed with the server and every other channel at once (VS-602 step 9).
 - Reason: A program of protocol 12 cannot run under a server of protocol 13 (PY-5; VS-602).
 - Source: VS-602; `pyproject.toml` (`[tool.uv.workspace]`).
 - Verification: The repository's gates; the deployment's check that every channel's program reports protocol 13.
 
-**PY-60. Its handlers name connections.** `Channel`'s handlers (`on_join`, `on_open`, `on_leave`, `on_input`, `on_close` and the rest in `hackaday/src/hackaday/channel.py`) MUST take connections in place of sessions and take the kit's names of PY-23 (`on_joined`, `on_opened`, `on_left_page`, `on_gone` in place of `on_join`, `on_open`, `on_leave`, `on_close`), and its `Viewer` state (scroll positions, the chosen item, the wheel and the grip per page) MUST be kept per connection, ended at `on_gone`.
+**PY-60. Its handlers name connections.** `Channel`'s handlers (`on_join`, `on_open`, `on_leave`, `on_input`, `on_close` and the rest in the channel's `channel.py`) MUST take connections in place of sessions and take the kit's names of PY-23 (`on_joined`, `on_opened`, `on_left_page`, `on_gone` in place of `on_join`, `on_open`, `on_leave`, `on_close`), and its `Viewer` state (scroll positions, the chosen item, the wheel and the grip per page) MUST be kept per connection, ended at `on_gone`.
 - Reason: TODO-6445: two tabs on one scrolling page share one scroll position today, and one tab's scroll redraws the other's; under protocol 13 there is no session to key on (VS-354).
 - Source: TODO-6445 (lines 428, 599 and 656 of `channel.py`); VS-403.
-- Verification: A Hackaday test: two connections of one viewer on one scrolling page scroll independently; by hand, two tabs on a Hackaday scrolling page scroll independently.
+- Verification: A test of the channel: two connections of one viewer on one scrolling page scroll independently; by hand, two tabs on one of the channel's scrolling pages scroll independently.
 
 **PY-61. Its sounds are sent per connection.** `hear` and `play_clip` MUST send a sound's `object` the first time on each connection (not each session) before its `play`, so that a connection is never told to play a sound it was never given.
 - Reason: TODO-6445: "`hear` … sends a sound's definition only the first time per session, so a later tab is told to play a sound it was never given".
 - Source: TODO-6445; `channel.py` (`hear`, lines 439 to 445; `play_clip`, lines 830 to 864).
-- Verification: A Hackaday test: two connections of one viewer each hear a sound, and each receives its `object` before its `play`; it fails on the channel of today.
+- Verification: A test of the channel: two connections of one viewer each hear a sound, and each receives its `object` before its `play`; it fails on the channel of today.
 
 **PY-62. Its sound calls become `sound`.** Each call of `sound_object`, `play` and `stop` in `channel.py` (the five at lines 443, 445, 840, 843 and 848 as read on 18 November 2026, and any other) MUST become a call of `sound` with the generated member types, hearing `connection_hears(connection)`, with the same handles, gains, channels and pages.
 - Reason: PY-31 removes the three calls.
 - Source: PY-31; `channel.py`.
-- Verification: Hackaday's tests, which check what each connection was sent, pass unchanged in their expectations.
+- Verification: The channel's tests, which check what each connection was sent, pass unchanged in their expectations.
 
 **PY-63. Its poll keys on the viewer.** The poll's "one vote per viewer" (lines 883 to 898 and 432 to 437 of `channel.py`) MUST key a ballot on the viewer handle (VS-401), asking for state with `request_state` on the vote's input when the connection has no viewer, and keeping a vote for the connection's life only when state is refused, as VS-407 specifies for the component library's `Tally`; it MUST NOT use a cookie (VS-402). This replaces TODO-6445 item 3's cookie, which protocol 13 removes.
 - Reason: Under per-connection presentation a session-keyed vote becomes one vote a tab; cookies are gone (DEC-6471).
 - Source: TODO-6445 item 3; VS-401, VS-402, VS-407; DEC-6471.
-- Verification: Hackaday tests with the harness's viewers: alice in two tabs votes once; with state refused, a vote counts for its connection's life.
+- Verification: The channel's tests with the harness's viewers: alice in two tabs votes once; with state refused, a vote counts for its connection's life.
 
-**PY-64. Nothing else in the channel changes.** The old Hackaday channel MUST NOT gain a synthesizer sound, a picture, measuring or any other feature in this work.
+**PY-64. Nothing else in the channel changes.** The old Python channel MUST NOT gain a synthesizer sound, a picture, measuring or any other feature in this work.
 - Reason: DEC-1082 item 5.
 - Source: DEC-1082.
 - Verification: Review of the commit.
 
-**PY-65. Cookies leave the channel.** Every use of cookies in the old Hackaday channel and its tests (none is in `channel.py` as read on 18 November 2026; the tests' `connected` carries `cookies`) MUST be removed with the kit's (VS-402).
+**PY-65. Cookies leave the channel.** Every use of cookies in the old Python channel and its tests (none is in `channel.py` as read on 18 November 2026; the tests' `connected` carries `cookies`) MUST be removed with the kit's (VS-402).
 - Reason: VS-402.
 - Source: VS-402; `test_kit.py` (`connected`).
 - Verification: A search of the channel and its tests for "cookie" finds nothing.
@@ -596,10 +596,10 @@ Program protocol 15 (`../page-rules.md` RULE-34, `../animation.md` ANIM-21; the 
 - Source: page-rules.md RULE-37, RULE-53, RULE-55; animation.md ANIM-19.
 - Verification: Kit tests of each call; the call list.
 
-**PY-82. The old Hackaday channel under protocol 15.** The old Hackaday channel MUST NOT change: the server gives each of its pages the default table (`default_rules: send_all`, RULE-53), so it hears the input it heard under protocol 13, each event naming its rule. Only its tests' helper that writes an `input` as the server sends it carries the `rule`, `row` and `tick` the schema requires.
+**PY-82. The old Python channel under protocol 15.** The old Python channel MUST NOT change: the server gives each of its pages the default table (`default_rules: send_all`, RULE-53), so it hears the input it heard under protocol 13, each event naming its rule. Only its tests' helper that writes an `input` as the server sends it carries the `rule`, `row` and `tick` the schema requires.
 - Reason: DEC-1082 item 5; RULE-53.
 - Source: page-rules.md RULE-53; build plan of 18 November 2026, section 9.
-- Verification: The channel's tests pass on the protocol 15 kit with no change to `hackaday/src`.
+- Verification: The channel's tests pass on the protocol 15 kit with no change to the channel's `src`.
 
 ### 4.10 Renderer parity: kept pictures, NAPLPS links and cursor, text parts, measuring text and public pictures
 
@@ -1131,7 +1131,7 @@ Every question of this section was answered by DEC-6474 (18 November 2026): the 
 - Option C: a validator written in the kit, generated from the schema like the types. No library, but a second implementation of JSON Schema's keywords to keep correct.
 - **Recommendation: A.** It is the brief's choice, keeps one validator for the kit and its tests, and meets REQ-2769's intent for both kits; the dependencies are small and widely used.
 
-**2. Does DEC-6462 amend DEC-1082 item 5 for the Python kit?** *Answered by DEC-6474 item 2: option A; the kit is kept fully equal to the TypeScript kit, which amends DEC-1082 item 5 for the kit; the old Hackaday channel gets only what protocol 13 forces (PY-64).* DEC-1082 item 5 (the owner, 28 October 2026) keeps the Python kit and the old Hackaday channel to the changes needed to keep running; TODO-1545 was cancelled and TODO-1550 blocked under it. DEC-6462 (the owner, 18 November 2026) makes the TypeScript and Python kits equals for the synthesizers. This document follows DEC-6462 for the kit (sections 4.2 to 4.6) and DEC-1082 for the channel (section 4.7, PY-64), and goes further than the synthesizers in closing the picture and measuring gaps (PY-52, PY-53) because "neither can do what the other cannot" is stated without limit.
+**2. Does DEC-6462 amend DEC-1082 item 5 for the Python kit?** *Answered by DEC-6474 item 2: option A; the kit is kept fully equal to the TypeScript kit, which amends DEC-1082 item 5 for the kit; the old Python channel gets only what protocol 13 forces (PY-64).* DEC-1082 item 5 (the owner, 28 October 2026) keeps the Python kit and the old Python channel to the changes needed to keep running; TODO-1545 was cancelled and TODO-1550 blocked under it. DEC-6462 (the owner, 18 November 2026) makes the TypeScript and Python kits equals for the synthesizers. This document follows DEC-6462 for the kit (sections 4.2 to 4.6) and DEC-1082 for the channel (section 4.7, PY-64), and goes further than the synthesizers in closing the picture and measuring gaps (PY-52, PY-53) because "neither can do what the other cannot" is stated without limit.
 - Option A: DEC-6462 amends DEC-1082 item 5 for the kit: the kit is kept equal to the TypeScript kit in everything; the channel stays "running, nothing more".
 - Option B: the kit gains only the synthesizers' calls and protocol 13's forced changes; ReGIS, NAPLPS and measuring stay TypeScript-only, recorded as inequalities.
 - **Recommendation: A**, recorded as a decision amending DEC-1082 item 5, with TODO-1550 then unblocked or cancelled by the owner.
@@ -1157,7 +1157,7 @@ Every question of this section was answered by DEC-6474 (18 November 2026): the 
 10. `testing.py` gains `Harness` (PY-43 to PY-49); `tests/test_kit.py` moves onto it (PY-50); a test runs the examples against the server (PY-47).
 11. `pyproject.toml`: `dependencies` gains `jsonschema==4.25.1` (PY-35; DEC-6474); `uv.lock` pins it and its four dependencies.
 
-**The old Hackaday channel (`neoteletext-server-channels/hackaday`).**
+**The old Python channel (`neoteletext-server-channels`).**
 12. Handlers and `Viewer` state per connection (PY-60); sounds sent per connection (PY-61); sound calls through `sound` (PY-62); the poll keyed on the viewer handle (PY-63); cookies gone from its tests (PY-65); nothing else (PY-64).
 
 **neoteletext-common.**

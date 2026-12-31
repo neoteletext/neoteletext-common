@@ -152,7 +152,7 @@ An app is a module whose default export is a handler `(request, response)`, as `
 
 The helpers are in the server's own `src/app.ts`: `appContext(request)` (the same `name`, `mount`, `dataDir`, `settings`, `events` and `store` as Python's), `clientOf(request)` (`{ address, scheme }`), `readJson(request, mostBytes)` (the same refusals), `sendJson(response, status, value, headers)` (which sends the headers alone for HEAD), `sendError(response, error)`, `readCookies(request)` (a `Map`; the first of a repeated name wins) and `HttpError(status, message)`. Events are `context.events.follow(request, response, first)`, which answers 503 and returns false when the stream bound is reached, and `context.events.publish({ data, event, id })`. The store is `context.store` with `get`, `set`, `delete`, `items` and `transaction(() => ...)`.
 
-**An app in a channel's repository imports the helpers from the server's checkout by path**, because the server knows each request through its own instance of that module; the server's checkout is beside the channel's (neoteletext-channel-oldhackaday's `backend/server.ts` does this). The same counter, `backend/counter.ts`:
+**An app in a channel's repository imports the helpers from the server's checkout by path**, because the server knows each request through its own instance of that module; the server's checkout is beside the channel's. The same counter, `backend/counter.ts`:
 
 ```ts
 // A counter every viewer shares: GET reads it, POST adds one, GET MOUNT/events streams it.
@@ -196,7 +196,7 @@ export default function counter(request: IncomingMessage, response: ServerRespon
 }
 ```
 
-The real apps to read are `neoteletext-backend-node/examples/poll.ts` (the poll), `neoteletext-channel-audiodemo/backend/listeners.ts` (a live count of listeners as an event stream, kept in memory, with no helpers at all) and `neoteletext-channel-hackaday/backend/app.ts` (read-only JSON over a large dataset).
+The real apps to read are `neoteletext-backend-node/examples/poll.ts` (the poll) and `neoteletext-channel-audiodemo/backend/listeners.ts` (a live count of listeners as an event stream, kept in memory, with no helpers at all).
 
 **Running it:**
 
@@ -281,7 +281,8 @@ Every NeoTeletext channel is served at `https://app.neottx.com/<short name>/`, i
 
 ```
 (neoteletext_channels) {
-	@node_apps path /audiodemo/api/* /hackaday/api /hackaday/api/* /oldhackaday/api/*
+	# One mount for each channel with a Node app; audiodemo's is shown.
+	@node_apps path /audiodemo/api/*
 	handle @node_apps {
 		reverse_proxy 127.0.0.1:8302
 	}
