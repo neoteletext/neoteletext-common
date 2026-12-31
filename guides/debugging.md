@@ -62,7 +62,7 @@ channel: channel script: the text
 the scripts of channel N were stopped: REASON
 ```
 
-The strip shows "Page program stopped · Command-R reloads" ("Control-R" on Linux and Windows). Reload starts it again. While a script runs the strip shows "Page program running · Command-. stops it" ("Control-." elsewhere), and while it holds keys, "Keys go to" and the host.
+The strip shows "Page program stopped · Command-R reloads" ("Control-R" on Linux and Windows). Reload starts it again. While a script runs the strip shows "Page program", and "Command-. stops it" ("Control-." elsewhere) beside it while the script runs long. While a script claims keys or text the strip shows "Page takes keys", with "can send them to" and the host when a script has the network, and "Not secure" when such a script is on a plain `http:` channel. A script that claims only the pointer or the wheel shows nothing about keys.
 
 A manifest naming a key no page may claim is not refused: the name is ignored and logged.
 
