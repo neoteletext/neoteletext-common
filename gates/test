@@ -574,6 +574,47 @@ fuzz_corpus_is_empty() {
 }
 expect passes "a fuzz target's working corpus starts empty" fuzz_corpus_is_empty
 
+# A full gate's pass is found again from another repository by the tree it
+# passed on, after later passes too; a push's pass, another tree and a
+# failed full gate are not (DEC-8450 item 1).
+passes_kept_steps='
+full_steps() { run_step a - a_step; }
+a_step() { step a; say ran; [[ ! -f "$BAD" ]] || fail "a is broken"; }'
+tree_of() { git -C "$1" ls-tree HEAD -- src | git hash-object --stdin; }
+known_full() {
+    # shellcheck source=/dev/null
+    (cd "$work" && . "$gate" && full_gate_passed_in "$1" "$2")
+}
+full_passes_are_kept() {
+    local repository first second third
+    repository="$(tiered_repository "$passes_kept_steps")"
+    export LOG="$work/kept.log" BAD="$work/kept.bad"
+    rm -f "$LOG" "$BAD"
+    first="$(tree_of "$repository")"
+    run_tier "$repository" push || return 1
+    ! known_full "$repository" "$first" || return 1
+    run_tier "$repository" full || return 1
+    known_full "$repository" "$first" || return 1
+    printf 'more\n' >>"$repository/src/a"
+    git -C "$repository" commit -qam second
+    second="$(tree_of "$repository")"
+    ! known_full "$repository" "$second" || return 1
+    run_tier "$repository" full || return 1
+    printf 'broken\n' >>"$repository/src/a"
+    git -C "$repository" commit -qam third
+    third="$(tree_of "$repository")"
+    touch "$BAD"
+    ! run_tier "$repository" full || return 1
+    known_full "$repository" "$first" && known_full "$repository" "$second" && ! known_full "$repository" "$third"
+}
+expect passes "a full gate's pass is found by its tree, and nothing else is" full_passes_are_kept
+no_pass_without_a_tree() {
+    local repository
+    repository="$(tiered_repository "$passes_kept_steps")"
+    ! known_full "$repository" "" && ! known_full "$repository" "$(tree_of "$repository")"
+}
+expect passes "no pass is found for no tree, or with no record" no_pass_without_a_tree
+
 [[ "$failures" -eq 0 ]] || {
     printf '%d failed\n' "$failures" >&2
     exit 1

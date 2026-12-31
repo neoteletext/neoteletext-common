@@ -168,6 +168,22 @@ passed() {
 stamp() {
     printf '%s\n' "$2" >"$git_dir/gate-passed-$1"
 }
+# Every tree a whole full gate passed on here. The tier's stamp above names
+# the last alone, and a repository that builds on this one may pin an earlier
+# commit (DEC-8450 item 1).
+readonly FULL_PASSES=gate-full-passes
+record_full_tree() {
+    printf '%s\n' "$1" >>"$git_dir/$FULL_PASSES"
+}
+# Whether the full gate of the repository checked out at $1 passed, on this
+# machine, on the tree whose hash is $2, as checked_tree makes it. The tree
+# holds the repository's check script and its copy of this file, so a pass is
+# of the same gate steps too. Only a gate writes the record.
+full_gate_passed_in() {
+    local dir
+    dir="$(env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE git -C "$1" rev-parse --path-format=absolute --git-common-dir)" || return 1
+    [[ -n "$2" && -f "$dir/$FULL_PASSES" ]] && grep -qxF -- "$2" "$dir/$FULL_PASSES"
+}
 record_pass() {
     local took=$((SECONDS - gate_start))
     end_step
@@ -543,6 +559,7 @@ gate_main() {
         full_gate
         report_steps
         record_pass full
+        record_full_tree "$tree"
         stamp push "$tree"
         stamp commit "$tree"
         ;;
