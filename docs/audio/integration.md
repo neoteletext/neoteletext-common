@@ -444,9 +444,9 @@ A synthesizer's sound belongs to a page exactly as every sound of the audio prof
 - Source: REQ-6415 item 6; INT-34.
 - Verification: A timed test printing the delays (INT-88).
 
-**INT-55. Licences and credits.** The synthesizers MUST bring the browser no library from outside NeoTeletext; `deny.toml` MUST gain no entry for them; the licence texts and notices the browser ships for code translated into `neoteletext-audio-instruments` (today the Apache-2.0 licence and the notice of music-synthesizer-for-android, DEC-6420) MUST stay true for the engine commit pinned, and `CREDITS.md` MUST carry the engine's credits for that code (REQ-6415 item 4).
+**INT-55. Licences and credits.** The synthesizers MUST bring the browser no library from outside NeoTeletext; `deny.toml` MUST gain no entry for them; the licence texts and notices the browser ships for code translated into the engine's audio crates (none since synth7's parameter layer was written anew, DEC-8456) MUST stay true for the engine commit pinned, and `CREDITS.md` MUST carry the engine's credits for that code (REQ-6415 item 4).
 - Reason: DEVELOPMENT.md section 7; REQ-6415 item 4. If a family's rewrite to its adopted interface removes or adds translated code, the shipped notices must follow.
-- Source: DEVELOPMENT.md section 7; REQ-6415 item 4; DEC-6420.
+- Source: DEVELOPMENT.md section 7; REQ-6415 item 4; DEC-8456.
 - Verification: The browser's licence check; review of `docs/licensing.md` and `CREDITS.md` against the engine's at the pinned commit.
 
 **INT-56. The decoder's engine test.** The decoder's tests MUST include, for each family, a sound fed as packets through `Engine::feed` that reaches the test's sink as a stream of samples in order at 48,000 Hz, a play that waits for its bank, a page sound that stops when its page is left, and the four-tab case of INT-44.

@@ -18,8 +18,7 @@
 #     removed.
 # The citation words also take a path into ~/devel/synthesizer-reference/
 # (the folder of evidence DEC-7020 keeps outside the repositories, whose
-# folders bear the instruments' names), an address, a PDF, and the translated
-# project music-synthesizer-for-android named with its files.
+# folders bear the instruments' names), an address and a PDF.
 # --not-the-chip 'path' names a file, or a folder ending in /, where "SID"
 # is not the sound chip (a Windows security identifier, a cookie's name):
 # only that word is let be there. The case rule holds everywhere, permitted
@@ -80,7 +79,7 @@ my $case = qr{
   | Tape_?[Ee]cho | TAPE_?ECHO | tape[E]cho | Hall_?[Rr]everb | HALL_?REVERB | hall[R]everb
   | Band_?[Vv]ocoder | BAND_?VOCODER | band[V]ocoder
 }x;
-my $citation = qr{Source:|manual|service notes|schematic|data ?sheet|patent|specification|\bpages?\b|\bfigure|\bsection|measur|synthesizer-reference/|music-synthesizer-for-android|https?://|\.pdf\b}i;
+my $citation = qr{Source:|manual|service notes|schematic|data ?sheet|patent|specification|\bpages?\b|\bfigure|\bsection|measur|synthesizer-reference/|https?://|\.pdf\b}i;
 my $refused = 0;
 for (split /\n/, do { local $/; <STDIN> }) {
     my ($path, $number, $text) = /^([^:]*):(\d+):(.*)$/ or next;

@@ -26,4 +26,4 @@ synth51 and synth52 are one model today: revisions 1 and 2 of the instrument the
 
 ## Trademarks
 
-NeoTeletext is not affiliated with, endorsed by or sponsored by any maker of musical instruments. Commodore, MOS Technology, Yamaha, DX7, CS-80, Roland, Juno, Jupiter, TB-303, TR-808, Rhythm Composer, Moog, Minimoog, Sequential, Sequential Circuits and Prophet are trademarks of their respective owners. They are named here only to say which instrument each of NeoTeletext's synthesizers models. NeoTeletext's synthesizers contain no code, firmware, samples or other material of those makers.
+NeoTeletext is not affiliated with, endorsed by or sponsored by any maker of musical instruments. Commodore, MOS Technology, Yamaha, DX7, CS-80, Roland, Juno, Jupiter, TB-303, TR-808, Rhythm Composer, Bass Line, Moog, Minimoog, Sequential, Sequential Circuits and Prophet are trademarks of their respective owners. They are named here only to say which instrument each of NeoTeletext's synthesizers models. NeoTeletext's synthesizers contain no code, firmware, samples or other material of those makers.
